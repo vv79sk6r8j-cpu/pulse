@@ -21,8 +21,7 @@ const gcs=[
  {name:"Речевая реакция (V)",values:[["Ориентирован",5],["Спутанная речь",4],["Отдельные слова",3],["Нечленораздельные звуки",2],["Отсутствует",1]]},
  {name:"Двигательная реакция (M)",values:[["Выполняет команды",6],["Локализует боль",5],["Отдёргивает конечность на боль",4],["Патологическое сгибание",3],["Патологическое разгибание",2],["Отсутствует",1]]}
 ] as const;
-function shortInterpretation(total:number){return total===15?"Максимальная оценка GCS": "Снижение оценки GCS; интерпретировать с учётом компонентов и клинического контекста.";}
-function interpretation(total:number){return shortInterpretation(total);}
+export function interpretation(total:number){return total===15?"ясное сознание":total>=13?"умеренное оглушение":total>=10?"глубокое оглушение":total>=8?"сопор":total>=6?"умеренная кома":total>=4?"глубокая кома":"запредельная кома";}
 export function calculateGcs(scores:string[]){return scores.length===gcs.length&&gcs.every((d,i)=>d.values.some(([,v])=>String(v)===scores[i]))?scores.reduce((a,b)=>a+Number(b),0):null;}
 export default function GcsTool({onBack}:{onBack:()=>void}){
  const [attempted,setAttempted]=useState(false);
@@ -30,7 +29,7 @@ export default function GcsTool({onBack}:{onBack:()=>void}){
  const [copied,setCopied]=useState(false);
  const [copyError,setCopyError]=useState(false);
  const total=calculateGcs(scores);
- const result="GCS: E"+(scores[0]||"—")+" V"+(scores[1]||"—")+" M"+(scores[2]||"—")+(total===null?"; сумма не определяется.":" = "+total+"/15.");
+ const result="По шкале комы Глазго (GCS): E"+(scores[0]||"—")+"V"+(scores[1]||"—")+"M"+(scores[2]||"—")+(total===null?"; сумма не определяется.":", "+total+" "+(total===3||total===4?"балла":"баллов")+" — "+interpretation(total));
  const copyResult=async()=>{const text=result;try{await navigator.clipboard.writeText(text);setCopied(true);setCopyError(false);}catch{setCopyError(true);setCopied(false);}};
  return      <>
       <div className="page-heading"><span className="overline">{gcsMeta.category}</span><h1>{gcsMeta.title}</h1><p className="muted">{gcsMeta.subtitle}</p></div>
