@@ -72,3 +72,6 @@
 @media(hover:hover){.feedback-category-options button:hover{background:#1b4451;color:#a0f2e7}}
 
 .calculator .reset-fields{margin-top:16px;display:flex}.calculator .result{display:flex;flex-wrap:wrap;gap:8px 16px}.calculator .result>span{flex:0 0 auto;white-space:nowrap}.calculator .result>strong{flex:1 1 220px;min-width:0}.four-fields{display:grid;gap:16px}.four-fields label{min-width:0}.four-fields select{width:100%;min-width:0;max-width:100%}
+
+/* Shared calculator field and action alignment */
+.gcsgrid{align-items:start}.gcsgrid label{align-content:start;grid-template-rows:auto auto;min-width:0}.gcsgrid label>span:first-child{min-height:1.5em}.gcsgrid label>select,.gcsgrid label>div:has(>input){min-height:48px}.calculator button.copy-button{vertical-align:top;min-height:48px;justify-content:center;margin:0 12px 12px 0}.calculator .reset-fields{margin-top:4px}.calculator .result>strong{flex:1 1 0;overflow-wrap:anywhere}@media(max-width:760px){.calculator .result>strong{flex:0 1 auto}.calculator button.copy-button{max-width:100%;margin-right:8px}}
