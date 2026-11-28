@@ -106,3 +106,5 @@ jobs:
 # Refresh preview with feedback navigation and request timeout fixes.
 
 # Refresh preview with explicit feedback validation and sending status.
+
+# Refresh preview with simple feedback POST transport.
