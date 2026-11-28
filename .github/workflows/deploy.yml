@@ -108,3 +108,5 @@ jobs:
 # Refresh preview with explicit feedback validation and sending status.
 
 # Refresh preview with simple feedback POST transport.
+
+# Refresh preview with scale UX fixes and ASA population selector.
