@@ -70,3 +70,5 @@
 .feedback-category-options{display:grid;gap:3px;padding:5px;background:#091f2c;border:1px solid #365968;border-radius:12px;box-shadow:0 8px 20px #0003}
 .feedback-category-options button{border:0;background:transparent;padding:10px 12px}.feedback-category-options button[aria-pressed=true]{background:#1b4451;color:#a0f2e7}.feedback-category-options button svg{flex-shrink:0;color:#71ded1}
 @media(hover:hover){.feedback-category-options button:hover{background:#1b4451;color:#a0f2e7}}
+
+.calculator .reset-fields{margin-top:16px;display:flex}.calculator .result{display:flex;flex-wrap:wrap;gap:8px 16px}.calculator .result>span{flex:0 0 auto;white-space:nowrap}.calculator .result>strong{flex:1 1 220px;min-width:0}.four-fields{display:grid;gap:16px}.four-fields label{min-width:0}.four-fields select{width:100%;min-width:0;max-width:100%}

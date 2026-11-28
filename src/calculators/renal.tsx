@@ -45,8 +45,8 @@ export default function RenalTool({onBack}:{onBack:()=>void}){
  <label><span>Фактическая масса тела (для Cockcroft–Gault)</span><UnitFieldFrame issue={weightIssue}><input style={numericInputStyle} type="text" inputMode="decimal" min="0" step="any" value={weight} onChange={e=>{setWeight(e.target.value);setCopied(false);}} placeholder="Например, 75"/><UnitSuffix>кг</UnitSuffix></UnitFieldFrame><FieldFeedback issue={weightIssue}/></label>
  </div>
  {egfr!==null&&<><div className="result"><span>CKD-EPI 2021</span><strong>{egfr.toFixed(1)} мл/мин/1,73 м²</strong></div><div className="result"><span>Cockcroft–Gault</span><strong>{crcl===null?(a>=140?"Вне математической области Cockcroft–Gault":weight.trim()?"Проверьте массу тела":"Введите массу тела"):crcl.toFixed(1)+" мл/мин"}</strong></div><button className="copy-button" onClick={copy}>{copied?<Check size={18}/>:<Copy size={18}/>} {copied?"Скопировано":"Копировать результат"}</button></>}
- <button type="button" className="copy-button" onClick={()=>setAttempted(true)}>Проверить ввод и рассчитать</button>
- <button type="button" className="back" onClick={()=>{setAttempted(false);setAge("");setCreatinine("");setWeight("");setSex("");setCopied(false);setError(false);}}>Сбросить поля</button>
+ <button type="button" className="copy-button" onClick={()=>setAttempted(true)}>Рассчитать</button>
+ <button type="button" className="back reset-fields" onClick={()=>{setAttempted(false);setAge("");setCreatinine("");setWeight("");setSex("");setCopied(false);setError(false);}}>Сбросить поля</button>
  {error&&<p role="alert" className="copy-error">Не удалось скопировать результат.</p>}
  <p className="disclaimer">{renalMeta.disclaimer}</p><p className="disclaimer">Источник: <a href={renalMeta.sourceUrl} target="_blank" rel="noopener noreferrer">{renalMeta.sourceLabel}</a>.</p></section></>;
 }

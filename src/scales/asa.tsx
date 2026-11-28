@@ -5,9 +5,9 @@ import { ArrowLeft, Check, Copy } from "lucide-react";
 export const asaMeta={
  validation:{physicalStatus:{required:true},emergency:{excludedClasses:["VI"] as readonly string[]}},
  category:"КЛИНИЧЕСКАЯ КЛАССИФИКАЦИЯ",
- title:"ASA Physical Status — классификация физического состояния",
+ title:"ASA",
  subtitle:"American Society of Anesthesiologists Physical Status Classification System",
- shortTitle:"ASA PS",
+ shortTitle:"ASA",
  cardTitle:"Выберите класс физического состояния",
  instruction:"Оцените состояние пациента до анестезии. Суффикс E обозначает экстренное вмешательство, при котором задержка лечения существенно увеличивает угрозу жизни или части тела.",
  catalogDescription:"Классы ASA I–VI; E применяется только к ASA I–V",
@@ -24,7 +24,7 @@ const classes=[
  {value:"V",title:"Умирающий пациент",detail:"Пациент, который, как ожидается, не выживет без операции."},
  {value:"VI",title:"Констатированная смерть мозга",detail:"Пациент с констатированной смертью мозга, органы которого изымаются для донорства."}
 ] as const;
-export function formatAsa(value:string|null,emergency:boolean){const selected=classes.find(x=>x.value===value);return selected?`ASA PS ${value}${emergency&&!asaMeta.validation.emergency.excludedClasses.includes(value??'')?'E':''} — ${selected.title.toLowerCase()}.`:'';}
+export function formatAsa(value:string|null,emergency:boolean){const selected=classes.find(x=>x.value===value);return selected?`Класс ASA: ${value}${emergency&&!asaMeta.validation.emergency.excludedClasses.includes(value??'')?'E':''}`:'';}
 export default function AsaTool({onBack}:{onBack:()=>void}){
  const [attempted,setAttempted]=useState(false);
  const [value,setValue]=useState<string|null>(null),[emergency,setEmergency]=useState(false),[copied,setCopied]=useState(false),[error,setError]=useState(false);
@@ -37,8 +37,8 @@ export default function AsaTool({onBack}:{onBack:()=>void}){
  <div className="scale-options" style={attempted&&asaMeta.validation.physicalStatus.required&&!value?{outline:"1px solid #dc2626",borderRadius:8}:undefined}>{classes.map(item=><button key={item.value} className={"scale-option "+(value===item.value?"active":"")} aria-pressed={value===item.value} onClick={()=>{setValue(item.value);if(asaMeta.validation.emergency.excludedClasses.includes(item.value))setEmergency(false);setCopied(false);}}><strong>{item.value}</strong><span><b>{item.title}</b><small>{item.detail}</small></span></button>)}</div><FieldFeedback issue={attempted&&asaMeta.validation.physicalStatus.required&&!value?{kind:"error",message:"Выберите класс ASA."}:undefined}/>
  <label className="tool-check"><input type="checkbox" checked={emergency} disabled={asaMeta.validation.emergency.excludedClasses.includes(value??"")} onChange={e=>{setEmergency(asaMeta.validation.emergency.excludedClasses.includes(value??"")?false:e.target.checked);setCopied(false);}}/> <span><b>Экстренность (E)</b> — задержка лечения существенно увеличивает угрозу жизни или части тела. Для ASA VI суффикс E не применяется.</span></label>
  {result&&<><div className="result"><span>Результат</span><strong>{result}</strong></div><button className="copy-button" onClick={copy}>{copied?<Check size={18}/>:<Copy size={18}/>} {copied?"Скопировано":"Копировать результат"}</button></>}
- <button className="copy-button" onClick={()=>setAttempted(true)}>Проверить ввод и рассчитать</button>
- <button className="back" onClick={()=>{setAttempted(false);setValue(null);setEmergency(false);setCopied(false);setError(false);}}>Сбросить поля</button>{error&&<p role="alert" className="copy-error">Не удалось скопировать результат.</p>}
+ <button className="copy-button" onClick={()=>setAttempted(true)}>Рассчитать</button>
+ <button className="back reset-fields" onClick={()=>{setAttempted(false);setValue(null);setEmergency(false);setCopied(false);setError(false);}}>Сбросить поля</button>{error&&<p role="alert" className="copy-error">Не удалось скопировать результат.</p>}
  <p className="disclaimer">{asaMeta.disclaimer}</p><p className="disclaimer">Источник: <a href={asaMeta.sourceUrl} target="_blank" rel="noopener noreferrer">{asaMeta.sourceLabel}</a>.</p>
  </section></>;
 }

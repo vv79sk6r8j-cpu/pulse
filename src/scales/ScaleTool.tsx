@@ -26,7 +26,7 @@ export default function EarlyScaleTool({kind,onBack}:{kind:EarlyScale,onBack:()=
   const complete=validRR&&validBP&&mental!==null;
   const total=complete?calculateQsofa(rr!,bp!,mental==="altered"):null;
   const selected=rass.find(item=>item.score===rassScore);
-  const result=isRass?(selected?`RASS: ${selected.score>0?"+":""}${selected.score} — ${selected.name.toLowerCase()}.`:""):(total===null?"":`qSOFA: ${total}/3 (ЧДД ${rr}/мин — ${rr!>=22?1:0}; САД ${bp} мм рт. ст. — ${bp!<=100?1:0}; изменение сознания — ${mental==="altered"?1:0}).`);
+  const result=isRass?(selected?`RASS: ${selected.score>0?"+":""}${selected.score} — ${selected.name.toLowerCase()}.`:""):(total===null?"":`qSOFA: ${total}/3 ${total===1?"балл":total===0?"баллов":"балла"} (ЧДД ${rr}/мин — ${rr!>=22?1:0}; САД ${bp} мм рт. ст. — ${bp!<=100?1:0}; изменение сознания — ${mental==="altered"?1:0}).`);
   const copy=async()=>{if(!result)return;try{await navigator.clipboard.writeText(result);setCopied(true);setCopyError(false);}catch{setCopied(false);setCopyError(true);}};
   return <><button className="back" onClick={onBack}><ArrowLeft size={17}/> Все шкалы</button>
     <div className="page-heading"><span className="overline">{meta.category}</span><h1>{meta.title}</h1><p className="muted">{meta.subtitle}</p></div>
@@ -41,8 +41,8 @@ export default function EarlyScaleTool({kind,onBack}:{kind:EarlyScale,onBack:()=
         {complete&&<div className="interpretation"><span className="overline">ИНТЕРПРЕТАЦИЯ</span><p>{total!>=2?"2–3 балла: повышенный риск неблагоприятного исхода при подозрении на инфекцию. Требуется дальнейшая клиническая оценка.":"0–1 балл: критерий повышенного риска qSOFA не достигнут; сепсис этим не исключается."}</p></div>}
       </>}
       {result&&<><div className="result"><span>Результат</span><strong>{result}</strong></div><button className="copy-button" onClick={copy}>{copied?<Check size={18}/>:<Copy size={18}/>} {copied?"Скопировано":"Копировать результат"}</button></>}
-      <button className="copy-button" onClick={()=>setAttempted(true)}>Проверить ввод и рассчитать</button>
-      <button className="back" onClick={()=>{setAttempted(false);setRassScore(null);setResp("");setSbp("");setMental(null);setCopied(false);setCopyError(false);}}>Сбросить поля</button>{copyError&&<p role="alert" className="copy-error">Не удалось скопировать результат.</p>}
+      {!isRass&&<button className="copy-button" onClick={()=>setAttempted(true)}>Рассчитать</button>}
+      <button className="back reset-fields" onClick={()=>{setAttempted(false);setRassScore(null);setResp("");setSbp("");setMental(null);setCopied(false);setCopyError(false);}}>Сбросить поля</button>{copyError&&<p role="alert" className="copy-error">Не удалось скопировать результат.</p>}
       <p className="disclaimer">{meta.disclaimer}</p>
       <p className="disclaimer">Источник: {isRass?<a href={rassSource} target="_blank" rel="noopener noreferrer">{rassMeta.sourceLabel}</a>:<a href={qsofaSource} target="_blank" rel="noopener noreferrer">{qsofaMeta.sourceLabel}</a>}.</p>
     </section></>;

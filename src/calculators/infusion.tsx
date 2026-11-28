@@ -59,8 +59,8 @@ export default function InfusionTool({onBack}:{onBack:()=>void}){
  {reverse?<><Field label="Скорость дозатора" issue={validateNumeric(dose,infusionMeta.validation.dose,attempted)} value={dose} onChange={update(setDose)} unit="мл/ч"/><label><span>Единицы результата</span><select value={selected[0]} onChange={e=>update(setUnit)(e.target.value)}>{available.map(x=><option key={x[0]}>{x[0]}</option>)}</select></label></>:<Field label="Назначенная доза" issue={validateNumeric(dose,infusionMeta.validation.dose,attempted)} value={dose} onChange={update(setDose)} unit={selected[0]} choices={available.map(x=>x[0])} onUnit={u=>{setUnit(u);setDose("");setCopied(false);setError(false);}}/>}</div>
  {result!==null&&<><div className="result"><span>Результат</span><strong>{fmt(result)} {reverse?selected[0]:"мл/ч"} · {fmt(concentration)} {concUnit}</strong></div><button className="copy-button" onClick={copy}>{copied?<Check size={18}/>:<Copy size={18}/>} {copied?"Скопировано":"Копировать результат"}</button></>}
  {result===null&&<p className="muted">Заполните необходимые поля: масса, количество и объём должны быть положительными, доза или скорость — неотрицательной.</p>}
- <button type="button" className="copy-button" onClick={()=>setAttempted(true)}>Проверить ввод и рассчитать</button>
- <button type="button" className="back" onClick={reset}>Сбросить поля</button>
+ <button type="button" className="copy-button" onClick={()=>setAttempted(true)}>Рассчитать</button>
+ <button type="button" className="back reset-fields" onClick={reset}>Сбросить поля</button>
  {error&&<p role="alert" className="copy-error">Не удалось скопировать результат.</p>}
  <p className="disclaimer">{infusionMeta.disclaimer}</p><p className="disclaimer">Формула: {infusionMeta.sourceLabel}.</p></section></>;
 }

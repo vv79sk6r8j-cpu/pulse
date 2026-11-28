@@ -29,3 +29,5 @@ test("KDIGO ratio and urine threshold edges",()=>{
  assert.equal(aki(149.9,NaN,100),0);assert.equal(aki(199.9,NaN,100),1);assert.equal(aki(299.9,NaN,100),2);
  assert.equal(aki(NaN,NaN,NaN,0.29,23.9),2);assert.equal(aki(NaN,NaN,NaN,0.5,24),0);
 });
+
+test("SOFA conditional fields",()=>{assert.equal(calculateSofa({...normal,map:"",pressor:"ne_high",urine:""})[3],4);assert.equal(calculateSofa({...normal,urine:""})[5],0);assert.equal(calculateSofa({...normal,map:"",pressor:"none"}),null);assert.equal(calculateSofa({...normal,creatinine:"",urine:"500"}),null);});

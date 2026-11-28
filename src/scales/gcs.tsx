@@ -40,8 +40,8 @@ export default function GcsTool({onBack}:{onBack:()=>void}){
        <div className="result"><span>Результат</span><strong>{result}</strong></div>
        <div className="interpretation"><span className="overline">ИНТЕРПРЕТАЦИЯ</span><p>{total===null?"Сумма недоступна при неполной оценке.":interpretation(total)}</p></div>
        <button className="copy-button" disabled={!scores.every(Boolean)} onClick={copyResult}>{copied?<Check size={18}/>:<Copy size={18}/>} {copied?"Скопировано":"Копировать результат"}</button>
-       <button className="copy-button" onClick={()=>setAttempted(true)}>Проверить ввод и рассчитать</button>
- <button className="back" onClick={()=>{setAttempted(false);setScores(["","",""]);setCopied(false);setCopyError(false);}}>Сбросить поля</button>{copyError&&<p role="alert" className="copy-error">Не удалось скопировать текст. Проверьте разрешение доступа к буферу обмена.</p>}
+       <button className="copy-button" onClick={()=>setAttempted(true)}>Рассчитать</button>
+ <button className="back reset-fields" onClick={()=>{setAttempted(false);setScores(["","",""]);setCopied(false);setCopyError(false);}}>Сбросить поля</button>{copyError&&<p role="alert" className="copy-error">Не удалось скопировать текст. Проверьте разрешение доступа к буферу обмена.</p>}
        <p className="disclaimer">{gcsMeta.disclaimer}</p>
        <p className="disclaimer">Источник: <a href={gcsMeta.sourceUrl} target="_blank" rel="noopener noreferrer">{gcsMeta.sourceLabel}</a></p>
       </section>
