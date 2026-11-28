@@ -104,3 +104,5 @@ jobs:
 # Refresh preview with required explicit idea category selection.
 
 # Refresh preview with feedback navigation and request timeout fixes.
+
+# Refresh preview with explicit feedback validation and sending status.
