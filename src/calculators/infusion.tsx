@@ -40,7 +40,7 @@ export default function InfusionTool({onBack}:{onBack:()=>void}){
  const valid=[m,v,d,factor,concentration].every(Number.isFinite)&&[["mg",mg],["volume",volume],["dose",dose]].every(([key,raw])=>validateNumeric(raw,infusionMeta.validation[key as keyof typeof infusionMeta.validation],true)?.kind!=="error")&&factor>0&&concentration>0&&(!selected[2]||validateNumeric(weight,infusionMeta.validation.weight,true)?.kind!=="error");
  const computed=valid?convertInfusion(d,concentration,factor,reverse):NaN;
  const result=Number.isFinite(computed)?computed:null;
- const fmt=(n:number)=>n===0?"0":Number(n.toPrecision(6)).toString();
+ const fmt=(n:number)=>n>0&&n<0.001?"<0.001":String(Math.round((n+Number.EPSILON)*1000)/1000);
  const name=drug==="other"?(other.trim()||"Другой препарат"):(drugs.find(x=>x[0]===drug)?.[1]??"Препарат");
  const amountUnit=activity?"ЕД":"мг",concUnit=activity?"ЕД/мл":"мкг/мл";
  const note=result===null?"":name+": "+fmt(reverse?result:d)+" "+selected[0]+(selected[2]&&Number.isFinite(w)&&w>0?"; масса "+w+" кг":"")+"; раствор "+m+" "+amountUnit+"/"+v+" мл ("+fmt(concentration)+" "+concUnit+"); скорость "+fmt(reverse?d:result)+" мл/ч.";
@@ -49,7 +49,7 @@ export default function InfusionTool({onBack}:{onBack:()=>void}){
  const copy=async()=>{try{await navigator.clipboard.writeText(note);setCopied(true);setError(false);}catch{setError(true);}};
  return <><button className="back" onClick={onBack}><ArrowLeft size={17}/> Все инструменты</button><div className="page-heading"><span className="overline">{infusionMeta.category}</span><h1>{infusionMeta.title}</h1><p className="muted">{infusionMeta.subtitle}</p></div>
  <section className="calculator"><div className="calchead"><div><span className="overline">{infusionMeta.shortTitle}</span><h2>{reverse?"Расчёт дозы":"Расчёт скорости"}</h2></div><div className="score">{result===null?"—":fmt(result)}<small>{reverse?selected[0]:"мл/ч"}</small></div></div>
- <div role="group" aria-label="Режим расчёта" style={{display:"flex",gap:8,flexWrap:"wrap"}}>{[false,true].map(mode=><button key={String(mode)} type="button" aria-pressed={reverse===mode} className={reverse===mode?"copy-button":"back"} onClick={()=>{setReverse(mode);setDose("");setCopied(false);setError(false);}}>{mode?"Расчёт дозы":"Расчёт скорости"}</button>)}</div>
+ <div role="group" aria-label="Режим расчёта" className="calculator-mode">{[false,true].map(mode=><button key={String(mode)} type="button" aria-pressed={reverse===mode} className={reverse===mode?"copy-button":"back"} onClick={()=>{setReverse(mode);setDose("");setCopied(false);setError(false);}}>{mode?"Расчёт дозы":"Расчёт скорости"}</button>)}</div>
  <p className="disclaimer">{infusionMeta.instruction}</p><div className="gcsgrid">
  <label><span>Препарат</span><select value={drug} onChange={e=>{setDrug(e.target.value);setUnit(e.target.value==="vasopressin"?"ЕД/мин":"мкг/кг/мин");setMg("");setDose("");setCopied(false);setError(false);}}>{drugs.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
  {drug==="other"&&<label><span>Название препарата</span><input value={other} onChange={e=>update(setOther)(e.target.value)}/></label>}
