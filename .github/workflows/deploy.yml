@@ -102,3 +102,5 @@ jobs:
 # Refresh v0.4 preview with themed idea category control.
 
 # Refresh preview with required explicit idea category selection.
+
+# Refresh preview with feedback navigation and request timeout fixes.
