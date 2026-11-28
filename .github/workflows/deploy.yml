@@ -118,3 +118,5 @@ jobs:
 # Refresh preview with simplified GCS result.
 
 # Refresh preview with qSOFA result ordering and SOFA dopamine label.
+
+# Refresh preview with calculator acceptance fixes from issue 205.
