@@ -122,3 +122,5 @@ jobs:
 # Refresh preview with calculator acceptance fixes from issue 205.
 
 # Refresh preview after KDIGO metadata build fix.
+
+# Refresh preview with remaining issue 205 feedback.
