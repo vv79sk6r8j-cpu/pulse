@@ -23,7 +23,7 @@ const inputs=[
  {id:"platelets",label:"Тромбоциты, ×10⁹/л",type:"number"},
  {id:"bilirubin",label:"Билирубин общий, мкмоль/л",type:"number"},
  {id:"map",label:"Среднее АД, мм рт. ст.",type:"number"},
- {id:"pressor",label:"Вазоактивная поддержка",type:"select",options:[["none","Нет"],["dobutamine","Добутамин (любая доза)"],["dopamine_low","Допамин ≤5 мкг/кг/мин"],["dopamine_mid","Допамин >5–15 мкг/кг/мин"],["dopamine_high","Допамин >15 мкг/кг/мин"],["ne_low","Норадреналин или адреналин ≤0,1 мкг/кг/мин"],["ne_high","Норадреналин или адреналин >0,1 мкг/кг/мин"]]},
+ {id:"pressor",label:"Вазоактивная поддержка",type:"select",options:[["none","Нет"],["dobutamine","Добутамин (любая доза)"],["dopamine_low","Допамин ≤5 мкг/кг/мин"],["dopamine_mid","Допамин 5–15 мкг/кг/мин"],["dopamine_high","Допамин >15 мкг/кг/мин"],["ne_low","Норадреналин или адреналин ≤0,1 мкг/кг/мин"],["ne_high","Норадреналин или адреналин >0,1 мкг/кг/мин"]]},
  {id:"gcs",label:"GCS, баллы",type:"number"},
  {id:"creatinine",label:"Креатинин, мкмоль/л",type:"number"},
  {id:"urine",label:"Диурез за 24 часа, мл",type:"number"}
