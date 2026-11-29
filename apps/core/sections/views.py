@@ -3,7 +3,20 @@ from django.shortcuts import get_object_or_404, render
 from .models import Section
 from .navigation import navigation_items
 
-def section_page(request, key, page=None):
+from django.apps import apps
+from django.urls import reverse
+
+MATERIAL_MODELS = {"calculators":"Calculator","clinical_content":"Article","documents":"Document","pocus":"Protocol","references":"Reference"}
+
+def catalog_data():
+    enabled = set(Section.objects.filter(enabled=True).values_list("key", flat=True))
+    return {key: [
+        {"key": m.legacy_key, "title": m.title, "description": m.description,
+         "url": reverse("material-" + key, kwargs={"slug": m.slug})}
+        for m in apps.get_model(key, model).objects.filter(published=True, legacy_key__isnull=False).exclude(legacy_key="").order_by("position", "id")
+    ] for key, model in MATERIAL_MODELS.items() if key in enabled}
+
+def section_page(request, key, page=None, related=None):
     section = get_object_or_404(Section, key=key, enabled=True)
     ready = (settings.BASE_DIR / "frontend_build" / "pulse.js").is_file()
     return render(request, "public/react.html" if ready else "public/section.html", {
@@ -11,6 +24,8 @@ def section_page(request, key, page=None):
         "page": page or Section.Key(key).label,
         "enabled_titles": [Section.Key(s.key).label for s in Section.objects.filter(enabled=True, show_in_navigation=True)],
         "frontend_ready": ready,
+        "catalog_data": catalog_data(),
+        "related": related or [],
     })
 
 def material_page(request, key, slug):
@@ -20,4 +35,13 @@ def material_page(request, key, slug):
     material = get_object_or_404(apps.get_model(key, models[key]), slug=slug, published=True)
     if not material.legacy_key:
         raise Http404("Material renderer not yet available")
-    return section_page(request, key, page=material.legacy_key)
+    related = []
+    if key in ("clinical_content", "calculators"):
+        other = "calculators" if key == "clinical_content" else "clinical_content"
+        links = material.calculator_links.all() if key == "clinical_content" else material.article_links.all()
+        if Section.objects.filter(key=other, enabled=True).exists():
+            for link in links:
+                target = link.calculator if key == "clinical_content" else link.article
+                if target.published and target.legacy_key:
+                    related.append({"title": target.title, "url": reverse("material-" + other, kwargs={"slug": target.slug})})
+    return section_page(request, key, page=material.legacy_key, related=related)

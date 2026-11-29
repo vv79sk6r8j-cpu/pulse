@@ -2,3 +2,8 @@ export const djangoShell = document.getElementById("root")?.dataset.django === "
 export const routes: Record<string,string> = {"Главная":"/","Теория":"/theory/","Шкалы и расчёты":"/calculators/","POCUS":"/pocus/","Документы":"/documents/","Справочники":"/references/","PE":"/theory/pe/","GCS":"/calculators/gcs/","RASS":"/calculators/rass/","qSOFA":"/calculators/qsofa/","ASA":"/calculators/asa/","FOUR":"/calculators/four/","SOFA":"/calculators/sofa/","IBW":"/calculators/ibw/","Renal":"/calculators/renal/","Infusion":"/calculators/infusion/","KDIGO":"/calculators/kdigo/","preoperative-questionnaire":"/documents/preoperative-questionnaire/","preoperative-examination":"/documents/preoperative-examination/","anesthesia-preparation":"/documents/anesthesia-preparation/"};
 export const initialPage = document.getElementById("root")?.dataset.page || "Главная";
 export const enabledSections = new Set(JSON.parse(document.getElementById("pulse-enabled")?.textContent || "[]") as string[]);
+
+export type CatalogItem = {key:string;title:string;description:string;url:string};
+export const catalog: Record<string,CatalogItem[]> = JSON.parse(document.getElementById("pulse-catalog")?.textContent || "{}");
+export const related: {title:string;url:string}[] = JSON.parse(document.getElementById("pulse-related")?.textContent || "[]");
+if(djangoShell) for(const items of Object.values(catalog)) for(const item of items) routes[item.key]=item.url;
