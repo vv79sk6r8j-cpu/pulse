@@ -12,3 +12,14 @@ class MaterialTests(TestCase):
     def test_unpublished(self):
         Calculator.objects.filter(slug="gcs").update(published=False)
         self.assertEqual(self.client.get("/calculators/gcs/").status_code, 404)
+
+    def test_slug_redirect_direct_to_latest(self):
+        c = Calculator.objects.get(slug="gcs")
+        c.slug = "glasgow"
+        c.save()
+        c.slug = "glasgow-coma"
+        c.save()
+        self.assertRedirects(self.client.get("/calculators/gcs/"), "/calculators/glasgow-coma/", status_code=301)
+        c.published = False
+        c.save()
+        self.assertEqual(self.client.get("/calculators/gcs/").status_code, 404)

@@ -1,4 +1,5 @@
-from django.db import models
+from django.db import models, transaction
+from django.core.exceptions import ValidationError
 class Material(models.Model):
     slug = models.SlugField(max_length=100, unique=True)
     title = models.CharField(max_length=250)
@@ -6,6 +7,16 @@ class Material(models.Model):
     published = models.BooleanField(default=False)
     description = models.TextField(blank=True)
     position = models.PositiveIntegerField(default=0)
+    def save(self, *args, **kwargs):
+        from .models import SlugHistory
+        with transaction.atomic():
+            previous = type(self).objects.select_for_update().filter(pk=self.pk).first() if self.pk else None
+            namespace = self._meta.app_label
+            if SlugHistory.objects.filter(namespace=namespace, slug=self.slug).exclude(material_id=self.pk).exists():
+                raise ValidationError({"slug": "Этот адрес зарезервирован историей другого материала."})
+            super().save(*args, **kwargs)
+            if previous and previous.published and previous.slug != self.slug:
+                SlugHistory.objects.update_or_create(namespace=namespace, slug=previous.slug, defaults={"material_id": self.pk})
     class Meta:
         abstract = True
     def __str__(self):

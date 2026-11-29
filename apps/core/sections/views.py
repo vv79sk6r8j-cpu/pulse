@@ -32,7 +32,17 @@ def material_page(request, key, slug):
     from django.apps import apps
     from django.http import Http404
     models = {"calculators":"Calculator","clinical_content":"Article","documents":"Document","pocus":"Protocol","references":"Reference"}
-    material = get_object_or_404(apps.get_model(key, models[key]), slug=slug, published=True)
+    from apps.relations.models import SlugHistory
+    from django.http import HttpResponsePermanentRedirect
+    get_object_or_404(Section, key=key, enabled=True)
+    model = apps.get_model(key, models[key])
+    material = model.objects.filter(slug=slug, published=True).first()
+    if material is None:
+        history = get_object_or_404(SlugHistory, namespace=key, slug=slug)
+        target = get_object_or_404(model, pk=history.material_id, published=True)
+        if target.slug == slug or not target.legacy_key:
+            raise Http404
+        return HttpResponsePermanentRedirect(reverse("material-" + key, kwargs={"slug": target.slug}))
     if not material.legacy_key:
         raise Http404("Material renderer not yet available")
     related = []

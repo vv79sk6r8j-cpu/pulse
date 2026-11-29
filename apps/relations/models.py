@@ -6,3 +6,10 @@ class ArticleCalculatorLink(models.Model):
         constraints = [models.UniqueConstraint(fields=["article", "calculator"], name="unique_article_calculator")]
     def __str__(self):
         return f"{self.article} ↔ {self.calculator}"
+
+class SlugHistory(models.Model):
+    namespace = models.CharField(max_length=32)
+    slug = models.SlugField(max_length=100)
+    material_id = models.PositiveBigIntegerField()
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["namespace","slug"], name="unique_material_old_slug")]
