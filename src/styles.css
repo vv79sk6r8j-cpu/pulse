@@ -48,3 +48,32 @@
 .sidebar-wordmark{display:block;width:100%;max-width:220px;height:auto;flex:1;min-width:0;overflow:visible}
 .brand{gap:6px;padding-left:6px;padding-right:4px}
 @media(max-width:760px){.sidebar-wordmark{max-width:222px}.brand{padding-right:0}}
+
+/* PULSE 0.4: interactive clinical scales */
+.scale-options{display:grid;gap:9px;margin:20px 0}.scale-option{display:flex;align-items:flex-start;gap:16px;text-align:left;width:100%;border:1px solid #315260;border-radius:12px;padding:14px 16px;background:#102b38;color:#e8f5f7}.scale-option>strong{min-width:43px;font-size:23px;color:#8ee6d9;font-variant-numeric:tabular-nums}.scale-option>span{display:grid;gap:5px}.scale-option b{font-size:14px}.scale-option small{font-size:13px;line-height:1.5;color:#a8c3cd}.scale-option.active{background:#1c4851;border-color:#71ded1;box-shadow:0 0 0 1px #71ded1 inset}.scale-option:focus-visible{outline:2px solid #71ded1;outline-offset:3px}.calculator a{color:#8cebdd;text-decoration:underline;text-underline-offset:3px}.gcsgrid input{width:100%;min-width:0;background:#102b38;border:1px solid #315260;color:#edf7f9;border-radius:10px;padding:13px}
+
+/* PULSE 0.4: ASA and FOUR controls */
+.tool-check{display:flex;align-items:flex-start;gap:12px;margin:20px 0;color:#d7e9ed;line-height:1.5}.tool-check input{width:19px;height:19px;flex-shrink:0;accent-color:#71ded1;margin-top:3px}.scale-domain{margin:24px 0}.scale-domain h3{font-size:17px;margin:0 0 12px;color:#d9f3f3}.calculator .result{overflow-wrap:anywhere}
+
+/* Source-backed documents: preserve author wording, line breaks and table cell separators. */
+.document-source-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font-size:15px;color:#dce9ee;background:rgba(6,28,38,.35);border:1px solid rgba(130,191,201,.25);border-radius:16px;padding:20px;margin:20px 0 24px}.document-source-text+button{margin-top:4px}
+
+/* High-contrast PDF download link: explicit anchor color overrides global link styles. */
+.calculator a.copy-button{background:#176b72;color:#ffffff;text-decoration:none}
+.calculator a.copy-button:hover,.calculator a.copy-button:focus-visible{background:#125b62;color:#ffffff}
+.calculator a.copy-button svg{color:inherit}
+
+/* Feedback category disclosure — consistent desktop and mobile rendering */
+.feedback-category{display:grid;gap:9px;min-width:0;font-size:13px;color:#d5e7ea;position:relative}
+.feedback-category-trigger,.feedback-category-options button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:46px;text-align:left;background:#091f2c;color:#edf7f9;border:1px solid #365968;border-radius:10px;padding:13px 14px;white-space:normal}
+.feedback-category-trigger[aria-expanded=true]{border-color:#71ded1}.category-chevron{flex-shrink:0;transform:rotate(90deg);color:#71ded1}.category-chevron.open{transform:rotate(-90deg)}
+.feedback-category-options{display:grid;gap:3px;padding:5px;background:#091f2c;border:1px solid #365968;border-radius:12px;box-shadow:0 8px 20px #0003}
+.feedback-category-options button{border:0;background:transparent;padding:10px 12px}.feedback-category-options button[aria-pressed=true]{background:#1b4451;color:#a0f2e7}.feedback-category-options button svg{flex-shrink:0;color:#71ded1}
+@media(hover:hover){.feedback-category-options button:hover{background:#1b4451;color:#a0f2e7}}
+
+.calculator .reset-fields{margin-top:16px;display:flex}.calculator .result{display:flex;flex-wrap:wrap;gap:8px 16px}.calculator .result>span{flex:0 0 auto;white-space:nowrap}.calculator .result>strong{flex:1 1 220px;min-width:0}.four-fields{display:grid;gap:16px}.four-fields label{min-width:0}.four-fields select{width:100%;min-width:0;max-width:100%}
+
+/* Shared calculator field and action alignment */
+.gcsgrid{align-items:start}.gcsgrid label{align-content:start;grid-template-rows:auto auto;min-width:0}.gcsgrid label>span:first-child{min-height:1.5em}.gcsgrid label>select,.gcsgrid label>div:has(>input){min-height:48px}.calculator button.copy-button{vertical-align:top;min-height:48px;justify-content:center;margin:0 12px 12px 0}.calculator .reset-fields{margin-top:4px}.calculator .result>strong{flex:1 1 0;overflow-wrap:anywhere}@media(max-width:760px){.calculator .result>strong{flex:0 1 auto}.calculator button.copy-button{max-width:100%;margin-right:8px}}
+
+.calculator-mode{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}.calculator .calculator-mode button{margin:0;min-height:48px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}.calculator .score small{margin-left:8px}.calculator .score{overflow-wrap:anywhere}
