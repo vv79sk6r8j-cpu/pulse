@@ -13,3 +13,5 @@ class SlugHistory(models.Model):
     material_id = models.PositiveBigIntegerField()
     class Meta:
         constraints = [models.UniqueConstraint(fields=["namespace","slug"], name="unique_material_old_slug")]
+
+from .editorial import RevisionRecord

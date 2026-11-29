@@ -1,0 +1,32 @@
+from django.db import models
+from django.conf import settings
+
+class RevisionRecord(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Черновик"
+        REVIEW = "review", "На валидации"
+        CHANGES = "changes", "На доработке"
+        VALIDATED = "validated", "Валидирована"
+        PUBLISHED = "published", "Опубликована"
+        ARCHIVED = "archived", "Архивная"
+    namespace = models.CharField(max_length=32)
+    material_id = models.PositiveBigIntegerField()
+    version = models.CharField(max_length=40)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.DRAFT)
+    snapshot = models.JSONField(default=dict)
+    changelog = models.TextField(blank=True)
+    review_notes = models.TextField(blank=True)
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
+    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    validated_at = models.DateTimeField(null=True, blank=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["namespace","material_id","version"], name="unique_material_revision"),
+            models.UniqueConstraint(fields=["namespace","material_id"], condition=models.Q(status="published"), name="one_published_material_revision"),
+        ]
+        ordering = ["-created_at"]
+    def __str__(self):
+        return f"{self.namespace}:{self.material_id} v{self.version}"
