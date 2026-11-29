@@ -19,3 +19,18 @@ class EditorialTests(TestCase):
         actor = get_user_model().objects.create_user(username="ordinary")
         with self.assertRaises(PermissionDenied):
             transition_revision(self.r.pk, "review", actor)
+
+    def test_publish_replaces_previous(self):
+        from apps.calculators.models import Calculator
+        from .services import publish_revision
+        material = Calculator.objects.get(slug="gcs")
+        for version in ("1.1", "1.2"):
+            r = RevisionRecord.objects.create(namespace="calculators", material_id=material.pk, version=version, author=self.actor, snapshot={"title":"GCS "+version,"description":"Описание"})
+            with self.assertRaises(ValidationError):
+                publish_revision(r.pk, self.actor)
+            transition_revision(r.pk, "review", self.actor)
+            transition_revision(r.pk, "validated", self.actor)
+            publish_revision(r.pk, self.actor)
+        self.assertEqual(RevisionRecord.objects.get(namespace="calculators", material_id=material.pk, version="1.1").status, "archived")
+        material.refresh_from_db()
+        self.assertEqual(material.title, "GCS 1.2")
