@@ -14,3 +14,7 @@ class NavigationTests(TestCase):
         Section.objects.filter(key="pocus").update(show_in_navigation=False)
         self.assertEqual(self.client.get("/pocus/").status_code, 200)
         self.assertNotContains(self.client.get("/"), 'href="/pocus/"')
+
+    def test_disabled_detail(self):
+        Section.objects.filter(key='calculators').update(enabled=False)
+        self.assertEqual(self.client.get('/calculators/gcs/').status_code, 404)

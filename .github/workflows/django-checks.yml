@@ -32,6 +32,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npx vite build --config vite.django.config.ts
       - run: pip install -r requirements-django.txt
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run

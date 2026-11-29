@@ -52,3 +52,5 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 WAGTAIL_SITE_NAME = "PULSE"
+
+STATICFILES_DIRS = [("pulse/frontend", BASE_DIR / "frontend_build")] if (BASE_DIR / "frontend_build").is_dir() else []
