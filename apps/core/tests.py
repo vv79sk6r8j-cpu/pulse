@@ -11,4 +11,10 @@ class BootstrapTests(TestCase):
         self.assertNotIn("billing", Section.Key.values)
         self.assertNotIn("banners", Section.Key.values)
     def test_admin_requires_login(self):
-        self.assertEqual(self.client.get("/admin/").status_code, 302)
+        self.assertEqual(self.client.get("/twix/").status_code, 302)
+
+    def test_admin_path(self):
+        self.assertEqual(reverse("wagtailadmin_home"), "/twix/")
+        self.assertEqual(reverse("admin:index"), "/twix/system/")
+        self.assertEqual(self.client.get("/admin/").status_code, 404)
+        self.assertEqual(self.client.get("/django-admin/").status_code, 404)

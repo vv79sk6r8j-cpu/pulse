@@ -6,8 +6,8 @@ from wagtail import urls as wagtail_urls
 from apps.home.views import health
 urlpatterns = [
     path("health/", health),
-    path("django-admin/", admin.site.urls),
-    path("admin/", include(wagtailadmin_urls)),
+    path("twix/system/", admin.site.urls),
+    path("twix/", include(wagtailadmin_urls)),
     path("media-documents/", include(wagtaildocs_urls)),
     path("", include(wagtail_urls)),
 ]
