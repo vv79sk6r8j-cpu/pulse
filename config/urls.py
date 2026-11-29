@@ -4,7 +4,7 @@ from wagtail.admin import urls as wagtailadmin_urls
 from wagtail.documents import urls as wagtaildocs_urls
 from wagtail import urls as wagtail_urls
 from apps.home.views import health
-from apps.core.sections.views import section_page
+from apps.core.sections.views import section_page, material_page
 urlpatterns = [
     path("health/", health),
     path("twix/system/", admin.site.urls),
@@ -16,19 +16,10 @@ urlpatterns = [
     path("pocus/", section_page, {"key": "pocus"}, name="section-pocus"),
     path("documents/", section_page, {"key": "documents"}, name="section-documents"),
     path("references/", section_page, {"key": "references"}, name="section-references"),
-    path("theory/pe/", section_page, {"key": "clinical_content", "page": "PE"}),
-    path("calculators/gcs/", section_page, {"key": "calculators", "page": "GCS"}),
-    path("calculators/rass/", section_page, {"key": "calculators", "page": "RASS"}),
-    path("calculators/qsofa/", section_page, {"key": "calculators", "page": "qSOFA"}),
-    path("calculators/asa/", section_page, {"key": "calculators", "page": "ASA"}),
-    path("calculators/four/", section_page, {"key": "calculators", "page": "FOUR"}),
-    path("calculators/sofa/", section_page, {"key": "calculators", "page": "SOFA"}),
-    path("calculators/ibw/", section_page, {"key": "calculators", "page": "IBW"}),
-    path("calculators/renal/", section_page, {"key": "calculators", "page": "Renal"}),
-    path("calculators/infusion/", section_page, {"key": "calculators", "page": "Infusion"}),
-    path("calculators/kdigo/", section_page, {"key": "calculators", "page": "KDIGO"}),
-    path("documents/preoperative-questionnaire/", section_page, {"key": "documents", "page": "preoperative-questionnaire"}),
-    path("documents/preoperative-examination/", section_page, {"key": "documents", "page": "preoperative-examination"}),
-    path("documents/anesthesia-preparation/", section_page, {"key": "documents", "page": "anesthesia-preparation"}),
+    path("calculators/<slug:slug>/", material_page, {"key":"calculators"}, name="material-calculators"),
+    path("theory/<slug:slug>/", material_page, {"key":"clinical_content"}, name="material-clinical_content"),
+    path("documents/<slug:slug>/", material_page, {"key":"documents"}, name="material-documents"),
+    path("pocus/<slug:slug>/", material_page, {"key":"pocus"}, name="material-pocus"),
+    path("references/<slug:slug>/", material_page, {"key":"references"}, name="material-references"),
     path("", include(wagtail_urls)),
 ]
