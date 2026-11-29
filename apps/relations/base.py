@@ -5,6 +5,12 @@ class Material(models.Model):
     title = models.CharField(max_length=250)
     legacy_key = models.CharField(max_length=100, unique=True, null=True, blank=True)
     published = models.BooleanField(default=False)
+    visibility = models.CharField(max_length=16, choices=[('normal','Обычный'),('hidden','Скрыт'),('blocked','Заблокирован'),('archived','Архив')], default='normal')
+    @property
+    def effective_status(self):
+        if self.visibility != 'normal':
+            return self.visibility
+        return 'available' if self.published else 'draft'
     description = models.TextField(blank=True)
     position = models.PositiveIntegerField(default=0)
     def save(self, *args, **kwargs):

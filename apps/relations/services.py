@@ -42,6 +42,8 @@ def publish_revision(revision_id, actor):
         raise ValidationError("Неизвестный тип материала.")
     material = apps.get_model(candidate.namespace, models[candidate.namespace]).objects.select_for_update().get(pk=candidate.material_id)
     revision = RevisionRecord.objects.select_for_update().get(pk=revision_id)
+    if material.visibility != 'normal':
+        raise ValidationError('Материал скрыт, заблокирован или архивирован.')
     if revision.status != S.VALIDATED or not revision.validated_at or not revision.reviewer_id:
         raise ValidationError("Редакция не валидирована.")
     # Only metadata of existing legacy renderers is supported at this stage.

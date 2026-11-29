@@ -13,7 +13,7 @@ def catalog_data():
     return {key: [
         {"key": m.legacy_key, "title": m.title, "description": m.description,
          "url": reverse("material-" + key, kwargs={"slug": m.slug})}
-        for m in apps.get_model(key, model).objects.filter(published=True, legacy_key__isnull=False).exclude(legacy_key="").order_by("position", "id")
+        for m in apps.get_model(key, model).objects.filter(published=True, visibility='normal', legacy_key__isnull=False).exclude(legacy_key="").order_by("position", "id")
     ] for key, model in MATERIAL_MODELS.items() if key in enabled}
 
 def section_page(request, key, page=None, related=None):
@@ -36,10 +36,10 @@ def material_page(request, key, slug):
     from django.http import HttpResponsePermanentRedirect
     get_object_or_404(Section, key=key, enabled=True)
     model = apps.get_model(key, models[key])
-    material = model.objects.filter(slug=slug, published=True).first()
+    material = model.objects.filter(slug=slug, published=True, visibility='normal').first()
     if material is None:
         history = get_object_or_404(SlugHistory, namespace=key, slug=slug)
-        target = get_object_or_404(model, pk=history.material_id, published=True)
+        target = get_object_or_404(model, pk=history.material_id, published=True, visibility='normal')
         if target.slug == slug or not target.legacy_key:
             raise Http404
         return HttpResponsePermanentRedirect(reverse("material-" + key, kwargs={"slug": target.slug}))
@@ -52,6 +52,6 @@ def material_page(request, key, slug):
         if Section.objects.filter(key=other, enabled=True).exists():
             for link in links:
                 target = link.calculator if key == "clinical_content" else link.article
-                if target.published and target.legacy_key:
+                if target.effective_status == 'available' and target.legacy_key:
                     related.append({"title": target.title, "url": reverse("material-" + other, kwargs={"slug": target.slug})})
     return section_page(request, key, page=material.legacy_key, related=related)
