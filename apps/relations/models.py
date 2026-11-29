@@ -15,3 +15,5 @@ class SlugHistory(models.Model):
         constraints = [models.UniqueConstraint(fields=["namespace","slug"], name="unique_material_old_slug")]
 
 from .editorial import RevisionRecord, RevisionEvent
+
+from .editorial import MaterialBlockEvent

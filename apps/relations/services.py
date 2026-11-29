@@ -134,3 +134,24 @@ def block_revision(revision_id, actor, reason):
     revision.save()
     RevisionEvent.objects.create(revision=revision, actor=actor, previous_status=previous, new_status=S.BLOCKED, comment=reason)
     return revision
+
+@transaction.atomic
+def block_legacy_material(namespace, material_id, actor, reason):
+    from django.apps import apps
+    if not actor.has_perm("relations.block_revisionrecord"):
+        raise PermissionDenied
+    if not reason.strip():
+        raise ValidationError("Укажите причину блокировки.")
+    models = {"calculators":"Calculator","clinical_content":"Article","documents":"Document","pocus":"Protocol","references":"Reference"}
+    if namespace not in models:
+        raise ValidationError("Неизвестный тип материала.")
+    material = apps.get_model(namespace, models[namespace]).objects.select_for_update().get(pk=material_id)
+    if not material.published or material.visibility != "normal":
+        raise ValidationError("Материал не доступен.")
+    if RevisionRecord.objects.filter(namespace=namespace, material_id=material_id, status=S.PUBLISHED).exists():
+        raise ValidationError("Используйте блокировку опубликованной редакции.")
+    from .editorial import MaterialBlockEvent
+    material.visibility = "blocked"
+    material.save()
+    MaterialBlockEvent.objects.create(namespace=namespace, material_id=material_id, actor=actor, reason=reason)
+    return material

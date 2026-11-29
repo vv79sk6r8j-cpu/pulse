@@ -44,3 +44,10 @@ class RevisionEvent(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     class Meta:
         ordering = ["created_at", "pk"]
+
+class MaterialBlockEvent(models.Model):
+    namespace = models.CharField(max_length=32)
+    material_id = models.PositiveBigIntegerField()
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    reason = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
