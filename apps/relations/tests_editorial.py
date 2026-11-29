@@ -34,3 +34,17 @@ class EditorialTests(TestCase):
         self.assertEqual(RevisionRecord.objects.get(namespace="calculators", material_id=material.pk, version="1.1").status, "archived")
         material.refresh_from_db()
         self.assertEqual(material.title, "GCS 1.2")
+
+    def test_create_numbered_revision(self):
+        from apps.calculators.models import Calculator
+        from .services import create_revision
+        material = Calculator.objects.get(slug="gcs")
+        r = create_revision("calculators", material.pk, "minor", self.actor, {}, "Техническое описание", "Публичное описание")
+        self.assertEqual(r.version, "1.0.0")
+        self.assertEqual(r.changelog_public, "Публичное описание")
+        with self.assertRaises(ValidationError):
+            create_revision("calculators", material.pk, "patch", self.actor, {}, "Описание")
+        r.status = "archived"
+        r.save()
+        next_r = create_revision("calculators", material.pk, "minor", self.actor, {}, "Дополнение")
+        self.assertEqual(next_r.version, "1.1.0")

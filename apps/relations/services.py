@@ -58,3 +58,30 @@ def publish_revision(revision_id, actor):
     revision.published_at = timezone.now()
     revision.save()
     return revision
+
+@transaction.atomic
+def create_revision(namespace, material_id, change_kind, actor, snapshot, changelog_internal, changelog_public=""):
+    import re
+    from django.apps import apps
+    if not actor.has_perm("relations.add_revisionrecord"):
+        raise PermissionDenied
+    if change_kind not in {"major", "minor", "patch"} or not changelog_internal.strip():
+        raise ValidationError("Укажите тип и техническое описание изменений.")
+    models = {"calculators":"Calculator","clinical_content":"Article","documents":"Document","pocus":"Protocol","references":"Reference"}
+    if namespace not in models:
+        raise ValidationError("Неизвестный тип материала.")
+    apps.get_model(namespace, models[namespace]).objects.select_for_update().get(pk=material_id)
+    versions = RevisionRecord.objects.filter(namespace=namespace, material_id=material_id)
+    if versions.exclude(status__in=[S.PUBLISHED,S.ARCHIVED]).exists():
+        raise ValidationError("У материала уже есть рабочая редакция.")
+    numbers = []
+    for value in versions.values_list("version", flat=True):
+        if not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", value):
+            raise ValidationError("Требуется согласование прежней нумерации.")
+        numbers.append(tuple(map(int,value.split("."))))
+    if not numbers:
+        number = (1,0,0)
+    else:
+        a,b,c = max(numbers)
+        number = {"major":(a+1,0,0),"minor":(a,b+1,0),"patch":(a,b,c+1)}[change_kind]
+    return RevisionRecord.objects.create(namespace=namespace,material_id=material_id,version=".".join(map(str,number)),author=actor,snapshot=snapshot,changelog_internal=changelog_internal,changelog_public=changelog_public)
