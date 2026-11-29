@@ -49,3 +49,24 @@ class EditorialTests(TestCase):
         r.save()
         next_r = create_revision("calculators", material.pk, "minor", self.actor, {}, "Дополнение")
         self.assertEqual(next_r.version, "1.1.0")
+
+    def test_restore_and_audit(self):
+        from apps.calculators.models import Calculator
+        from .services import create_revision, restore_revision, publish_revision
+        self.r.delete()
+        material = Calculator.objects.get(slug="gcs")
+        first = create_revision("calculators", material.pk, "minor", self.actor, {"title":"First","description":""}, "First")
+        transition_revision(first.pk, "review", self.actor)
+        transition_revision(first.pk, "validated", self.actor)
+        publish_revision(first.pk, self.actor)
+        second = create_revision("calculators", material.pk, "minor", self.actor, {"title":"Second","description":""}, "Second")
+        transition_revision(second.pk, "review", self.actor)
+        transition_revision(second.pk, "validated", self.actor)
+        publish_revision(second.pk, self.actor)
+        restored = restore_revision(first.pk, "patch", self.actor, "Restore")
+        self.assertEqual(restored.version, "1.1.1")
+        self.assertEqual(restored.status, "draft")
+        self.assertEqual(restored.snapshot, first.snapshot)
+        self.assertEqual(list(first.events.values_list("new_status", flat=True)), ["draft","review","validated","published","archived"])
+        material.refresh_from_db()
+        self.assertEqual(material.title, "Second")

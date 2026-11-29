@@ -1,7 +1,7 @@
 from django.db import transaction
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.utils import timezone
-from .editorial import RevisionRecord
+from .editorial import RevisionRecord, RevisionEvent
 
 S = RevisionRecord.Status
 TRANSITIONS = {
@@ -25,8 +25,10 @@ def transition_revision(revision_id, target, actor, notes=""):
     else:
         revision.reviewer = None
         revision.validated_at = None
+    previous = revision.status
     revision.status = target
     revision.save()
+    RevisionEvent.objects.create(revision=revision, actor=actor, previous_status=previous, new_status=target, comment=notes)
     return revision
 
 @transaction.atomic
@@ -53,10 +55,14 @@ def publish_revision(revision_id, actor):
     material.published = True
     material.full_clean()
     material.save()
-    RevisionRecord.objects.filter(namespace=revision.namespace, material_id=revision.material_id, status=S.PUBLISHED).update(status=S.ARCHIVED, updated_at=timezone.now())
+    for old in RevisionRecord.objects.select_for_update().filter(namespace=revision.namespace, material_id=revision.material_id, status=S.PUBLISHED):
+        old.status = S.ARCHIVED
+        old.save()
+        RevisionEvent.objects.create(revision=old, actor=actor, previous_status=S.PUBLISHED, new_status=S.ARCHIVED, comment="Замена редакцией "+revision.version)
     revision.status = S.PUBLISHED
     revision.published_at = timezone.now()
     revision.save()
+    RevisionEvent.objects.create(revision=revision, actor=actor, previous_status=S.VALIDATED, new_status=S.PUBLISHED)
     return revision
 
 @transaction.atomic
@@ -84,4 +90,14 @@ def create_revision(namespace, material_id, change_kind, actor, snapshot, change
     else:
         a,b,c = max(numbers)
         number = {"major":(a+1,0,0),"minor":(a,b+1,0),"patch":(a,b,c+1)}[change_kind]
-    return RevisionRecord.objects.create(namespace=namespace,material_id=material_id,version=".".join(map(str,number)),author=actor,snapshot=snapshot,changelog_internal=changelog_internal,changelog_public=changelog_public)
+    revision = RevisionRecord.objects.create(namespace=namespace,material_id=material_id,version=".".join(map(str,number)),author=actor,snapshot=snapshot,changelog_internal=changelog_internal,changelog_public=changelog_public)
+    RevisionEvent.objects.create(revision=revision, actor=actor, new_status=S.DRAFT, comment=changelog_internal)
+    return revision
+
+@transaction.atomic
+def restore_revision(revision_id, change_kind, actor, changelog_internal, changelog_public=""):
+    from copy import deepcopy
+    source = RevisionRecord.objects.get(pk=revision_id)
+    if source.status != S.ARCHIVED:
+        raise ValidationError("Восстановить можно только архивную редакцию.")
+    return create_revision(source.namespace, source.material_id, change_kind, actor, deepcopy(source.snapshot), f"Восстановление версии {source.version}. "+changelog_internal, changelog_public)

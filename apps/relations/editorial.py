@@ -32,3 +32,14 @@ class RevisionRecord(models.Model):
         permissions = [("validate_revisionrecord", "Может валидировать редакцию"), ("publish_revisionrecord", "Может публиковать редакцию")]
     def __str__(self):
         return f"{self.namespace}:{self.material_id} v{self.version}"
+
+
+class RevisionEvent(models.Model):
+    revision = models.ForeignKey(RevisionRecord, on_delete=models.PROTECT, related_name="events")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    previous_status = models.CharField(max_length=16, blank=True)
+    new_status = models.CharField(max_length=16)
+    comment = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    class Meta:
+        ordering = ["created_at", "pk"]
