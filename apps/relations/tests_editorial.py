@@ -39,6 +39,7 @@ class EditorialTests(TestCase):
         from apps.calculators.models import Calculator
         from .services import create_revision
         material = Calculator.objects.get(slug="gcs")
+        self.r.delete()  # Remove the unrelated draft created by setUp.
         r = create_revision("calculators", material.pk, "minor", self.actor, {}, "Техническое описание", "Публичное описание")
         self.assertEqual(r.version, "1.0.0")
         self.assertEqual(r.changelog_public, "Публичное описание")
