@@ -2,3 +2,8 @@ node_modules/
 dist/
 .env
 .DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+staticfiles/
+media/

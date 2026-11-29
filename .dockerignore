@@ -1,0 +1,7 @@
+.git
+.env
+node_modules
+.venv
+staticfiles
+media
+__pycache__
