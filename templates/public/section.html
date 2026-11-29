@@ -1,0 +1,5 @@
+{% extends "public/base.html" %}
+{% block title %}{{ section.title }} — PULSE{% endblock %}
+{% block content %}<h1>{{ section.title }}</h1>{% if section.description %}<p>{{ section.description }}</p>{% endif %}
+{% if section.key == 'home' %}<div class="cards">{% for item in navigation %}{% if item.key != 'home' %}<a class="sectioncard" href="{{ item.url }}"><strong>{{ item.title }}</strong><p>{{ item.description }}</p></a>{% endif %}{% endfor %}</div>{% else %}<p class="muted">Раздел находится в разработке на тестовом стенде.</p>{% endif %}
+{% endblock %}

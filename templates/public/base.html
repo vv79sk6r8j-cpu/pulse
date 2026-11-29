@@ -1,0 +1,10 @@
+{% load static %}
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}PULSE{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'pulse/shell.css' %}">
+</head><body><a class="skip" href="#content">К содержанию</a>
+<div class="app"><aside class="sidebar"><a class="brand" href="{% url 'section-home' %}">PULSE</a>
+<nav aria-label="Разделы">{% for item in navigation %}<a class="nav-link{% if item.key == section.key %} selected{% endif %}" href="{{ item.url }}"{% if item.key == section.key %} aria-current="page"{% endif %}>{{ item.title }}</a>{% endfor %}</nav></aside>
+<div class="workspace"><header class="topbar"><nav aria-label="Хлебные крошки">{% if section.key != 'home' %}<a href="{% url 'section-home' %}">Главная</a> / {% endif %}<span aria-current="page">{{ section.title }}</span></nav><span class="version">v0.5 · dev</span></header>
+<main id="content">{% block content %}{% endblock %}</main></div></div></body></html>
