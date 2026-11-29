@@ -28,5 +28,6 @@ class RevisionRecord(models.Model):
             models.UniqueConstraint(fields=["namespace","material_id"], condition=models.Q(status="published"), name="one_published_material_revision"),
         ]
         ordering = ["-created_at"]
+        permissions = [("validate_revisionrecord", "Может валидировать редакцию"), ("publish_revisionrecord", "Может публиковать редакцию")]
     def __str__(self):
         return f"{self.namespace}:{self.material_id} v{self.version}"
