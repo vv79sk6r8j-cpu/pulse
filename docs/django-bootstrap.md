@@ -1,0 +1,4 @@
+# PULSE v0.5 — каркас (черновик)
+14 приложений: core, home, clinical_content, calculators, pocus, documents, references, banners, stories, surveys, feedback, billing, relations, search.
+Core: users (AUTH_USER_MODEL до первой миграции), роли и права через Django Groups/Permissions, разделы и навигация. Только пользовательские разделы регистрируются в Core. Banners, Stories, Surveys, Feedback, Billing имеют собственные настройки доступности. Relations и Search самостоятельны. Billing — резерв до v3.0. React и клинические тесты сохранены.
+Для локальной разработки задать DJANGO_SECRET_KEY, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_HOST и установить requirements-django.txt. До migrate создать и проверить начальную миграцию core. Production пока не готов: нужны миграции, HTTPS proxy, static/media, секреты, резервное копирование и проверки.
