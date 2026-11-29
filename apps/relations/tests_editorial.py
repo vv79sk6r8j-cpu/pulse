@@ -70,3 +70,27 @@ class EditorialTests(TestCase):
         self.assertEqual(list(first.events.values_list("new_status", flat=True)), ["draft","review","validated","published","archived"])
         material.refresh_from_db()
         self.assertEqual(material.title, "Second")
+
+    def test_block_and_replace(self):
+        from apps.calculators.models import Calculator
+        from .services import create_revision, publish_revision, block_revision
+        self.r.delete()
+        material = Calculator.objects.get(slug="gcs")
+        first = create_revision("calculators", material.pk, "minor", self.actor, {"title":"First","description":""}, "First")
+        transition_revision(first.pk, "review", self.actor)
+        transition_revision(first.pk, "validated", self.actor)
+        publish_revision(first.pk, self.actor)
+        block_revision(first.pk, self.actor, "Clinical error")
+        material.refresh_from_db()
+        self.assertEqual(material.effective_status, "blocked")
+        second = create_revision("calculators", material.pk, "minor", self.actor, {"title":"Fixed","description":""}, "Fix")
+        transition_revision(second.pk, "review", self.actor)
+        transition_revision(second.pk, "validated", self.actor)
+        with self.assertRaises(ValidationError):
+            publish_revision(second.pk, self.actor)
+        publish_revision(second.pk, self.actor, unblock_reason="Verified correction")
+        material.refresh_from_db()
+        first.refresh_from_db()
+        self.assertEqual(material.effective_status, "available")
+        self.assertEqual(first.status, "blocked")
+        self.assertEqual(material.title, "Fixed")

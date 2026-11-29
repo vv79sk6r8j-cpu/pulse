@@ -9,6 +9,7 @@ class RevisionRecord(models.Model):
         VALIDATED = "validated", "Валидирована"
         PUBLISHED = "published", "Опубликована"
         ARCHIVED = "archived", "Архивная"
+        BLOCKED = "blocked", "Заблокирована"
     namespace = models.CharField(max_length=32)
     material_id = models.PositiveBigIntegerField()
     version = models.CharField(max_length=40)
@@ -29,7 +30,7 @@ class RevisionRecord(models.Model):
             models.UniqueConstraint(fields=["namespace","material_id"], condition=models.Q(status="published"), name="one_published_material_revision"),
         ]
         ordering = ["-created_at"]
-        permissions = [("validate_revisionrecord", "Может валидировать редакцию"), ("publish_revisionrecord", "Может публиковать редакцию")]
+        permissions = [("validate_revisionrecord", "Может валидировать редакцию"), ("publish_revisionrecord", "Может публиковать редакцию"), ("block_revisionrecord", "Может блокировать редакцию"), ("unblock_revisionrecord", "Может снимать клиническую блокировку")]
     def __str__(self):
         return f"{self.namespace}:{self.material_id} v{self.version}"
 

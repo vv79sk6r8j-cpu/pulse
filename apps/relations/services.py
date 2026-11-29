@@ -32,7 +32,7 @@ def transition_revision(revision_id, target, actor, notes=""):
     return revision
 
 @transaction.atomic
-def publish_revision(revision_id, actor):
+def publish_revision(revision_id, actor, *, unblock_reason=None):
     from django.apps import apps
     if not actor.has_perm("relations.publish_revisionrecord"):
         raise PermissionDenied
@@ -42,8 +42,13 @@ def publish_revision(revision_id, actor):
         raise ValidationError("Неизвестный тип материала.")
     material = apps.get_model(candidate.namespace, models[candidate.namespace]).objects.select_for_update().get(pk=candidate.material_id)
     revision = RevisionRecord.objects.select_for_update().get(pk=revision_id)
-    if material.visibility != 'normal':
-        raise ValidationError('Материал скрыт, заблокирован или архивирован.')
+    if unblock_reason is not None:
+        if not actor.has_perm("relations.unblock_revisionrecord"):
+            raise PermissionDenied
+        if material.visibility != "blocked" or not unblock_reason.strip():
+            raise ValidationError("Требуется причина снятия клинической блокировки.")
+    elif material.visibility != "normal":
+        raise ValidationError("Материал скрыт, заблокирован или архивирован.")
     if revision.status != S.VALIDATED or not revision.validated_at or not revision.reviewer_id:
         raise ValidationError("Редакция не валидирована.")
     # Only metadata of existing legacy renderers is supported at this stage.
@@ -55,6 +60,8 @@ def publish_revision(revision_id, actor):
     material.title = snapshot["title"]
     material.description = snapshot["description"]
     material.published = True
+    if unblock_reason is not None:
+        material.visibility = 'normal'
     material.full_clean()
     material.save()
     for old in RevisionRecord.objects.select_for_update().filter(namespace=revision.namespace, material_id=revision.material_id, status=S.PUBLISHED):
@@ -64,7 +71,7 @@ def publish_revision(revision_id, actor):
     revision.status = S.PUBLISHED
     revision.published_at = timezone.now()
     revision.save()
-    RevisionEvent.objects.create(revision=revision, actor=actor, previous_status=S.VALIDATED, new_status=S.PUBLISHED)
+    RevisionEvent.objects.create(revision=revision, actor=actor, previous_status=S.VALIDATED, new_status=S.PUBLISHED, comment=unblock_reason or '')
     return revision
 
 @transaction.atomic
@@ -80,7 +87,7 @@ def create_revision(namespace, material_id, change_kind, actor, snapshot, change
         raise ValidationError("Неизвестный тип материала.")
     apps.get_model(namespace, models[namespace]).objects.select_for_update().get(pk=material_id)
     versions = RevisionRecord.objects.filter(namespace=namespace, material_id=material_id)
-    if versions.exclude(status__in=[S.PUBLISHED,S.ARCHIVED]).exists():
+    if versions.exclude(status__in=[S.PUBLISHED,S.ARCHIVED,S.BLOCKED]).exists():
         raise ValidationError("У материала уже есть рабочая редакция.")
     numbers = []
     for value in versions.values_list("version", flat=True):
@@ -103,3 +110,27 @@ def restore_revision(revision_id, change_kind, actor, changelog_internal, change
     if source.status != S.ARCHIVED:
         raise ValidationError("Восстановить можно только архивную редакцию.")
     return create_revision(source.namespace, source.material_id, change_kind, actor, deepcopy(source.snapshot), f"Восстановление версии {source.version}. "+changelog_internal, changelog_public)
+
+@transaction.atomic
+def block_revision(revision_id, actor, reason):
+    from django.apps import apps
+    if not actor.has_perm("relations.block_revisionrecord"):
+        raise PermissionDenied
+    if not reason.strip():
+        raise ValidationError("Укажите причину блокировки.")
+    candidate = RevisionRecord.objects.get(pk=revision_id)
+    models = {"calculators":"Calculator","clinical_content":"Article","documents":"Document","pocus":"Protocol","references":"Reference"}
+    if candidate.namespace not in models:
+        raise ValidationError("Неизвестный тип материала.")
+    material = apps.get_model(candidate.namespace, models[candidate.namespace]).objects.select_for_update().get(pk=candidate.material_id)
+    revision = RevisionRecord.objects.select_for_update().get(pk=revision_id)
+    previous = revision.status
+    if previous == S.BLOCKED:
+        raise ValidationError("Редакция уже заблокирована.")
+    if previous == S.PUBLISHED:
+        material.visibility = "blocked"
+        material.save()
+    revision.status = S.BLOCKED
+    revision.save()
+    RevisionEvent.objects.create(revision=revision, actor=actor, previous_status=previous, new_status=S.BLOCKED, comment=reason)
+    return revision
