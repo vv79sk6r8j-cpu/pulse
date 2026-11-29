@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-# Publish stable main and current preview branch together; refresh after theory article addition.
+# Publish stable main and PULSE 0.4 test branch together.
 permissions:
   contents: read
   pages: write
@@ -23,7 +23,7 @@ jobs:
       - name: Checkout preview version
         uses: actions/checkout@v4
         with:
-          ref: feature/interface-v0.2
+          ref: feature/v0.4-scales-calculators
           path: preview-source
       - uses: actions/setup-node@v4
         with:
@@ -76,3 +76,53 @@ jobs:
 # Publish restored Geneva and clinical bullet lists in PULSE preview.
 
 # Retrigger production deployment after cancelled workflow (PULSE v0.3).
+
+# Rebuild PULSE 0.4 preview after correcting Vite asset base path.
+
+# Retry PULSE 0.4 preview after TypeScript-safe Vite environment fix.
+
+# Rebuild test stand after PULSE 0.4 domain-module refactor.
+
+# Rebuild PULSE 0.4 preview with per-scale metadata and no duplicate headings.
+
+# Test-build PULSE 0.4 remaining scales and calculators.
+
+# Rebuild preview: ASA VI E guard and source-backed Documents section.
+
+# Rebuild preview after fixing document page Section type error TS2322.
+
+# Refresh preview with accessible high-contrast PDF download button.
+
+# Refresh preview with dynamic document count.
+
+# Refresh preview with all catalog counters.
+
+# Refresh v0.4 preview with Suggest an idea feedback page.
+
+# Refresh v0.4 preview with themed idea category control.
+
+# Refresh preview with required explicit idea category selection.
+
+# Refresh preview with feedback navigation and request timeout fixes.
+
+# Refresh preview with explicit feedback validation and sending status.
+
+# Refresh preview with simple feedback POST transport.
+
+# Refresh preview with scale UX fixes and ASA population selector.
+
+# Refresh preview with field alignment, action spacing and obstetric ASA II–V.
+
+# Refresh v0.4 preview with restored GCS consciousness interpretation.
+
+# Refresh preview with simplified GCS result.
+
+# Refresh preview with qSOFA result ordering and SOFA dopamine label.
+
+# Refresh preview with calculator acceptance fixes from issue 205.
+
+# Refresh preview after KDIGO metadata build fix.
+
+# Refresh preview with remaining issue 205 feedback.
+
+# Refresh preview without empty IBW header.
