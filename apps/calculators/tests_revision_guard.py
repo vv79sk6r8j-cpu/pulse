@@ -13,10 +13,9 @@ class CalculatorRevisionGuardTests(TestCase):
         actor = get_user_model().objects.create_superuser(
             username="calculator-guard", password="test"
         )
-        material = Calculator.objects.create(
-            slug="qsofa-guard", legacy_key="qSOFA",
-            title="Live", description="", published=True,
-        )
+        material = Calculator.objects.get(legacy_key="qSOFA")
+        original_title = material.title
+        self.assertTrue(material.published)
         revision = create_revision(
             "calculators", material.pk, "patch", actor,
             {"title": "Candidate", "description": "",
@@ -29,6 +28,6 @@ class CalculatorRevisionGuardTests(TestCase):
             publish_revision(revision.pk, actor)
         material.refresh_from_db()
         revision.refresh_from_db()
-        self.assertEqual(material.title, "Live")
+        self.assertEqual(material.title, original_title)
         self.assertTrue(material.published)
         self.assertEqual(revision.status, RevisionRecord.Status.VALIDATED)
