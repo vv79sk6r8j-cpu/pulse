@@ -1,0 +1,10 @@
+import React from "react";
+import { createRoot } from "react-dom/client";
+import Tool from "./asa";
+import styles from "../styles.css?inline";
+const root = document.getElementById("root");
+if (!root) throw new Error("Missing revision root");
+const style = document.createElement("style");
+style.textContent = styles;
+document.head.appendChild(style);
+createRoot(root).render(<Tool onBack={()=>{}}/>);
