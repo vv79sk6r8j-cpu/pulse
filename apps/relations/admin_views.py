@@ -283,12 +283,25 @@ def draft_edit_view(request, revision_id):
         try:
             from django.db import transaction
             with transaction.atomic():
-                edit_revision(revision.pk,request.user,{**revision.snapshot,"title":data["title"],"description":data["description"],**(form.content_snapshot() if isinstance(form,TheoryDraftForm) else {})},data["changelog_internal"],data["changelog_public"])
+                snapshot = {**revision.snapshot,"title":data["title"],"description":data["description"],**(form.content_snapshot() if isinstance(form,TheoryDraftForm) else {})}
+                action = request.POST.get("action","save")
+                if action.startswith("transfer:"):
+                    from apps.clinical_content.mode_copy import transfer_blocks
+                    if not isinstance(form, TheoryDraftForm):
+                        raise ValidationError("Недопустимое действие.")
+                    parts = action.split(":")
+                    if len(parts) != 4 or parts[2] not in ("copy","move","replace") or (parts[3] != "all" and not parts[3].isdigit()):
+                        raise ValidationError("Недопустимое действие.")
+                    source = parts[1]
+                    snapshot = transfer_blocks(snapshot,source,"study" if source == "clinical" else "clinical",index=None if parts[3]=="all" else int(parts[3]),move=parts[2]=="move",replace=parts[2]=="replace")
+                edit_revision(revision.pk,request.user,snapshot,data["changelog_internal"],data["changelog_public"])
                 if request.POST.get("action") == "review":
                     transition_revision(revision.pk,"review",request.user)
         except ValidationError as exc:
             form.add_error(None,exc)
         else:
+            if request.POST.get("action","").startswith("transfer:"):
+                return redirect("pulse_draft_edit",revision_id=revision.pk)
             return redirect("pulse_material_card",namespace=revision.namespace,material_id=revision.material_id)
     return render(request,"relations/draft_edit.html",{"revision":revision,"form":form,"theory":isinstance(form,TheoryDraftForm)})
 
