@@ -7,3 +7,5 @@ export type CatalogItem = {key:string;title:string;description:string;url:string
 export const catalog: Record<string,CatalogItem[]> = JSON.parse(document.getElementById("pulse-catalog")?.textContent || "{}");
 export const related: {title:string;url:string}[] = JSON.parse(document.getElementById("pulse-related")?.textContent || "[]");
 if(djangoShell) for(const items of Object.values(catalog)) for(const item of items) routes[item.key]=item.url;
+
+export const calculatorTexts = JSON.parse(document.getElementById("pulse-calculator-texts")?.textContent || "{}") || {};

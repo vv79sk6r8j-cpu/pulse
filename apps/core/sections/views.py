@@ -19,7 +19,7 @@ def catalog_data():
         for m in apps.get_model(key, model).objects.filter(published=True, visibility='normal', clinical_blocked=False).filter((Q(legacy_key__isnull=False) & ~Q(legacy_key="")) | (Q(pk__in=constructor_ids) if key == "clinical_content" else Q(pk__in=[]))).order_by("position", "id")
     ] for key, model in MATERIAL_MODELS.items() if key in enabled}
 
-def section_page(request, key, page=None, related=None):
+def section_page(request, key, page=None, related=None, calculator_texts=None):
     section = get_object_or_404(Section, key=key, enabled=True)
     ready = (settings.BASE_DIR / "frontend_build" / "pulse.js").is_file()
     return render(request, "public/react.html" if ready else "public/section.html", {
@@ -29,6 +29,7 @@ def section_page(request, key, page=None, related=None):
         "frontend_ready": ready,
         "catalog_data": catalog_data(),
         "related": related or [],
+        "calculator_texts": calculator_texts or {},
     })
 
 def material_page(request, key, slug):
@@ -65,4 +66,10 @@ def material_page(request, key, slug):
                 from apps.relations.availability import material_availability
                 if material_availability(other,target.pk)["available"]:
                     related.append({"title": target.title, "url": reverse("material-" + other, kwargs={"slug": target.slug})})
-    return section_page(request, key, page=material.legacy_key, related=related)
+    texts = {}
+    if key == "calculators" and material.legacy_key == "qSOFA":
+        from apps.relations.editorial import RevisionRecord
+        revision = RevisionRecord.objects.filter(namespace=key,material_id=material.pk,status="published").first()
+        if revision:
+            texts = revision.snapshot.get("calculator_texts", {})
+    return section_page(request, key, page=material.legacy_key, related=related, calculator_texts=texts)
