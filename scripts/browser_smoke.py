@@ -1,9 +1,10 @@
 from pathlib import Path
+import os
 from playwright.sync_api import sync_playwright, expect
 out=Path("browser-artifacts")
 out.mkdir(exist_ok=True)
 with sync_playwright() as p:
-    browser=p.chromium.launch()
+    browser=getattr(p,os.environ.get('PULSE_BROWSER','chromium')).launch()
     for name,viewport in [("desktop",{"width":1440,"height":900}),("mobile",{"width":390,"height":844})]:
         page=browser.new_page(viewport=viewport)
         try:

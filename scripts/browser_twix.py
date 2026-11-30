@@ -1,11 +1,12 @@
 from pathlib import Path
+import os
 from playwright.sync_api import sync_playwright, expect
 base="http://127.0.0.1:8000"
 url=base+Path("/tmp/pulse-browser-draft-url").read_text().strip()
 out=Path("browser-artifacts")
 out.mkdir(exist_ok=True)
 with sync_playwright() as p:
-    browser=p.chromium.launch()
+    browser=getattr(p,os.environ.get('PULSE_BROWSER','chromium')).launch()
     page=browser.new_page(viewport={"width":1440,"height":900})
     try:
         page.goto(url)
