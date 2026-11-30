@@ -1,9 +1,40 @@
+from io import BytesIO
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
+from wagtail.images import get_image_model
 from django.contrib.auth import get_user_model
 from apps.clinical_content.models import Article
 from apps.relations.services import create_revision, transition_revision, publish_revision
 actor=get_user_model().objects.create_superuser(username="browser-ci",password="ci-only-browser-password")
 article=Article.objects.create(title="Browser test article",slug="browser-ci-article",published=False)
 snapshot={"title":article.title,"description":"Browser fixture","clinical_enabled":True,"study_enabled":True,"clinical":[{"type":"heading","value":{"text":"Clinical browser marker","level":"h2"}}],"study":[{"type":"heading","value":{"text":"Study browser marker","level":"h2"}}],"sources":[]}
+buffer = BytesIO()
+Image.new("RGB", (20, 20)).save(buffer, "PNG")
+image = get_image_model().objects.create(title="Test", file=SimpleUploadedFile("test.png", buffer.getvalue(), content_type="image/png"))
+figure = dict(image=image.pk, alt="Alternative", caption="Caption", source="Test", license="Test")
+source = dict(title="Source", url="https://example.org", section="", checked_on="2026-11-30")
+panel = dict(title="Panel", content=[dict(type="text", value="<p>Nested</p>")])
+values = {
+    "heading": dict(text="Heading", level="h2"),
+    "text": "<p>Text</p>", "quote": "Quote", "list": ["Item"],
+    "figure": figure, "notice": dict(title="Notice", body="<p>Body</p>", style="warning"),
+    "expandable": dict(title="Expand", body="<p>Body</p>"),
+    "checklist": dict(title="Check", items=["Item"]),
+    "source_note": source, "formula": "x=1",
+    "table": dict(title="Table", headers=["A"], rows=[["B"]]),
+    "steps": dict(title="Steps", steps=[dict(title="Step", body="<p>Body</p>")]),
+    "clinical_algorithm": dict(title="Algorithm", nodes=[dict(key="A", body="<p>Action</p>", branches=[dict(condition="Repeat", target="A")])]),
+    "gallery": [figure], "video": dict(url="https://example.org/video.mp4", caption="Video"),
+    "evidence": dict(recommendation="<p>Evidence</p>", strength="A", certainty="1", source=source),
+    "material_link": dict(title="Unavailable", namespace="calculators", material_id=999999, description="Hidden"),
+    "chart": dict(title="Chart", kind="line", x_label="X", y_label="Y", series=[dict(name="Series", points=[dict(x=1,y=2)])], source=source, alt="Chart description"),
+    "group": panel, "tabs": [panel,panel], "columns": [panel,panel], "accordion": [panel],
+}
+
+from apps.calculators.models import Calculator
+calculator=Calculator.objects.filter(published=True).first()
+values["material_link"]=dict(title="Browser calculator link",namespace="calculators",material_id=calculator.pk,description="Related")
+snapshot["clinical"] += [dict(type=kind,value=value) for kind,value in values.items()]
 revision=create_revision("clinical_content",article.pk,"patch",actor,snapshot,"Initial")
 transition_revision(revision.pk,"review",actor)
 transition_revision(revision.pk,"validated",actor)
