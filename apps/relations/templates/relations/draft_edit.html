@@ -13,6 +13,7 @@
 {% if verified_source %}<p>Подтверждённый исходник сохранённой сборки редакции.</p>{% else %}<p>Код текущей установки, не подтверждённый исходник выбранной сборки. Не используется для публикации.</p>{% endif %}
 {% if source_example %}<textarea data-pulse-code-editor readonly aria-label="Исходный код текущей установки" rows="12">{{ source_example }}</textarea>{% else %}<p>Исходник отсутствует в текущей установке.</p>{% endif %}
 </details>
+{% if dispatch_enabled %}<form method="post">{% csrf_token %}<p>Сборка использует только сохранённый исходник черновика.</p><button class="button button-secondary" name="action" value="dispatch_candidate">Запустить сборку</button></form>{% endif %}
 {% if candidate_enabled %}<form method="post">{% csrf_token %}<label for="candidate_identity">Идентификатор импортированного кандидата</label><input id="candidate_identity" name="candidate_identity" required pattern="[0-9a-f]{64}" maxlength="64"><button class="button button-secondary" name="action" value="attach_candidate">Привязать сборку</button></form>{% endif %}
 {% endif %}
 <form method="post">{% csrf_token %}

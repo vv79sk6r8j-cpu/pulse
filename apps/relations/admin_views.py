@@ -285,6 +285,23 @@ def draft_edit_view(request, revision_id):
     from apps.calculators.editor import QsofaDraftForm
     from apps.calculators.models import Calculator
     is_qsofa = revision.namespace == "calculators" and Calculator.objects.filter(pk=revision.material_id,legacy_key="qSOFA").exists()
+    if is_qsofa and request.method == "POST" and request.POST.get("action") == "dispatch_candidate":
+        import os
+        from django.conf import settings
+        from django.contrib import messages
+        from django.core.exceptions import PermissionDenied
+        from apps.calculators.candidate_dispatch import dispatch_candidate
+        if not request.user.has_perm("calculators.change_calculator"):
+            raise PermissionDenied
+        if not getattr(settings, "CALCULATOR_CANDIDATE_DISPATCH_ENABLED", False):
+            return HttpResponseForbidden("Запуск сборок пока отключён.")
+        try:
+            digest = dispatch_candidate(revision, os.environ.get("PULSE_DISPATCH_TOKEN", ""))
+        except ValidationError as exc:
+            messages.error(request, "; ".join(exc.messages))
+        else:
+            messages.success(request, "GitHub принял запрос сборки исходника " + digest[:12] + ". Результат ещё не проверен.")
+        return redirect("pulse_draft_edit", revision_id=revision.pk)
     if is_qsofa and request.method == "POST" and request.POST.get("action") == "attach_candidate":
         from django.conf import settings
         from django.core.exceptions import PermissionDenied
@@ -329,11 +346,13 @@ def draft_edit_view(request, revision_id):
     source_example = None
     verified_source = False
     candidate_enabled = False
+    dispatch_enabled = False
     if is_qsofa:
         from pathlib import Path
         from django.conf import settings
         from apps.calculators.artifacts import resolve_revision_artifact
         import hashlib
+        dispatch_enabled = getattr(settings, "CALCULATOR_CANDIDATE_DISPATCH_ENABLED", False) and request.user.has_perm("calculators.change_calculator") and bool(revision.snapshot.get("calculator_source_draft"))
         candidate_enabled = getattr(settings, "CALCULATOR_CANDIDATE_ATTACHMENT_ENABLED", False) and request.user.has_perm("calculators.change_calculator")
         try:
             artifact = resolve_revision_artifact(revision)
@@ -347,7 +366,7 @@ def draft_edit_view(request, revision_id):
                 source_example = (Path(settings.BASE_DIR) / "src/scales/qsofa.ts").read_text(encoding="utf-8")
         except OSError:
             pass
-    return render(request,"relations/draft_edit.html",{"revision":revision,"form":form,"theory":isinstance(form,TheoryDraftForm),"calculator_preview":is_qsofa,"source_example":source_example,"verified_source":verified_source,"candidate_enabled":candidate_enabled})
+    return render(request,"relations/draft_edit.html",{"revision":revision,"form":form,"theory":isinstance(form,TheoryDraftForm),"calculator_preview":is_qsofa,"source_example":source_example,"verified_source":verified_source,"candidate_enabled":candidate_enabled,"dispatch_enabled":dispatch_enabled})
 
 @permission_required(("relations.view_revisionrecord","relations.add_revisionrecord"), raise_exception=True)
 @require_http_methods(["GET","POST"])
