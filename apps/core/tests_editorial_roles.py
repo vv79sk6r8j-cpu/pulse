@@ -16,3 +16,11 @@ class EditorialRoleTests(TestCase):
             self.assertFalse(user.has_perm("auth.change_group"))
             self.assertFalse(user.has_perm("core.change_user"))
         self.assertFalse(Group.objects.filter(name="Публикатор").exists())
+
+    def test_administrator_clinical_block_permissions(self):
+        sync_editorial_roles()
+        user=get_user_model().objects.create_user(username="admin-block")
+        user.groups.add(Group.objects.get(name="Администратор"))
+        self.assertTrue(user.has_perm("relations.block_revisionrecord"))
+        self.assertTrue(user.has_perm("relations.unblock_revisionrecord"))
+        self.assertFalse(user.has_perm("relations.validate_revisionrecord"))

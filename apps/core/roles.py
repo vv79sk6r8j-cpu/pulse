@@ -6,7 +6,7 @@ MATERIALS = {"clinical_content":"article","calculators":"calculator","pocus":"pr
 COMMON = {"wagtailadmin.access_admin","relations.view_revisionrecord"} | {f"{app}.view_{model}" for app,model in MATERIALS.items()}
 EDITOR = COMMON | {"relations.add_revisionrecord","relations.change_revisionrecord"} | {f"{app}.add_{model}" for app,model in MATERIALS.items()}
 VALIDATOR = COMMON | {"relations.change_revisionrecord","relations.validate_revisionrecord","relations.publish_revisionrecord","relations.block_revisionrecord","relations.unblock_revisionrecord"}
-ADMIN = EDITOR | {"relations.publish_revisionrecord","relations.manage_material_visibility","relations.archive_material","relations.restore_archived_material","core.view_section","core.change_section"}
+ADMIN = EDITOR | {"relations.block_revisionrecord","relations.unblock_revisionrecord","relations.publish_revisionrecord","relations.manage_material_visibility","relations.archive_material","relations.restore_archived_material","core.view_section","core.change_section"}
 ROLES = {"Редактор":EDITOR,"Клинический валидатор":VALIDATOR,"Администратор":ADMIN}
 
 @transaction.atomic
