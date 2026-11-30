@@ -232,3 +232,19 @@ def archive_material(namespace, material_id, actor, reason):
     material.save(update_fields=["visibility"])
     MaterialVisibilityEvent.objects.create(namespace=namespace,material_id=material_id,actor=actor,previous_visibility=previous,new_visibility="archived",reason=reason)
     return material
+
+
+@transaction.atomic
+def edit_revision(revision_id, actor, snapshot, changelog_internal, changelog_public=""):
+    if not actor.has_perm("relations.change_revisionrecord"):
+        raise PermissionDenied
+    revision = RevisionRecord.objects.select_for_update().get(pk=revision_id)
+    if revision.status not in (S.DRAFT,S.CHANGES):
+        raise ValidationError("Редактирование этой редакции запрещено.")
+    if not changelog_internal.strip() or not snapshot.get("title","").strip() or len(snapshot["title"]) > 250:
+        raise ValidationError("Укажите название и техническое описание изменений.")
+    revision.snapshot = snapshot
+    revision.changelog_internal = changelog_internal
+    revision.changelog_public = changelog_public
+    revision.save()
+    return revision

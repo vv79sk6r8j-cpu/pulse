@@ -227,3 +227,53 @@ def material_card(request, namespace, material_id):
     material = get_object_or_404(apps.get_model(namespace,MATERIAL_TYPES[namespace][0]),pk=material_id)
     revisions = RevisionRecord.objects.filter(namespace=namespace,material_id=material_id).select_related("author","reviewer").order_by("-created_at","-pk")
     return render(request,"relations/material_card.html",{"namespace":namespace,"material":material,"revisions":revisions,"availability":material_availability(namespace,material_id),"has_archive":revisions.filter(status="archived").exists(),"has_working":revisions.exclude(status__in=["published","archived","blocked"]).exists(),"can_archive":revisions.filter(status__in=["published","archived"]).exists()})
+
+
+from .services import edit_revision, create_revision
+from django import forms
+
+class DraftForm(forms.Form):
+    title = forms.CharField(label="Название",max_length=250)
+    description = forms.CharField(label="Описание",required=False,widget=forms.Textarea)
+    changelog_internal = forms.CharField(label="Техническое описание изменений",widget=forms.Textarea)
+    changelog_public = forms.CharField(label="Публичное описание изменений",required=False,widget=forms.Textarea)
+
+@permission_required(("relations.view_revisionrecord","relations.change_revisionrecord"), raise_exception=True)
+@require_http_methods(["GET","POST"])
+def draft_edit_view(request, revision_id):
+    revision = get_object_or_404(RevisionRecord,pk=revision_id)
+    if revision.status not in ("draft","changes"):
+        return HttpResponseForbidden()
+    form = DraftForm(request.POST if request.method == "POST" else None,initial={**revision.snapshot,"changelog_internal":revision.changelog_internal,"changelog_public":revision.changelog_public})
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        try:
+            from django.db import transaction
+            with transaction.atomic():
+                edit_revision(revision.pk,request.user,{**revision.snapshot,"title":data["title"],"description":data["description"]},data["changelog_internal"],data["changelog_public"])
+                if request.POST.get("action") == "review":
+                    transition_revision(revision.pk,"review",request.user)
+        except ValidationError as exc:
+            form.add_error(None,exc)
+        else:
+            return redirect("pulse_material_card",namespace=revision.namespace,material_id=revision.material_id)
+    return render(request,"relations/draft_edit.html",{"revision":revision,"form":form})
+
+@permission_required(("relations.view_revisionrecord","relations.add_revisionrecord"), raise_exception=True)
+@require_http_methods(["GET","POST"])
+def draft_create_view(request, namespace, material_id):
+    if namespace not in MATERIAL_TYPES:
+        raise Http404
+    material = get_object_or_404(apps.get_model(namespace,MATERIAL_TYPES[namespace][0]),pk=material_id)
+    if material.visibility == "archived":
+        return HttpResponseForbidden()
+    form = DraftForm(request.POST if request.method == "POST" else None,initial={"title":material.title,"description":material.description})
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        try:
+            revision = create_revision(namespace,material_id,request.POST.get("kind"),request.user,{"title":data["title"],"description":data["description"]},data["changelog_internal"],data["changelog_public"])
+        except ValidationError as exc:
+            form.add_error(None,exc)
+        else:
+            return redirect("pulse_material_card",namespace=namespace,material_id=material_id)
+    return render(request,"relations/draft_edit.html",{"material":material,"form":form})

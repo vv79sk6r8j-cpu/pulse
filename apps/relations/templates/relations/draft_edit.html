@@ -1,0 +1,14 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}Редактор черновика{% endblock %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title="Редактор черновика" %}
+<div class="nice-padding">
+{% if revision %}<h2>{{ revision.version }} — {{ revision.get_status_display }}</h2>{% else %}<h2>{{ material.title }}</h2>{% endif %}
+<p>Изменения не влияют на опубликованный материал.</p>
+<form method="post">{% csrf_token %}
+{% if not revision %}<label for="kind">Тип изменения</label><select name="kind" id="kind" required><option value="patch">PATCH</option><option value="minor">MINOR</option><option value="major">MAJOR</option></select>{% endif %}
+{{ form.as_p }}
+<button class="button" name="action" value="save">Сохранить черновик</button>
+{% if revision %}<button class="button button-secondary" name="action" value="review">Сохранить и отправить на валидацию</button>{% endif %}
+</form></div>
+{% endblock %}
