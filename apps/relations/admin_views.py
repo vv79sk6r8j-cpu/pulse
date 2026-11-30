@@ -285,6 +285,20 @@ def draft_edit_view(request, revision_id):
     from apps.calculators.editor import QsofaDraftForm
     from apps.calculators.models import Calculator
     is_qsofa = revision.namespace == "calculators" and Calculator.objects.filter(pk=revision.material_id,legacy_key="qSOFA").exists()
+    if is_qsofa and request.method == "POST" and request.POST.get("action") == "attach_candidate":
+        from django.conf import settings
+        from django.core.exceptions import PermissionDenied
+        from apps.calculators.candidate_registration import attach_staged_candidate
+        if not request.user.has_perm("calculators.change_calculator"):
+            raise PermissionDenied
+        if not getattr(settings, "CALCULATOR_CANDIDATE_ATTACHMENT_ENABLED", False):
+            return HttpResponseForbidden("Привязка кандидатов пока отключена.")
+        try:
+            attach_staged_candidate(revision.pk, request.POST.get("candidate_identity", ""), request.user)
+        except ValidationError as exc:
+            from django.contrib import messages
+            messages.error(request, "; ".join(exc.messages))
+        return redirect("pulse_draft_edit", revision_id=revision.pk)
     form_class = TheoryDraftForm if revision.namespace == "clinical_content" else QsofaDraftForm if is_qsofa else DraftForm
     form = form_class(request.POST if request.method == "POST" else None,initial={**revision.snapshot,"changelog_internal":revision.changelog_internal,"changelog_public":revision.changelog_public}, **({"material_id": revision.material_id} if is_qsofa else {}))
     if request.method == "POST" and form.is_valid():
@@ -313,14 +327,27 @@ def draft_edit_view(request, revision_id):
                 return redirect("pulse_draft_edit",revision_id=revision.pk)
             return redirect("pulse_material_card",namespace=revision.namespace,material_id=revision.material_id)
     source_example = None
+    verified_source = False
+    candidate_enabled = False
     if is_qsofa:
         from pathlib import Path
         from django.conf import settings
+        from apps.calculators.artifacts import resolve_revision_artifact
+        import hashlib
+        candidate_enabled = getattr(settings, "CALCULATOR_CANDIDATE_ATTACHMENT_ENABLED", False) and request.user.has_perm("calculators.change_calculator")
         try:
-            source_example = (Path(settings.BASE_DIR) / "src/scales/qsofa.ts").read_text(encoding="utf-8")
+            artifact = resolve_revision_artifact(revision)
+            if artifact.source_text and hashlib.sha256(artifact.source_text.encode("utf-8")).hexdigest() == artifact.source_sha256:
+                source_example = artifact.source_text
+                verified_source = True
+        except ValidationError:
+            pass
+        try:
+            if source_example is None:
+                source_example = (Path(settings.BASE_DIR) / "src/scales/qsofa.ts").read_text(encoding="utf-8")
         except OSError:
             pass
-    return render(request,"relations/draft_edit.html",{"revision":revision,"form":form,"theory":isinstance(form,TheoryDraftForm),"calculator_preview":is_qsofa,"source_example":source_example})
+    return render(request,"relations/draft_edit.html",{"revision":revision,"form":form,"theory":isinstance(form,TheoryDraftForm),"calculator_preview":is_qsofa,"source_example":source_example,"verified_source":verified_source,"candidate_enabled":candidate_enabled})
 
 @permission_required(("relations.view_revisionrecord","relations.add_revisionrecord"), raise_exception=True)
 @require_http_methods(["GET","POST"])
