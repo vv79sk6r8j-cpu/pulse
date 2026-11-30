@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ material.title }} — PULSE</title>
+<title>{{ revision.snapshot.title|default:material.title }} — PULSE</title>
 <style>
 body {font: 16px system-ui,sans-serif; margin:0; color:CanvasText; background:Canvas; color-scheme:light dark}
 main,header {max-width:960px;margin:auto;padding:16px}
@@ -14,12 +14,23 @@ a {color:LinkText}
 <body>
 <header><a href="/">PULSE</a> · <a href="{% url 'section-calculators' %}">Калькуляторы</a></header>
 <main>
-<h1>{{ material.title }}</h1>
+<h1>{{ revision.snapshot.title|default:material.title }}</h1>
 <p>Версия {{ revision.version }}</p>
 {% if unavailable %}
 <p role="alert">Калькулятор временно недоступен. Используйте другой проверенный источник.</p>
 {% else %}
-<iframe title="{{ material.title }}" sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="{{ frame_document }}"></iframe>
+<iframe title="{{ revision.snapshot.title|default:material.title }}" sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="{{ frame_document }}"></iframe>
+{% endif %}
+{% if not unavailable %}
+{% if revision.snapshot.original_name or revision.snapshot.description or revision.snapshot.population or revision.snapshot.applicability or revision.snapshot.sources %}
+<details><summary>Паспорт инструмента</summary>
+{% if revision.snapshot.original_name %}<p><strong>Оригинальное название:</strong> {{ revision.snapshot.original_name }}</p>{% endif %}
+{% if revision.snapshot.description %}<p>{{ revision.snapshot.description|linebreaksbr }}</p>{% endif %}
+{% if revision.snapshot.population %}<h3>Целевая популяция</h3><p>{{ revision.snapshot.population|linebreaksbr }}</p>{% endif %}
+{% if revision.snapshot.applicability %}<h3>Область применения и ограничения</h3><p>{{ revision.snapshot.applicability|linebreaksbr }}</p>{% endif %}
+{% if revision.snapshot.sources %}<h3>Первоисточники</h3><p>{{ revision.snapshot.sources|urlize|linebreaksbr }}</p>{% endif %}
+</details>
+{% endif %}
 {% endif %}
 {% if related %}
 <h2>Связанные материалы</h2>
