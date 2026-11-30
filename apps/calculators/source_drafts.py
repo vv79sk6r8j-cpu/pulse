@@ -9,7 +9,7 @@ def guard_source_edit(previous, proposed):
         raise ValidationError("Нельзя удалить изменённый исходник обычным сохранением.")
     if key in result:
         source = result[key]
-        if not isinstance(source, str) or not source.strip() or len(source.encode("utf-8")) > 100_000:
+        if not isinstance(source, str) or not source.strip() or len(source.encode("utf-8")) > 48_000:
             raise ValidationError("Некорректный исходный код калькулятора.")
         result["calculator_artifact"] = None
     return result

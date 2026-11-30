@@ -12,7 +12,7 @@ def source_build_request(revision):
     if not isinstance(source, str) or not source.strip():
         raise ValidationError("Нет изменённого исходника.")
     payload = source.encode("utf-8")
-    if len(payload) > 100_000 or revision.snapshot.get("calculator_artifact") is not None:
+    if len(payload) > 48_000 or revision.snapshot.get("calculator_artifact") is not None:
         raise ValidationError("Некорректное состояние черновика сборки.")
     return {
         "revision_id": revision.pk,

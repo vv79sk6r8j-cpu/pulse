@@ -1,5 +1,9 @@
 name: qSOFA source draft build
 on:
+  push:
+    branches: [feature/v0.5-django]
+    paths:
+      - '.github/workflows/qsofa-source-build.yml'
   workflow_dispatch:
     inputs:
       source_base64:
@@ -33,9 +37,13 @@ jobs:
           python - <<'PY'
           import base64, hashlib, os
           from pathlib import Path
-          payload = base64.b64decode(os.environ["SOURCE_B64"], validate=True)
+          smoke = os.environ['GITHUB_EVENT_NAME'] == 'push'
+          payload = Path('src/scales/qsofa.ts').read_bytes() if smoke else base64.b64decode(os.environ['SOURCE_B64'], validate=True)
           assert 0 < len(payload) <= 48000
-          assert hashlib.sha256(payload).hexdigest() == os.environ["SOURCE_SHA"]
+          digest = hashlib.sha256(payload).hexdigest()
+          assert smoke or digest == os.environ["SOURCE_SHA"]
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              env.write("VERIFIED_SOURCE_SHA=" + digest + "\n")
           payload.decode("utf-8")
           Path("src/scales/qsofa.ts").write_bytes(payload)
           PY
@@ -53,7 +61,7 @@ jobs:
           payload = (root / "bundle.js").read_bytes()
           assert payload
           (root / "candidate.json").write_text(json.dumps({
-              "calculator": "qSOFA", "source_sha256": os.environ["SOURCE_SHA"],
+              "calculator": "qSOFA", "source_sha256": os.environ["VERIFIED_SOURCE_SHA"],
               "sha256": hashlib.sha256(payload).hexdigest(),
               "base_commit": os.environ["GITHUB_SHA"], "ci_run": int(os.environ["GITHUB_RUN_ID"])
           }))

@@ -30,6 +30,6 @@ class SourceBuildRequestTests(TestCase):
         with self.assertRaises(ValidationError):
             source_build_request(revision)
         revision.status = "draft"
-        revision.snapshot["calculator_source_draft"] = "x" * 100001
+        revision.snapshot["calculator_source_draft"] = "x" * 48001
         with self.assertRaises(ValidationError):
             source_build_request(revision)

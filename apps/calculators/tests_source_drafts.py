@@ -14,7 +14,7 @@ class SourceDraftTests(SimpleTestCase):
             guard_source_edit(draft, previous)
 
     def test_invalid_source(self):
-        for value in (None, "", " ", "x" * 100001):
+        for value in (None, "", " ", "x" * 48001):
             with self.assertRaises(ValidationError):
                 guard_source_edit({}, {"calculator_source_draft": value})
 

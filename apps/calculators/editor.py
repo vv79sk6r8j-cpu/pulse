@@ -61,7 +61,7 @@ class QsofaDraftForm(DraftForm):
 
         self.fields["source_draft"] = forms.CharField(
             label="Изменённый исходник qsofa.ts", required=False, strip=False,
-            max_length=100000, initial=initial.get("calculator_source_draft", ""),
+            max_length=48000, initial=initial.get("calculator_source_draft", ""),
             widget=forms.Textarea(attrs={"rows": 15, "data-pulse-code-editor": "", "aria-label": "Изменённый исходник qsofa.ts"}),
             help_text="Вставьте полный исходник файла. Сохранение отменяет привязку сборки.")
     
