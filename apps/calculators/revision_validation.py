@@ -9,6 +9,8 @@ def validate_calculator_revision(revision):
         return
     if not Calculator.objects.filter(pk=revision.material_id, legacy_key="qSOFA").exists():
         return
+    if "calculator_source_draft" in revision.snapshot:
+        raise ValidationError("Изменённый исходник требует новой подтверждённой сборки.")
     from .editor import DEFAULT_TEXTS
     texts = revision.snapshot.get("calculator_texts")
     if not isinstance(texts, dict) or set(texts) != set(DEFAULT_TEXTS):

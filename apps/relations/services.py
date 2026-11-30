@@ -269,6 +269,11 @@ def edit_revision(revision_id, actor, snapshot, changelog_internal, changelog_pu
         raise ValidationError("Редактирование этой редакции запрещено.")
     if not changelog_internal.strip() or not snapshot.get("title","").strip() or len(snapshot["title"]) > 250:
         raise ValidationError("Укажите название и техническое описание изменений.")
+    if revision.namespace == "calculators":
+        from apps.calculators.models import Calculator
+        if Calculator.objects.filter(pk=revision.material_id, legacy_key="qSOFA").exists():
+            from apps.calculators.source_drafts import guard_source_edit
+            snapshot = guard_source_edit(revision.snapshot, snapshot)
     revision.snapshot = snapshot
     revision.changelog_internal = changelog_internal
     revision.changelog_public = changelog_public
