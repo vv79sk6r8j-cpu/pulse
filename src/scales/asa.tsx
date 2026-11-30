@@ -1,18 +1,19 @@
+import { revisionText } from "../scales/revision-text";
 import {FieldFeedback} from "../components/NumericInputWithUnit";
 import { useState } from "react";
 import { ArrowLeft, Check, Copy } from "lucide-react";
 
 export const asaMeta={
  validation:{physicalStatus:{required:true},emergency:{excludedClasses:["VI"] as readonly string[]}},
- category:"КЛИНИЧЕСКАЯ КЛАССИФИКАЦИЯ",
- title:"ASA",
- subtitle:"American Society of Anesthesiologists Physical Status Classification System",
- shortTitle:"ASA",
- cardTitle:"Выберите класс физического состояния",
- instruction:"Оцените состояние пациента до анестезии. Суффикс E обозначает экстренное вмешательство, при котором задержка лечения существенно увеличивает угрозу жизни или части тела.",
- catalogDescription:"Классы ASA I–VI; E применяется только к ASA I–V",
- disclaimer:"ASA PS описывает физическое состояние пациента до анестезии, но сама по себе не является расчётом индивидуального периоперационного риска. Класс определяется клинически; примеры ориентировочные, окончательный класс определяет анестезиолог с учётом тяжести и функциональных ограничений. Примеры адаптированы из классификации ASA 2020; требуют клинической валидации перед релизом.",
- sourceLabel:"ASA — Statement on ASA Physical Status Classification System",
+ category: revisionText("category", "КЛИНИЧЕСКАЯ КЛАССИФИКАЦИЯ"),
+ title: revisionText("title", "ASA"),
+ subtitle: revisionText("subtitle", "American Society of Anesthesiologists Physical Status Classification System"),
+ shortTitle: revisionText("shortTitle", "ASA"),
+ cardTitle: revisionText("cardTitle", "Выберите класс физического состояния"),
+ instruction: revisionText("instruction", "Оцените состояние пациента до анестезии. Суффикс E обозначает экстренное вмешательство, при котором задержка лечения существенно увеличивает угрозу жизни или части тела."),
+ catalogDescription: revisionText("catalogDescription", "Классы ASA I–VI; E применяется только к ASA I–V"),
+ disclaimer: revisionText("disclaimer", "ASA PS описывает физическое состояние пациента до анестезии, но сама по себе не является расчётом индивидуального периоперационного риска. Класс определяется клинически; примеры ориентировочные, окончательный класс определяет анестезиолог с учётом тяжести и функциональных ограничений. Примеры адаптированы из классификации ASA 2020; требуют клинической валидации перед релизом."),
+ sourceLabel: revisionText("sourceLabel", "ASA — Statement on ASA Physical Status Classification System"),
  sourceUrl:"https://www.asahq.org/standards-and-practice-parameters/statement-on-asa-physical-status-classification-system"
 } as const;
 

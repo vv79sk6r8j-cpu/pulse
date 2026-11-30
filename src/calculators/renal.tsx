@@ -1,3 +1,4 @@
+import { revisionText } from "../scales/revision-text";
 import { UnitFieldFrame, UnitSuffix, numericInputStyle, unitSelectStyle, parseDecimal, validateNumeric, FieldFeedback, type FieldIssue } from "../components/NumericInputWithUnit";
 import { useState } from "react";
 import { ArrowLeft, Check, Copy } from "lucide-react";
@@ -5,15 +6,15 @@ import { ArrowLeft, Check, Copy } from "lucide-react";
 export const renalMeta={
  anthropometryValidationSource:"Soh et al., doi:10.1136/jech-2025-225333; provisional research anthropometry bounds, not ICU-specific; pending source and clinical review",validation:{age:{required:true,min:18,integer:true},creatinine:{required:true,min:Number.MIN_VALUE,warnMin:8.8,warnMax:999},weight:{min:Number.MIN_VALUE,warnMin:24.9,warnMax:453.6}},
  validationSource:"SOFA-2 JAMA 2025 supplementary eTable 2 (joi250090supp2); research plausibility ranges, provisional nonblocking warnings",
- category:"КЛИНИЧЕСКИЙ КАЛЬКУЛЯТОР",
- title:"СКФ (CKD-EPI, Кокрофт-Голт)",
- subtitle:"CKD-EPI 2021 · Cockcroft–Gault",
- shortTitle:"СКФ и КК",keywords:"скорость клубочковой фильтрации клиренс креатинина функция почек СКФ КК eGFR CrCl Cockcroft Gault Кокрофт Голт",
- cardTitle:"Креатинин, возраст и масса тела",
- instruction:"Введите возраст, сывороточный креатинин и пол в формуле; масса тела необходима только для Cockcroft–Gault. CKD-EPI 2021 рассчитывает eGFR, индексированную на 1,73 м²; Cockcroft–Gault оценивает клиренс креатинина в мл/мин.",
- catalogDescription:"eGFR CKD-EPI 2021 и клиренс креатинина Cockcroft–Gault",
- disclaimer:"Формулы предполагают относительно стабильный креатинин; при остром повреждении почек и быстро меняющемся креатинине оценки ненадёжны. CKD-EPI выражается в мл/мин/1,73 м², Cockcroft–Gault — в мл/мин; показатели не взаимозаменяемы. Cockcroft–Gault в данном калькуляторе использует фактическую массу тела; при ожирении, выраженном дефиците массы или отёках выбор расчётной массы требует отдельной клинической оценки. При выраженных изменениях мышечной массы оценки по креатинину могут быть неточными. Для дозирования лекарств руководствуйтесь инструкцией конкретного препарата; если требуется неиндексированная СКФ в мл/мин, учитывайте площадь поверхности тела (СКФ × ППТ / 1,73). Калькулятор не выполняет этот пересчёт автоматически.",
- sourceLabel:"NKF CKD-EPI 2021 creatinine equation; Cockcroft DW, Gault MH. Nephron. 1976.",
+ category: revisionText("category", "КЛИНИЧЕСКИЙ КАЛЬКУЛЯТОР"),
+ title: revisionText("title", "СКФ (CKD-EPI, Кокрофт-Голт)"),
+ subtitle: revisionText("subtitle", "CKD-EPI 2021 · Cockcroft–Gault"),
+ shortTitle: revisionText("shortTitle", "СКФ и КК"),keywords:"скорость клубочковой фильтрации клиренс креатинина функция почек СКФ КК eGFR CrCl Cockcroft Gault Кокрофт Голт",
+ cardTitle: revisionText("cardTitle", "Креатинин, возраст и масса тела"),
+ instruction: revisionText("instruction", "Введите возраст, сывороточный креатинин и пол в формуле; масса тела необходима только для Cockcroft–Gault. CKD-EPI 2021 рассчитывает eGFR, индексированную на 1,73 м²; Cockcroft–Gault оценивает клиренс креатинина в мл/мин."),
+ catalogDescription: revisionText("catalogDescription", "eGFR CKD-EPI 2021 и клиренс креатинина Cockcroft–Gault"),
+ disclaimer: revisionText("disclaimer", "Формулы предполагают относительно стабильный креатинин; при остром повреждении почек и быстро меняющемся креатинине оценки ненадёжны. CKD-EPI выражается в мл/мин/1,73 м², Cockcroft–Gault — в мл/мин; показатели не взаимозаменяемы. Cockcroft–Gault в данном калькуляторе использует фактическую массу тела; при ожирении, выраженном дефиците массы или отёках выбор расчётной массы требует отдельной клинической оценки. При выраженных изменениях мышечной массы оценки по креатинину могут быть неточными. Для дозирования лекарств руководствуйтесь инструкцией конкретного препарата; если требуется неиндексированная СКФ в мл/мин, учитывайте площадь поверхности тела (СКФ × ППТ / 1,73). Калькулятор не выполняет этот пересчёт автоматически."),
+ sourceLabel: revisionText("sourceLabel", "NKF CKD-EPI 2021 creatinine equation; Cockcroft DW, Gault MH. Nephron. 1976."),
  sourceUrl:"https://www.kidney.org/ckd-epi-creatinine-equation-2021"
 } as const;
 export function egfr2021(age:number,creatinineMgDl:number,sex:"male"|"female"):number{

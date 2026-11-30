@@ -82,7 +82,12 @@ class ScaleDraftForm(DraftForm):
     def __init__(self, *args, **kwargs):
         material_id = kwargs.pop("material_id")
         super().__init__(*args, **kwargs)
-        from .models import CalculatorArtifact
+        from .models import CalculatorArtifact, Calculator
+        from .scale_texts import SCALE_TEXTS
+        key = Calculator.objects.get(pk=material_id).legacy_key
+        self.text_defaults = SCALE_TEXTS.get(key, {})
+        for name, value in self.text_defaults.items():
+            self.fields["text_" + name] = forms.CharField(label=name, max_length=2000, initial=self.initial.get("calculator_texts", {}).get(name, value), widget=forms.Textarea(attrs={"rows": 3}), required=False)
         artifacts = CalculatorArtifact.objects.filter(calculator_id=material_id).order_by("-created_at", "-pk")
         pin = self.initial.get("calculator_artifact") or {}
         self.fields["artifact"] = forms.ModelChoiceField(queryset=artifacts, required=False,
@@ -102,7 +107,7 @@ class ScaleDraftForm(DraftForm):
             raise forms.ValidationError("Нельзя удалить изменённый исходник обычным сохранением.")
         if not source and not artifact:
             raise forms.ValidationError("Выберите проверенную сборку.")
-        snapshot = {"calculator_texts": {}, "calculator_artifact": {"sha256": artifact.sha256, "git_commit": artifact.git_commit} if artifact and not source else None}
+        snapshot = {"calculator_texts": {name: self.cleaned_data["text_" + name] or value for name, value in self.text_defaults.items()}, "calculator_artifact": {"sha256": artifact.sha256, "git_commit": artifact.git_commit} if artifact and not source else None}
         if source:
             snapshot["calculator_source_draft"] = source
         return snapshot

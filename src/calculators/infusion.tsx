@@ -1,18 +1,19 @@
+import { revisionText } from "../scales/revision-text";
 import { UnitFieldFrame, UnitSuffix, numericInputStyle, unitSelectStyle, parseDecimal, validateNumeric, FieldFeedback, type FieldIssue } from "../components/NumericInputWithUnit";
 import { useState } from "react";
 import { ArrowLeft, Check, Copy } from "lucide-react";
 
 export const infusionMeta={
  anthropometryValidationSource:"Soh et al., doi:10.1136/jech-2025-225333; provisional research anthropometry bounds, not ICU-specific; pending source and clinical review",validation:{weight:{required:true,min:Number.MIN_VALUE,warnMin:24.9,warnMax:453.6},mg:{required:true,min:Number.MIN_VALUE},volume:{required:true,min:Number.MIN_VALUE},dose:{required:true,min:0}},
- category:"КЛИНИЧЕСКИЙ КАЛЬКУЛЯТОР",
- title:"Расчёт инфузии вазоактивных препаратов",
- subtitle:"Прямой и обратный расчёт",
- shortTitle:"Инфузия",
- cardTitle:"Расчёт скорости шприцевого дозатора",
- instruction:"Введите фактическое количество действующего вещества, конечный объём и дозу либо скорость. Калькулятор не предлагает лечебную дозу или схему разведения.",
- catalogDescription:"Перевод дозы в мл/ч и обратно",
- disclaimer:"Высокорисковые препараты: независимо проверьте назначение, массу тела, конечную концентрацию, единицы и скорость дозатора по локальному протоколу. Учитывайте различия маркировки основания и солей. Этот инструмент не рекомендует дозировки и не проверяет совместимость растворов.",
- sourceLabel:"Скорость = количество вещества в час / концентрация; обратный расчёт — умножение скорости на концентрацию",
+ category: revisionText("category", "КЛИНИЧЕСКИЙ КАЛЬКУЛЯТОР"),
+ title: revisionText("title", "Расчёт инфузии вазоактивных препаратов"),
+ subtitle: revisionText("subtitle", "Прямой и обратный расчёт"),
+ shortTitle: revisionText("shortTitle", "Инфузия"),
+ cardTitle: revisionText("cardTitle", "Расчёт скорости шприцевого дозатора"),
+ instruction: revisionText("instruction", "Введите фактическое количество действующего вещества, конечный объём и дозу либо скорость. Калькулятор не предлагает лечебную дозу или схему разведения."),
+ catalogDescription: revisionText("catalogDescription", "Перевод дозы в мл/ч и обратно"),
+ disclaimer: revisionText("disclaimer", "Высокорисковые препараты: независимо проверьте назначение, массу тела, конечную концентрацию, единицы и скорость дозатора по локальному протоколу. Учитывайте различия маркировки основания и солей. Этот инструмент не рекомендует дозировки и не проверяет совместимость растворов."),
+ sourceLabel: revisionText("sourceLabel", "Скорость = количество вещества в час / концентрация; обратный расчёт — умножение скорости на концентрацию"),
  sourceUrl:""
 } as const;
 

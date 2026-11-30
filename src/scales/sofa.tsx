@@ -1,3 +1,4 @@
+import { revisionText } from "../scales/revision-text";
 import { UnitFieldFrame, UnitSuffix, numericInputStyle, unitSelectStyle, parseDecimal, validateNumeric, FieldFeedback, type FieldIssue } from "../components/NumericInputWithUnit";
 import { useState } from "react";
 import { ArrowLeft, Check, Copy } from "lucide-react";
@@ -5,15 +6,15 @@ import { ArrowLeft, Check, Copy } from "lucide-react";
 export const sofaMeta={
  validation:{pf:{required:true,min:Number.MIN_VALUE},platelets:{required:true,min:0,warnMin:1,warnMax:999},bilirubin:{required:true,min:0,warnMin:1.7,warnMax:800},map:{required:false,min:0,warnMin:15,warnMax:199},gcs:{required:true,min:3,max:15,integer:true},creatinine:{required:true,min:Number.MIN_VALUE,warnMin:8.8,warnMax:999},urine:{required:false,min:0}},
  validationSource:"SOFA-2 JAMA 2025 supplementary eTable 2 (joi250090supp2); research plausibility ranges, provisional nonblocking warnings",
- category:"КЛИНИЧЕСКАЯ ШКАЛА",
- title:"SOFA — оценка органной дисфункции",
- subtitle:"Sequential Organ Failure Assessment · оригинальная SOFA",
- shortTitle:"SOFA",
- cardTitle:"Шесть органных систем",
- instruction:"Для суточной оценки используйте наихудший балл каждой органной системы за один и тот же 24-часовой период. Не смешивайте показатели разных периодов. Для респираторного компонента используйте PaO₂/FiO₂ (мм рт. ст.) и отметьте респираторную поддержку. Для вазопрессоров учитывается максимальный уровень поддержки; дозы в мкг/кг/мин, препараты введены не менее часа. Для билирубина и креатинина применяются опубликованные пороги выбранных единиц; пограничные результаты могут различаться из-за округления исходных таблиц. Для непрерывных диапазонов в мг/дл приняты границы ≥12 и ≥5 соответственно.",
- catalogDescription:"Шесть органных систем, суммарная оценка 0–24 балла",
- disclaimer:"SOFA — динамическая шкала органной дисфункции, не самостоятельный диагноз сепсиса. При отсутствии данных нельзя автоматически считать компонент нормальным. При седации или миорелаксации не подставляйте автоматически GCS 3; используйте достоверную оценку сознания согласно принятому протоколу либо отметьте невозможность расчёта. При ЗПТ интерпретируйте почечный компонент с учётом времени измерения и локального протокола; автоматическое начисление баллов за ЗПТ не предусмотрено. Используется оригинальная версия SOFA, не SOFA-2.",
- sourceLabel:"Vincent JL et al. The SOFA score to describe organ dysfunction/failure. Intensive Care Med. 1996.",
+ category: revisionText("category", "КЛИНИЧЕСКАЯ ШКАЛА"),
+ title: revisionText("title", "SOFA — оценка органной дисфункции"),
+ subtitle: revisionText("subtitle", "Sequential Organ Failure Assessment · оригинальная SOFA"),
+ shortTitle: revisionText("shortTitle", "SOFA"),
+ cardTitle: revisionText("cardTitle", "Шесть органных систем"),
+ instruction: revisionText("instruction", "Для суточной оценки используйте наихудший балл каждой органной системы за один и тот же 24-часовой период. Не смешивайте показатели разных периодов. Для респираторного компонента используйте PaO₂/FiO₂ (мм рт. ст.) и отметьте респираторную поддержку. Для вазопрессоров учитывается максимальный уровень поддержки; дозы в мкг/кг/мин, препараты введены не менее часа. Для билирубина и креатинина применяются опубликованные пороги выбранных единиц; пограничные результаты могут различаться из-за округления исходных таблиц. Для непрерывных диапазонов в мг/дл приняты границы ≥12 и ≥5 соответственно."),
+ catalogDescription: revisionText("catalogDescription", "Шесть органных систем, суммарная оценка 0–24 балла"),
+ disclaimer: revisionText("disclaimer", "SOFA — динамическая шкала органной дисфункции, не самостоятельный диагноз сепсиса. При отсутствии данных нельзя автоматически считать компонент нормальным. При седации или миорелаксации не подставляйте автоматически GCS 3; используйте достоверную оценку сознания согласно принятому протоколу либо отметьте невозможность расчёта. При ЗПТ интерпретируйте почечный компонент с учётом времени измерения и локального протокола; автоматическое начисление баллов за ЗПТ не предусмотрено. Используется оригинальная версия SOFA, не SOFA-2."),
+ sourceLabel: revisionText("sourceLabel", "Vincent JL et al. The SOFA score to describe organ dysfunction/failure. Intensive Care Med. 1996."),
  sourceUrl:"https://pubmed.ncbi.nlm.nih.gov/8844239/"
 } as const;
 type Values=Record<string,string>;

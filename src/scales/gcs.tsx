@@ -1,18 +1,19 @@
+import { revisionText } from "../scales/revision-text";
 import {FieldFeedback} from "../components/NumericInputWithUnit";
 import { useState } from "react";
 import { ArrowLeft, Check, Copy } from "lucide-react";
 
 export const gcsMeta = {
  validation:{components:{required:true,allowNotTestable:true}},
- category: "КЛИНИЧЕСКАЯ ШКАЛА",
- title: "Шкала комы Глазго",
- subtitle: "Glasgow Coma Scale · оценка уровня сознания",
- shortTitle: "ШКГ",
- cardTitle: "Оценка по трём компонентам",
- catalogDescription: "Оценка реакции открывания глаз, речевого и двигательного ответа",
- instruction: "Сначала исключите препятствия оценке, затем наблюдайте спонтанные реакции. При необходимости примените звуковую, затем физическую стимуляцию (дозированное давление по методике GCS). При M4 наблюдается быстрое нормальное сгибание, при M3 — патологическое сгибание. Фиксируйте лучший ответ каждого компонента; при невозможности оценки выберите NT.",
- disclaimer: "Интерпретация по сумме GCS ориентировочная и не является самостоятельным диагнозом или точной классификацией глубины комы. При интубации, седации и других препятствиях оценке документируйте неоцениваемые компоненты отдельно; не подставляйте за них минимальные баллы.",
- sourceLabel: "Teasdale G, Jennett B. Lancet. 1974; Glasgow Coma Scale — structured assessment aid.",
+ category: revisionText("category", "КЛИНИЧЕСКАЯ ШКАЛА"),
+ title: revisionText("title", "Шкала комы Глазго"),
+ subtitle: revisionText("subtitle", "Glasgow Coma Scale · оценка уровня сознания"),
+ shortTitle: revisionText("shortTitle", "ШКГ"),
+ cardTitle: revisionText("cardTitle", "Оценка по трём компонентам"),
+ catalogDescription: revisionText("catalogDescription", "Оценка реакции открывания глаз, речевого и двигательного ответа"),
+ instruction: revisionText("instruction", "Сначала исключите препятствия оценке, затем наблюдайте спонтанные реакции. При необходимости примените звуковую, затем физическую стимуляцию (дозированное давление по методике GCS). При M4 наблюдается быстрое нормальное сгибание, при M3 — патологическое сгибание. Фиксируйте лучший ответ каждого компонента; при невозможности оценки выберите NT."),
+ disclaimer: revisionText("disclaimer", "Интерпретация по сумме GCS ориентировочная и не является самостоятельным диагнозом или точной классификацией глубины комы. При интубации, седации и других препятствиях оценке документируйте неоцениваемые компоненты отдельно; не подставляйте за них минимальные баллы."),
+ sourceLabel: revisionText("sourceLabel", "Teasdale G, Jennett B. Lancet. 1974; Glasgow Coma Scale — structured assessment aid."),
  sourceUrl: "https://www.glasgowcomascale.org/gcs-aid/"
 } as const;
 

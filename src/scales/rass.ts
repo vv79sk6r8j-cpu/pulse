@@ -1,14 +1,15 @@
+import { revisionText } from "../scales/revision-text";
 export const rassMeta = {
   validation: {score:{required:true}},
-  category: "КЛИНИЧЕСКАЯ ШКАЛА",
-  title: "RASS — шкала возбуждения и седации",
-  subtitle: "Richmond Agitation–Sedation Scale",
-  shortTitle: "RASS",
-  cardTitle: "Выберите наблюдаемый уровень",
-  instruction: "Сначала наблюдайте пациента без стимуляции (0…+4). Если пациент не бодрствует, обратитесь к нему по имени и попросите открыть глаза и посмотреть на вас. Оцените наличие и длительность зрительного контакта (−1…−3). При отсутствии реакции на голос оцените ответ на физическую стимуляцию (−4…−5).",
-  catalogDescription: "Уровень возбуждения и седации от −5 до +4",
-  disclaimer: "RASS отражает наблюдаемый уровень возбуждения или седации и не устанавливает причину нарушения сознания. При нейромышечной блокаде или иных препятствиях достоверной оценке не присваивайте балл на основании отсутствия движения.",
-  sourceLabel: "SCCM, Richmond Agitation–Sedation Scale; Sessler et al., 2002"
+  category: revisionText("category", "КЛИНИЧЕСКАЯ ШКАЛА"),
+  title: revisionText("title", "RASS — шкала возбуждения и седации"),
+  subtitle: revisionText("subtitle", "Richmond Agitation–Sedation Scale"),
+  shortTitle: revisionText("shortTitle", "RASS"),
+  cardTitle: revisionText("cardTitle", "Выберите наблюдаемый уровень"),
+  instruction: revisionText("instruction", "Сначала наблюдайте пациента без стимуляции (0…+4). Если пациент не бодрствует, обратитесь к нему по имени и попросите открыть глаза и посмотреть на вас. Оцените наличие и длительность зрительного контакта (−1…−3). При отсутствии реакции на голос оцените ответ на физическую стимуляцию (−4…−5)."),
+  catalogDescription: revisionText("catalogDescription", "Уровень возбуждения и седации от −5 до +4"),
+  disclaimer: revisionText("disclaimer", "RASS отражает наблюдаемый уровень возбуждения или седации и не устанавливает причину нарушения сознания. При нейромышечной блокаде или иных препятствиях достоверной оценке не присваивайте балл на основании отсутствия движения."),
+  sourceLabel: revisionText("sourceLabel", "SCCM, Richmond Agitation–Sedation Scale; Sessler et al., 2002")
 } as const;
 
 /** RASS criteria. Edit clinical wording here; keep scores unchanged unless validated. */

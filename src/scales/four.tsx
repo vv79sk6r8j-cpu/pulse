@@ -1,18 +1,19 @@
+import { revisionText } from "../scales/revision-text";
 import {FieldFeedback} from "../components/NumericInputWithUnit";
 import { useState } from "react";
 import { ArrowLeft, Check, Copy } from "lucide-react";
 
 export const fourMeta={
  validation:{components:{required:true,allowNotTestable:true}},
- category:"КЛИНИЧЕСКАЯ ШКАЛА",
- title:"FOUR — оценка уровня сознания",
- subtitle:"Full Outline of UnResponsiveness",
- shortTitle:"FOUR",
- cardTitle:"Оцените четыре компонента",
- instruction:"Для каждого компонента выберите один вариант, соответствующий наблюдаемому ответу. Если компонент невозможно оценить, выберите NT; общая сумма в таком случае не рассчитывается. NT — отметка приложения, а не балл оригинальной шкалы.",
- catalogDescription:"Глаза, двигательная реакция, стволовые рефлексы и дыхание; 0–16 баллов",
- disclaimer:"FOUR не заменяет неврологическое обследование или формальную диагностику смерти мозга. Стволовые рефлексы и дыхательный паттерн оцениваются с учётом седации, интубации и иных клинических ограничений.",
- sourceLabel:"Wijdicks et al. Validation of a new coma scale: The FOUR score. Ann Neurol. 2005.",
+ category: revisionText("category", "КЛИНИЧЕСКАЯ ШКАЛА"),
+ title: revisionText("title", "FOUR — оценка уровня сознания"),
+ subtitle: revisionText("subtitle", "Full Outline of UnResponsiveness"),
+ shortTitle: revisionText("shortTitle", "FOUR"),
+ cardTitle: revisionText("cardTitle", "Оцените четыре компонента"),
+ instruction: revisionText("instruction", "Для каждого компонента выберите один вариант, соответствующий наблюдаемому ответу. Если компонент невозможно оценить, выберите NT; общая сумма в таком случае не рассчитывается. NT — отметка приложения, а не балл оригинальной шкалы."),
+ catalogDescription: revisionText("catalogDescription", "Глаза, двигательная реакция, стволовые рефлексы и дыхание; 0–16 баллов"),
+ disclaimer: revisionText("disclaimer", "FOUR не заменяет неврологическое обследование или формальную диагностику смерти мозга. Стволовые рефлексы и дыхательный паттерн оцениваются с учётом седации, интубации и иных клинических ограничений."),
+ sourceLabel: revisionText("sourceLabel", "Wijdicks et al. Validation of a new coma scale: The FOUR score. Ann Neurol. 2005."),
  sourceUrl:"https://pubmed.ncbi.nlm.nih.gov/16178024/"
 } as const;
 

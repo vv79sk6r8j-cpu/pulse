@@ -16,8 +16,9 @@ def validate_calculator_revision(revision):
     if "calculator_source_draft" in revision.snapshot:
         raise ValidationError("Изменённый исходник требует новой подтверждённой сборки.")
     from .editor import DEFAULT_TEXTS
+    from .scale_texts import SCALE_TEXTS
     texts = revision.snapshot.get("calculator_texts")
-    if not isinstance(texts, dict) or set(texts) != (set(DEFAULT_TEXTS) if key == "qSOFA" else set()):
+    if not isinstance(texts, dict) or (texts != {} or key == "qSOFA") and set(texts) != (set(DEFAULT_TEXTS) if key == "qSOFA" else set(SCALE_TEXTS.get(key, {}))):
         raise ValidationError("Заполните все тексты калькулятора.")
     if any(not isinstance(value, str) or not value.strip() or len(value) > 2000 for value in texts.values()):
         raise ValidationError("Некорректный текст калькулятора.")

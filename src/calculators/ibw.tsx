@@ -1,18 +1,19 @@
+import { revisionText } from "../scales/revision-text";
 import { UnitFieldFrame, UnitSuffix, numericInputStyle, parseDecimal, validateNumeric, FieldFeedback, type FieldIssue } from "../components/NumericInputWithUnit";
 import { useState } from "react";
 import { ArrowLeft, Check, Copy } from "lucide-react";
 
 export const ibwMeta={
  anthropometryValidationSource:"Soh et al., doi:10.1136/jech-2025-225333; provisional research anthropometry bounds, not ICU-specific; pending source and clinical review",validation:{height:{required:true,min:152.4,warnMax:228.6},childHeight:{required:true,min:Number.MIN_VALUE,max:152}},
- category:"КЛИНИЧЕСКИЙ КАЛЬКУЛЯТОР",
- title:"Идеальная масса тела (IBW)",
- subtitle:"Devine · Robinson · детская формула",
- shortTitle:"IBW",
- cardTitle:"Возраст, метод и рост",
- instruction:"Выберите возрастную группу и метод расчёта.",
- catalogDescription:"Идеальная масса тела у взрослых и детей",
- disclaimer:"IBW по Devine не равна прогнозируемой массе тела (PBW) для расчёта дыхательного объёма при ИВЛ. Формула Devine исходно предложена для взрослых; при росте ниже 152,4 см её применение ограничено. Детская формула по росту до 152 см добавлена для тестирования; источник и клиническая применимость требуют валидации. Результат не заменяет клиническую оценку.",
- sourceLabel:"Devine BJ. Gentamicin therapy. Drug Intell Clin Pharm. 1974;8:650–655.",
+ category: revisionText("category", "КЛИНИЧЕСКИЙ КАЛЬКУЛЯТОР"),
+ title: revisionText("title", "Идеальная масса тела (IBW)"),
+ subtitle: revisionText("subtitle", "Devine · Robinson · детская формула"),
+ shortTitle: revisionText("shortTitle", "IBW"),
+ cardTitle: revisionText("cardTitle", "Возраст, метод и рост"),
+ instruction: revisionText("instruction", "Выберите возрастную группу и метод расчёта."),
+ catalogDescription: revisionText("catalogDescription", "Идеальная масса тела у взрослых и детей"),
+ disclaimer: revisionText("disclaimer", "IBW по Devine не равна прогнозируемой массе тела (PBW) для расчёта дыхательного объёма при ИВЛ. Формула Devine исходно предложена для взрослых; при росте ниже 152,4 см её применение ограничено. Детская формула по росту до 152 см добавлена для тестирования; источник и клиническая применимость требуют валидации. Результат не заменяет клиническую оценку."),
+ sourceLabel: revisionText("sourceLabel", "Devine BJ. Gentamicin therapy. Drug Intell Clin Pharm. 1974;8:650–655."),
  sourceUrl:"https://pubmed.ncbi.nlm.nih.gov/?term=Devine+1974+gentamicin+therapy+ideal+body+weight"
 } as const;
 
