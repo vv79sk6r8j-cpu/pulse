@@ -55,6 +55,11 @@ jobs:
               env.write("PULSE_SCALE="+slug+"\n")
           PY
       - run: npx --no-install vite build --config vite.scale-revision.config.ts
+      - name: Browser candidate smoke
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python scripts/browser_scale_revisions.py
       - name: Candidate manifest
         env:
           CALCULATOR: ${{ inputs.calculator }}
