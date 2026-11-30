@@ -4,6 +4,7 @@
 {% include "relations/availability.html" %}
 {% include "wagtailadmin/shared/header.html" with title="Клиническая валидация" %}
 <div class="nice-padding">
+<p><a href="{% url 'pulse_material_card' revision.namespace revision.material_id %}">Карточка материала</a></p>
 <h2>{{ revision.version }} — {{ revision.get_status_display }}</h2>
 <p>{{ revision.namespace }} / {{ revision.material_id }}</p>
 <h3>Техническое описание изменений</h3><p>{{ revision.changelog_internal|linebreaksbr }}</p>

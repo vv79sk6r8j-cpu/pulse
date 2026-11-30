@@ -217,3 +217,13 @@ def restore_publish_view(request, revision_id):
         else:
             return redirect("pulse_restore_publish",revision_id=revision.pk)
     return render(request,"relations/restore_publish.html",{"material":material,"revision":revision,"error":error,"availability":material_availability(revision.namespace,revision.material_id)})
+
+
+@permission_required("relations.view_revisionrecord", raise_exception=True)
+@require_http_methods(["GET"])
+def material_card(request, namespace, material_id):
+    if namespace not in MATERIAL_TYPES:
+        raise Http404
+    material = get_object_or_404(apps.get_model(namespace,MATERIAL_TYPES[namespace][0]),pk=material_id)
+    revisions = RevisionRecord.objects.filter(namespace=namespace,material_id=material_id).select_related("author","reviewer").order_by("-created_at","-pk")
+    return render(request,"relations/material_card.html",{"namespace":namespace,"material":material,"revisions":revisions,"availability":material_availability(namespace,material_id),"has_archive":revisions.filter(status="archived").exists(),"has_working":revisions.exclude(status__in=["published","archived","blocked"]).exists(),"can_archive":revisions.filter(status__in=["published","archived"]).exists()})

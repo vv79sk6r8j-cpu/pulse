@@ -1,0 +1,28 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}Карточка материала{% endblock %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title="Карточка материала" %}
+{% include "relations/availability.html" %}
+<div class="nice-padding">
+<p>URL-идентификатор: {{ material.slug }}</p>
+<h3>Управление доступностью</h3>
+{% if perms.relations.block_revisionrecord and material.published and not material.clinical_blocked %}<a class="button button-secondary" href="{% url 'pulse_material_block' namespace material.pk %}">Клиническая блокировка</a>{% endif %}
+{% if perms.relations.manage_material_visibility and material.visibility != "archived" %}<a class="button button-secondary" href="{% url 'pulse_material_visibility' namespace material.pk %}">{% if material.visibility == "hidden" %}Восстановить видимость{% else %}Скрыть материал{% endif %}</a>{% endif %}
+{% if perms.relations.archive_material and material.visibility != "archived" and can_archive and not has_working %}<a class="button button-secondary" href="{% url 'pulse_material_archive' namespace material.pk %}">Архивировать</a>{% endif %}
+{% if perms.relations.add_revisionrecord and has_archive and not has_working %}<a class="button button-secondary" href="{% url 'pulse_material_restore' namespace material.pk %}">Создать черновик из архивной редакции</a>{% endif %}
+<h3>История редакций</h3>
+{% if revisions %}
+<a class="button button-secondary" href="{% url 'pulse_revision_compare' namespace material.pk %}">Сравнить редакции</a>
+<div style="overflow-x:auto"><table class="listing"><thead><tr><th>Редакция</th><th>Статус</th><th>Автор</th><th>Валидатор</th><th>Создана</th><th>Действия</th></tr></thead><tbody>
+{% for r in revisions %}<tr><td>{{ r.version }}</td><td>{{ r.get_status_display }}</td><td>{{ r.author|default:"—" }}</td><td>{{ r.reviewer|default:"—" }}</td><td>{{ r.created_at }}</td><td>
+<a href="{% url 'pulse_revision_compare' namespace material.pk %}?right={{ r.pk }}">Сравнить</a>
+{% if perms.relations.change_revisionrecord %}{% if perms.relations.validate_revisionrecord or r.status == "validated" or r.status == "changes" %}<a href="{% url 'pulse_revision_review' r.pk %}">Просмотр / валидация</a>{% endif %}{% endif %}
+{% if r.status == "validated" and perms.relations.publish_revisionrecord %}
+{% if material.visibility == "archived" and r.restored_from_id and perms.relations.restore_archived_material %}<a href="{% url 'pulse_restore_publish' r.pk %}">Публикация с восстановлением</a>
+{% elif material.clinical_blocked and material.visibility != "archived" and perms.relations.unblock_revisionrecord %}<a href="{% url 'pulse_material_unblock' r.pk %}">Публикация со снятием блокировки</a>{% endif %}
+{% endif %}
+</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<p>История редакций ещё не создана.</p>{% endif %}
+</div>
+{% endblock %}
