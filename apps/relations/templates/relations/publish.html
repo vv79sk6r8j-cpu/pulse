@@ -1,0 +1,15 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}Публикация редакции{% endblock %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title="Публикация редакции" %}
+<div class="nice-padding">
+<h2>{{ revision.snapshot.title }}</h2>
+<p>Новая редакция: {{ revision.version }} — {{ revision.get_status_display }}</p>
+<p>Валидатор: {{ revision.reviewer }} · {{ revision.validated_at }}</p>
+{% if previous %}<p>Редакция {{ previous.version }} будет архивирована.</p>{% else %}<p>Первая публикация редакции.</p>{% endif %}
+{% if material.visibility == "hidden" %}<p>Материал останется скрытым.</p>{% endif %}
+{% include "relations/availability.html" %}
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<form method="post">{% csrf_token %}<input type="hidden" name="expected" value="{{ expected }}"><button class="button" type="submit">Подтвердить публикацию</button> <a class="button button-secondary" href="{% url 'pulse_material_card' revision.namespace material.pk %}">Отмена</a></form>
+</div>
+{% endblock %}

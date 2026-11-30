@@ -381,3 +381,34 @@ def material_create_view(request):
         else:
             return redirect("pulse_material_card",namespace=revision.namespace,material_id=material.pk)
     return render(request,"relations/material_create.html",{"form":form})
+
+@permission_required(("relations.view_revisionrecord","relations.publish_revisionrecord"),raise_exception=True)
+@require_http_methods(["GET","POST"])
+def publish_view(request, revision_id):
+    from django.db import transaction
+    revision = get_object_or_404(RevisionRecord,pk=revision_id)
+    if revision.namespace not in MATERIAL_TYPES:
+        raise Http404
+    model=apps.get_model(revision.namespace,MATERIAL_TYPES[revision.namespace][0])
+    material=get_object_or_404(model,pk=revision.material_id)
+    if revision.status != "validated" or material.clinical_blocked or material.visibility == "archived":
+        return HttpResponseForbidden()
+    previous=RevisionRecord.objects.filter(namespace=revision.namespace,material_id=material.pk,status="published").first()
+    error=""
+    if request.method == "POST":
+        try:
+            with transaction.atomic():
+                locked=model.objects.select_for_update().get(pk=material.pk)
+                current=RevisionRecord.objects.select_for_update().get(pk=revision.pk)
+                if locked.clinical_blocked or locked.visibility == "archived":
+                    raise ValidationError("Доступность материала изменилась.")
+                if request.POST.get("expected") != current.updated_at.isoformat():
+                    raise ValidationError("Редакция изменилась. Откройте подтверждение повторно.")
+                publish_revision(current.pk,request.user)
+        except ValidationError as exc:
+            error="; ".join(exc.messages)
+        except PermissionDenied:
+            return HttpResponseForbidden()
+        else:
+            return redirect("pulse_material_card",namespace=revision.namespace,material_id=material.pk)
+    return render(request,"relations/publish.html",{"revision":revision,"material":material,"previous":previous,"expected":revision.updated_at.isoformat(),"error":error,"availability":material_availability(revision.namespace,material.pk)})
