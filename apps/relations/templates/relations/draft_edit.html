@@ -7,7 +7,7 @@
 {% include "wagtailadmin/shared/header.html" with title="Редактор черновика" %}
 <div class="nice-padding">
 {% if revision %}<h2>{{ revision.version }} — {{ revision.get_status_display }}</h2>{% else %}<h2>{{ material.title }}</h2>{% endif %}
-<p>Изменения не влияют на опубликованный материал.</p>
+<p>Изменения не влияют на опубликованный материал.</p>{% if theory and revision %}<a class="button button-secondary" href="{% url 'pulse_revision_preview' revision.pk %}" target="_blank" rel="noopener">Предпросмотр сохранённого черновика</a>{% endif %}
 <form method="post">{% csrf_token %}
 {% if not revision %}<label for="kind">Тип изменения</label><select name="kind" id="kind" required><option value="patch">PATCH</option><option value="minor">MINOR</option><option value="major">MAJOR</option></select>{% endif %}
 {% if theory %}
