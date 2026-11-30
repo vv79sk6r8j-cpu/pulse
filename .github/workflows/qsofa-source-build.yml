@@ -1,4 +1,5 @@
 name: qSOFA source draft build
+run-name: qSOFA ${{ inputs.request_id || github.sha }}
 on:
   push:
     branches: [feature/v0.5-django]
@@ -6,6 +7,10 @@ on:
       - '.github/workflows/qsofa-source-build.yml'
   workflow_dispatch:
     inputs:
+      request_id:
+        description: Unique TWIX request identifier
+        required: true
+        type: string
       source_base64:
         description: UTF-8 source encoded as base64
         required: true

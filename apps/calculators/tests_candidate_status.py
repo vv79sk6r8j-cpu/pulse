@@ -25,3 +25,18 @@ class CandidateStatusTests(SimpleTestCase):
         run["event"] = "push"
         with self.assertRaises(ValidationError):
             candidate_status(123, "token")
+
+
+    @patch("apps.calculators.candidate_status.candidate_status")
+    @patch("apps.calculators.candidate_status._get")
+    def test_find_exact_request(self, get, status):
+        from .candidate_status import find_candidate_run
+        key = "a"*32
+        get.return_value = {"workflow_runs": [{"id": 123, "display_title": "qSOFA " + key},
+                                              {"id": 456, "display_title": "qSOFA " + "b"*32}]}
+        status.return_value = {"run_id": 123}
+        self.assertEqual(find_candidate_run(key, "token"), {"run_id": 123})
+        status.assert_called_once_with(123, "token")
+        get.return_value["workflow_runs"].append({"id": 789, "display_title": "qSOFA " + key})
+        with self.assertRaises(ValidationError):
+            find_candidate_run(key, "token")

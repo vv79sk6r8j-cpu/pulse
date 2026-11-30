@@ -1,4 +1,5 @@
 import base64
+import uuid
 import json
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from urllib.error import URLError
@@ -10,11 +11,12 @@ class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
 
-def dispatch_candidate(revision, token):
+def dispatch_candidate(revision, token, request_id=None):
     request = source_build_request(revision)
     if not token:
         raise ValidationError("Токен запуска сборки не настроен.")
     body = json.dumps({"ref": BRANCH, "inputs": {
+        "request_id": request_id or uuid.uuid4().hex,
         "source_base64": base64.b64encode(request["source"].encode("utf-8")).decode("ascii"),
         "source_sha256": request["source_sha256"]}}).encode("utf-8")
     http = Request(
