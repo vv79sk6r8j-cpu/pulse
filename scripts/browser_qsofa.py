@@ -145,5 +145,20 @@ with sync_playwright() as p:
         expect(editor.locator(".cm-content")).to_contain_text("calculateQsofa")
         expect(editor.locator(".cm-content")).to_have_attribute("contenteditable", "false")
         expect(page.locator("textarea[data-pulse-code-editor][readonly]")).to_be_hidden()
+        page.get_by_text("Редактирование исходника (новая сборка обязательна)", exact=True).click()
+        editable = page.locator(".cm-content[contenteditable=true]")
+        expect(editable).to_be_visible()
+        source = "export const draftMarker = 42;"
+        editable.fill(source)
+        expect(page.locator("textarea[name=source_draft]")).to_have_value(source)
+        page.get_by_role("button", name="Сохранить черновик", exact=True).click()
+        page.wait_for_url(lambda url: url != edit_url)
+        page.goto(edit_url)
+        expect(page.locator("textarea[name=source_draft]")).to_have_value(source)
+        expect(page.locator("select[name=artifact]")).to_have_value("")
+        page.get_by_role("button", name="Сохранить и отправить на валидацию").click()
+        expect(page.get_by_text("Изменённый исходник требует новой подтверждённой сборки.", exact=True)).to_be_visible()
+        expect(page.locator("textarea[name=source_draft]")).to_have_value(source)
+
     finally:
         browser.close()
