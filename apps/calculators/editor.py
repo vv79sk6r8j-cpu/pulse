@@ -59,7 +59,19 @@ class QsofaDraftForm(DraftForm):
             initial=selected, empty_label="Сборка не выбрана")
         self.fields["artifact"].label_from_instance = lambda item: f"{item.git_commit[:12]} · SHA-256 {item.sha256[:12]} · CI {item.ci_run}"
 
+        self.fields["source_draft"] = forms.CharField(
+            label="Изменённый исходник qsofa.ts", required=False, strip=False,
+            max_length=100000, initial=initial.get("calculator_source_draft", ""),
+            widget=forms.Textarea(attrs={"rows": 15, "data-pulse-code-editor": "", "aria-label": "Изменённый исходник qsofa.ts"}),
+            help_text="Вставьте полный исходник файла. Сохранение отменяет привязку сборки.")
+    
     def content_snapshot(self):
         artifact = self.cleaned_data["artifact"]
-        return {"calculator_texts":{key:self.cleaned_data["text_"+key] for key in DEFAULT_TEXTS},
+        snapshot = {"calculator_texts":{key:self.cleaned_data["text_"+key] for key in DEFAULT_TEXTS},
                 "calculator_artifact": {"sha256": artifact.sha256, "git_commit": artifact.git_commit} if artifact else None}
+
+        if self.cleaned_data["source_draft"]:
+            snapshot["calculator_source_draft"] = self.cleaned_data["source_draft"]
+        elif "calculator_source_draft" in self.initial:
+            raise forms.ValidationError("Нельзя удалить изменённый исходник обычным сохранением.")
+        return snapshot

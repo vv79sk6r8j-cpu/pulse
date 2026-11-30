@@ -140,10 +140,10 @@ with sync_playwright() as p:
         page.locator('button[type="submit"]').first.click()
         page.wait_for_url(edit_url)
         page.get_by_text("Исходный код — ознакомительный просмотр", exact=True).click()
-        editor = page.locator(".cm-editor")
+        editor = page.locator("details").filter(has_text="Исходный код — ознакомительный просмотр").locator(".cm-editor")
         expect(editor).to_be_visible()
         expect(editor.locator(".cm-content")).to_contain_text("calculateQsofa")
         expect(editor.locator(".cm-content")).to_have_attribute("contenteditable", "false")
-        expect(page.locator("textarea[data-pulse-code-editor]")).to_be_hidden()
+        expect(page.locator("textarea[data-pulse-code-editor][readonly]")).to_be_hidden()
     finally:
         browser.close()
