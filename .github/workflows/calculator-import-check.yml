@@ -62,7 +62,7 @@ jobs:
           assert again.pk == artifact.pk
           print("Verified import and repeat import passed")
           PY
-      - name: Import six verified scale artifacts
+      - name: Import all nine verified scale and calculator artifacts
         env:
           PULSE_IMPORT_TOKEN: ${{ github.token }}
         run: |
@@ -73,11 +73,9 @@ jobs:
           from apps.calculators.scale_registry import SCALE_KEYS
           from apps.calculators.github_provenance import _get
           token = os.environ["PULSE_IMPORT_TOKEN"]
-          run = 46528792956
-          commit = "34b5926154d554bfdcd3cee7ad8d2b1774736971"
+          run = 46529893976
+          commit = "37c5f9b9a7ab5a638d6476cf5c1019528b67a053"
           for key in SCALE_KEYS:
-              if key in {"IBW", "Renal", "Infusion"}:
-                  continue
               artifact = import_scale(key, run, commit, token)
               assert artifact.calculator.legacy_key == key
               assert artifact.git_commit == commit and artifact.ci_run == run
