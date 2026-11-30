@@ -239,11 +239,17 @@ class DraftForm(forms.Form):
     changelog_public = forms.CharField(label="Публичное описание изменений",required=False,widget=forms.Textarea)
 
 from wagtail.blocks import BlockField
-from apps.clinical_content.blocks import TheoryBlocks
+from apps.clinical_content.blocks import TheoryBlocks, SourceBlock
+from wagtail import blocks
 
 
 class TheoryDraftForm(DraftForm):
     material_type = forms.ChoiceField(label="Тип материала", choices=[("article","Образовательная статья"),("cr","Клинические рекомендации"),("mr","Методические рекомендации"),("algorithm","Алгоритм"),("other","Другое")])
+    categories = forms.CharField(label="Категории (через запятую)", required=False)
+    tags = forms.CharField(label="Теги (через запятую)", required=False)
+    population = forms.CharField(label="Популяция пациентов", required=False)
+    applicability = forms.CharField(label="Ограничения применимости", required=False, widget=forms.Textarea)
+    sources = BlockField(block=blocks.StreamBlock([("source", SourceBlock())], required=False))
     clinical_enabled = forms.BooleanField(label="Клинический режим активен", required=False)
     clinical = BlockField(block=TheoryBlocks(required=False))
     study_enabled = forms.BooleanField(label="Режим изучения активен", required=False)
@@ -255,12 +261,12 @@ class TheoryDraftForm(DraftForm):
         initial.setdefault("clinical_enabled", True)
         initial.setdefault("study_enabled", True)
         super().__init__(*args, **{**kwargs, "initial": initial})
-        for key in ("clinical", "study"):
+        for key in ("clinical", "study", "sources"):
             self.initial[key] = self.fields[key].block.to_python(initial.get(key, []))
 
     def content_snapshot(self):
-        return {key: self.cleaned_data[key] for key in ("material_type", "clinical_enabled", "study_enabled")} | {
-            key: self.fields[key].block.get_prep_value(self.cleaned_data[key]) for key in ("clinical", "study")
+        return {key: self.cleaned_data[key] for key in ("material_type", "clinical_enabled", "study_enabled", "categories", "tags", "population", "applicability")} | {
+            key: self.fields[key].block.get_prep_value(self.cleaned_data[key]) for key in ("clinical", "study", "sources")
         }
 
 
