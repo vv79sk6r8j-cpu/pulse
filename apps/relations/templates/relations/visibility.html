@@ -14,6 +14,6 @@
 </form>
 {% else %}<p>Архивный материал требует отдельной процедуры восстановления.</p>{% endif %}
 <h3>История видимости</h3>
-{% for event in events %}<p>{{ event.created_at }} · {{ event.actor }} · {% if event.new_visibility == "hidden" %}Скрыт{% else %}Видимость восстановлена{% endif %} — {{ event.reason }}</p>{% endfor %}
+{% for event in events %}<p>{{ event.created_at }} · {{ event.actor }} · {% if event.new_visibility == "hidden" %}Скрыт{% elif event.new_visibility == "archived" %}Архивирован{% else %}Видимость восстановлена{% endif %} — {{ event.reason }}</p>{% endfor %}
 </div>
 {% endblock %}

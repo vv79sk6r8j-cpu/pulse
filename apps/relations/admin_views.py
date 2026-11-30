@@ -155,3 +155,22 @@ def visibility_view(request, namespace, material_id):
         else:
             return redirect("pulse_material_visibility",namespace=namespace,material_id=material_id)
     return render(request,"relations/visibility.html",{"material":material,"error":error,"availability":material_availability(namespace,material_id),"events":MaterialVisibilityEvent.objects.filter(namespace=namespace,material_id=material_id).order_by("-created_at","-pk")})
+
+
+from .services import archive_material
+
+@permission_required("relations.archive_material", raise_exception=True)
+@require_http_methods(["GET","POST"])
+def archive_view(request, namespace, material_id):
+    if namespace not in MATERIAL_TYPES:
+        raise Http404
+    material = get_object_or_404(apps.get_model(namespace,MATERIAL_TYPES[namespace][0]),pk=material_id)
+    error = ""
+    if request.method == "POST":
+        try:
+            archive_material(namespace,material_id,request.user,request.POST.get("reason","").strip())
+        except ValidationError as exc:
+            error = "; ".join(exc.messages)
+        else:
+            return redirect("pulse_material_archive",namespace=namespace,material_id=material_id)
+    return render(request,"relations/archive.html",{"material":material,"error":error,"availability":material_availability(namespace,material_id)})

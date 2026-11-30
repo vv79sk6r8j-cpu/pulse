@@ -1,0 +1,16 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}Архивирование материала{% endblock %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title="Архивирование материала" %}
+{% include "relations/availability.html" %}
+<div class="nice-padding">
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if material.visibility != "archived" %}
+<p>Материал станет недоступен. Опубликованная редакция перейдёт в архив. Восстановление требует новой редакции и клинической валидации.</p>
+<form method="post">{% csrf_token %}
+<label for="reason">Причина архивирования</label><textarea id="reason" name="reason" required rows="4"></textarea>
+<button class="button button-secondary">Архивировать материал</button>
+</form>
+{% endif %}
+</div>
+{% endblock %}

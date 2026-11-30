@@ -64,6 +64,8 @@ def publish_revision(revision_id, actor, *, unblock_reason=None, restore_reason=
         source = revision.restored_from
         if not source or source.status != S.ARCHIVED or (source.namespace, source.material_id) != (revision.namespace, revision.material_id):
             raise ValidationError('Создайте новую редакцию на основе архивной.')
+    if material.visibility == "archived" and restore_reason is None:
+        raise ValidationError("Используйте процедуру восстановления архивного материала.")
     if revision.status != S.VALIDATED or not revision.validated_at or not revision.reviewer_id:
         raise ValidationError("Редакция не валидирована.")
     # Only metadata of existing legacy renderers is supported at this stage.
@@ -78,7 +80,10 @@ def publish_revision(revision_id, actor, *, unblock_reason=None, restore_reason=
     if unblock_reason is not None:
         material.clinical_blocked = False
     if restore_reason is not None:
-        material.visibility = 'normal'
+        from .editorial import MaterialVisibilityEvent
+        archive = MaterialVisibilityEvent.objects.filter(namespace=revision.namespace,material_id=material.pk,new_visibility="archived").order_by("-pk").first()
+        material.visibility = "hidden" if archive and archive.previous_visibility == "hidden" else "normal"
+        MaterialVisibilityEvent.objects.create(namespace=revision.namespace,material_id=material.pk,actor=actor,previous_visibility="archived",new_visibility=material.visibility,reason=restore_reason)
     material.full_clean()
     material.save()
     for old in RevisionRecord.objects.select_for_update().filter(namespace=revision.namespace, material_id=revision.material_id, status=S.PUBLISHED):
@@ -197,4 +202,33 @@ def set_material_visibility(namespace, material_id, target, actor, reason):
     material.visibility = target
     material.save(update_fields=["visibility"])
     MaterialVisibilityEvent.objects.create(namespace=namespace,material_id=material_id,actor=actor,previous_visibility=previous,new_visibility=target,reason=reason)
+    return material
+
+
+@transaction.atomic
+def archive_material(namespace, material_id, actor, reason):
+    from django.apps import apps
+    from .availability import MODELS
+    from .editorial import MaterialVisibilityEvent
+    if not actor.has_perm("relations.archive_material"):
+        raise PermissionDenied
+    if namespace not in MODELS or not reason.strip():
+        raise ValidationError("Укажите причину архивирования.")
+    material = apps.get_model(namespace,MODELS[namespace]).objects.select_for_update().get(pk=material_id)
+    if material.visibility == "archived":
+        raise ValidationError("Материал уже архивирован.")
+    revisions = RevisionRecord.objects.select_for_update().filter(namespace=namespace,material_id=material_id)
+    if revisions.exclude(status__in=[S.PUBLISHED,S.ARCHIVED,S.BLOCKED]).exists():
+        raise ValidationError("Сначала завершите работу над текущей редакцией.")
+    current = revisions.filter(status=S.PUBLISHED).first()
+    if not current and not revisions.filter(status=S.ARCHIVED).exists():
+        raise ValidationError("Нет архивируемой редакции. Сначала перенесите материал в систему редакций.")
+    if current:
+        current.status = S.ARCHIVED
+        current.save()
+        RevisionEvent.objects.create(revision=current,actor=actor,previous_status=S.PUBLISHED,new_status=S.ARCHIVED,comment=reason)
+    previous = material.visibility
+    material.visibility = "archived"
+    material.save(update_fields=["visibility"])
+    MaterialVisibilityEvent.objects.create(namespace=namespace,material_id=material_id,actor=actor,previous_visibility=previous,new_visibility="archived",reason=reason)
     return material

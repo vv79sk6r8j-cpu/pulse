@@ -65,4 +65,4 @@ class MaterialVisibilityEvent(models.Model):
     reason = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
     class Meta:
-        permissions = [("manage_material_visibility", "Может управлять административной видимостью")]
+        permissions = [("manage_material_visibility", "Может управлять административной видимостью"), ("archive_material", "Может архивировать материал")]
