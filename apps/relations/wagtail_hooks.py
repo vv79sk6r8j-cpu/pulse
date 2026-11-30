@@ -1,7 +1,18 @@
 from django.urls import path
 from wagtail import hooks
-from .admin_views import compare_view, review_view
+from .admin_views import compare_view, review_view, review_queue
 
 @hooks.register("register_admin_urls")
 def revision_urls():
-    return [path("revisions/<int:revision_id>/review/", review_view, name="pulse_revision_review"), path("revisions/<str:namespace>/<int:material_id>/compare/", compare_view, name="pulse_revision_compare")]
+    return [path("revisions/queue/", review_queue, name="pulse_review_queue"), path("revisions/<int:revision_id>/review/", review_view, name="pulse_revision_review"), path("revisions/<str:namespace>/<int:material_id>/compare/", compare_view, name="pulse_revision_compare")]
+
+from django.urls import reverse
+from wagtail.admin.menu import MenuItem
+
+class ReviewMenuItem(MenuItem):
+    def is_shown(self, request):
+        return request.user.has_perms(("relations.view_revisionrecord","relations.change_revisionrecord","relations.validate_revisionrecord"))
+
+@hooks.register("register_admin_menu_item")
+def review_menu():
+    return ReviewMenuItem("Клиническая валидация",reverse("pulse_review_queue"),name="pulse-review",icon_name="tasks",order=350)

@@ -44,3 +44,31 @@ def review_view(request, revision_id):
         else:
             return redirect("pulse_revision_review",revision_id=revision.pk)
     return render(request,"relations/review.html",{"revision":revision,"error":error,"notes":request.POST.get("notes",""),"events":RevisionEvent.objects.filter(revision=revision)})
+
+from django.apps import apps
+from django.db.models import Max, Q
+
+MATERIAL_TYPES = {"calculators":("Calculator","Шкалы и расчёты"),"clinical_content":("Article","Теория"),"documents":("Document","Документы"),"pocus":("Protocol","POCUS"),"references":("Reference","Справочники")}
+
+@permission_required(("relations.view_revisionrecord","relations.change_revisionrecord","relations.validate_revisionrecord"), raise_exception=True)
+@require_http_methods(["GET"])
+def review_queue(request):
+    status = request.GET.get("status","review")
+    namespace = request.GET.get("namespace","")
+    allowed = ("review","changes","validated","published","archived","blocked")
+    if status not in allowed:
+        status = "review"
+    qs = RevisionRecord.objects.filter(status=status).select_related("author","reviewer")
+    if namespace in MATERIAL_TYPES:
+        qs = qs.filter(namespace=namespace)
+    qs = qs.annotate(submitted=Max("events__created_at",filter=Q(events__new_status="review"))).order_by("-submitted","-pk")
+    from django.core.paginator import Paginator
+    page = Paginator(qs,30).get_page(request.GET.get("page"))
+    titles = {}
+    for key,(model,label) in MATERIAL_TYPES.items():
+        ids = [r.material_id for r in page if r.namespace == key]
+        titles[key] = dict(apps.get_model(key,model).objects.filter(pk__in=ids).values_list("pk","title"))
+    for r in page:
+        r.material_title = r.snapshot.get("title") or titles.get(r.namespace,{}).get(r.material_id) or str(r)
+        r.material_type = MATERIAL_TYPES.get(r.namespace,("",r.namespace))[1]
+    return render(request,"relations/queue.html",{"page":page,"status":status,"namespace":namespace,"types":MATERIAL_TYPES,"statuses":[(k,v) for k,v in RevisionRecord.Status.choices if k in allowed],"pending":RevisionRecord.objects.filter(status="review").count()})
