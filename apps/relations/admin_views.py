@@ -264,6 +264,12 @@ class TheoryDraftForm(DraftForm):
         for key in ("clinical", "study", "sources"):
             self.initial[key] = self.fields[key].block.to_python(initial.get(key, []))
 
+    def clean(self):
+        data = super().clean()
+        if self.data.get("action") == "review" and not (data.get("clinical_enabled") or data.get("study_enabled")):
+            raise ValidationError("Активируйте хотя бы один режим перед отправкой на валидацию.")
+        return data
+
     def content_snapshot(self):
         return {key: self.cleaned_data[key] for key in ("material_type", "clinical_enabled", "study_enabled", "categories", "tags", "population", "applicability")} | {
             key: self.fields[key].block.get_prep_value(self.cleaned_data[key]) for key in ("clinical", "study", "sources")
@@ -276,7 +282,7 @@ def draft_edit_view(request, revision_id):
     revision = get_object_or_404(RevisionRecord,pk=revision_id)
     if revision.status not in ("draft","changes"):
         return HttpResponseForbidden()
-    form_class = TheoryDraftForm if revision.namespace == "clinical_content" and ("clinical" in revision.snapshot or request.method == "GET" or "material_type" in request.POST) else DraftForm
+    form_class = TheoryDraftForm if revision.namespace == "clinical_content" else DraftForm
     form = form_class(request.POST if request.method == "POST" else None,initial={**revision.snapshot,"changelog_internal":revision.changelog_internal,"changelog_public":revision.changelog_public})
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
@@ -317,7 +323,9 @@ def draft_create_view(request, namespace, material_id):
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         try:
-            revision = create_revision(namespace,material_id,request.POST.get("kind"),request.user,{"title":data["title"],"description":data["description"]},data["changelog_internal"],data["changelog_public"])
+            previous = RevisionRecord.objects.filter(namespace=namespace,material_id=material_id,status="published").first()
+            snapshot = {**(previous.snapshot if previous else {}),"title":data["title"],"description":data["description"]}
+            revision = create_revision(namespace,material_id,request.POST.get("kind"),request.user,snapshot,data["changelog_internal"],data["changelog_public"])
         except ValidationError as exc:
             form.add_error(None,exc)
         else:
