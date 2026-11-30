@@ -18,9 +18,10 @@ def dispatch_candidate(revision, token, request_id=None):
     body = json.dumps({"ref": BRANCH, "inputs": {
         "request_id": request_id or uuid.uuid4().hex,
         "source_base64": base64.b64encode(request["source"].encode("utf-8")).decode("ascii"),
-        "source_sha256": request["source_sha256"]}}).encode("utf-8")
+        "source_sha256": request["source_sha256"], **({"calculator": request["calculator"]} if request["calculator"] != "qSOFA" else {})}}).encode("utf-8")
+    workflow = "qsofa-source-build.yml" if request["calculator"] == "qSOFA" else "scale-source-build.yml"
     http = Request(
-        f"https://api.github.com/repos/{REPOSITORY}/actions/workflows/qsofa-source-build.yml/dispatches",
+        f"https://api.github.com/repos/{REPOSITORY}/actions/workflows/{workflow}/dispatches",
         data=body, method="POST", headers={"Authorization": "Bearer " + token,
         "Accept": "application/vnd.github+json", "Content-Type": "application/json",
         "X-GitHub-Api-Version": "2022-11-28"})

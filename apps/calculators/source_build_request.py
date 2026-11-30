@@ -6,7 +6,9 @@ def source_build_request(revision):
     if revision.namespace != "calculators" or revision.status not in ("draft", "changes"):
         raise ValidationError("Сборка доступна только для рабочего черновика.")
     from .models import Calculator
-    if not Calculator.objects.filter(pk=revision.material_id, legacy_key="qSOFA").exists():
+    from .scale_registry import SOURCE_PATHS
+    key = Calculator.objects.filter(pk=revision.material_id).values_list("legacy_key", flat=True).first()
+    if key not in SOURCE_PATHS:
         raise ValidationError("Сборка этого калькулятора не поддерживается.")
     source = revision.snapshot.get("calculator_source_draft")
     if not isinstance(source, str) or not source.strip():
@@ -17,8 +19,8 @@ def source_build_request(revision):
     return {
         "revision_id": revision.pk,
         "version": revision.version,
-        "calculator": "qSOFA",
-        "path": "src/scales/qsofa.ts",
+        "calculator": key,
+        "path": SOURCE_PATHS[key],
         "source_sha256": hashlib.sha256(payload).hexdigest(),
         "source": source,
     }

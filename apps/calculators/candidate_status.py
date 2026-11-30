@@ -9,7 +9,7 @@ def candidate_status(run_id, token):
     commit = run.get("head_sha", "")
     if (run.get("id") != run_id or run.get("head_branch") != BRANCH
         or run.get("event") != "workflow_dispatch"
-        or run.get("path") != ".github/workflows/qsofa-source-build.yml"
+        or run.get("path") not in (".github/workflows/qsofa-source-build.yml", ".github/workflows/scale-source-build.yml")
         or (run.get("head_repository") or {}).get("full_name") != REPOSITORY
         or (run.get("repository") or {}).get("full_name") != REPOSITORY
         or run.get("run_attempt") != 1
@@ -26,14 +26,15 @@ def import_completed_candidate(revision_id, run_id, token):
     return stage_source_candidate(revision_id, run_id, status["commit"], token)
 
 
-def find_candidate_run(request_id, token):
+def find_candidate_run(request_id, token, calculator="qSOFA"):
     if not isinstance(request_id, str) or not re.fullmatch(r"[0-9a-f]{32}", request_id) or not token:
         raise ValidationError("Некорректный идентификатор запроса.")
     from urllib.parse import urlencode
     query = urlencode({"branch": BRANCH, "event": "workflow_dispatch", "per_page": 100})
-    result = _get("/actions/workflows/qsofa-source-build.yml/runs?" + query, token)
+    workflow = "qsofa-source-build.yml" if calculator == "qSOFA" else "scale-source-build.yml"
+    result = _get("/actions/workflows/" + workflow + "/runs?" + query, token)
     matches = [run for run in result.get("workflow_runs", [])
-               if run.get("display_title") == "qSOFA " + request_id]
+               if run.get("display_title") == calculator + " " + request_id]
     if len(matches) > 1:
         raise ValidationError("Найдено несколько запусков запроса.")
     if not matches:

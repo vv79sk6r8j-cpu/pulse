@@ -13,7 +13,7 @@ def verify_candidate_run(run_id, commit, token):
     if (run.get("id") != run_id or run.get("head_sha") != commit
         or run.get("head_branch") != BRANCH
         or run.get("event") != "workflow_dispatch"
-        or run.get("path") != ".github/workflows/qsofa-source-build.yml"
+        or run.get("path") not in (".github/workflows/qsofa-source-build.yml", ".github/workflows/scale-source-build.yml")
         or run.get("status") != "completed" or run.get("conclusion") != "success"
         or run.get("run_attempt") != 1
         or (run.get("head_repository") or {}).get("full_name") != REPOSITORY
@@ -29,7 +29,7 @@ def verify_candidate_run(run_id, commit, token):
     if artifacts.get("total_count") != 1 or len(artifacts.get("artifacts", [])) != 1:
         raise ValidationError("Неоднозначный список артефактов кандидата.")
     artifact = artifacts["artifacts"][0]
-    if (artifact.get("name") != "qsofa-source-candidate" or artifact.get("expired") is not False
+    if (artifact.get("name") != ("qsofa-source-candidate" if run.get("path").endswith("/qsofa-source-build.yml") else "scale-source-candidate") or artifact.get("expired") is not False
         or type(artifact.get("id")) is not int or artifact["id"] <= 0):
         raise ValidationError("Артефакт кандидата недоступен.")
     return artifact["id"]

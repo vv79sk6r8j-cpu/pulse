@@ -286,7 +286,8 @@ def draft_edit_view(request, revision_id):
     from apps.calculators.scale_registry import SCALE_KEYS, SOURCE_PATHS
     from apps.calculators.models import Calculator, CandidateBuildRequest
     is_qsofa = revision.namespace == "calculators" and Calculator.objects.filter(pk=revision.material_id,legacy_key="qSOFA").exists()
-    if is_qsofa and request.method == "POST" and request.POST.get("action") in ("candidate_status", "candidate_import"):
+    is_scale = revision.namespace == "calculators" and Calculator.objects.filter(pk=revision.material_id, legacy_key__in=SCALE_KEYS).exists()
+    if (is_qsofa or is_scale) and request.method == "POST" and request.POST.get("action") in ("candidate_status", "candidate_import"):
         import os
         from django.conf import settings
         from django.contrib import messages
@@ -303,7 +304,7 @@ def draft_edit_view(request, revision_id):
             current = source_build_request(revision)
             if not saved or saved.source_sha256 != current["source_sha256"]:
                 raise ValidationError("Нет запроса для текущего исходника.")
-            status = find_candidate_run(saved.request_id, token)
+            status = find_candidate_run(saved.request_id, token, current["calculator"])
             if status is None:
                 raise ValidationError("Запуск ещё не появился в GitHub Actions.")
             run_id = status["run_id"]
@@ -317,7 +318,7 @@ def draft_edit_view(request, revision_id):
         except ValidationError as exc:
             messages.error(request, "; ".join(exc.messages))
         return redirect("pulse_draft_edit", revision_id=revision.pk)
-    if is_qsofa and request.method == "POST" and request.POST.get("action") == "dispatch_candidate":
+    if (is_qsofa or is_scale) and request.method == "POST" and request.POST.get("action") == "dispatch_candidate":
         import os
         from django.conf import settings
         from django.contrib import messages
@@ -339,7 +340,7 @@ def draft_edit_view(request, revision_id):
         else:
             messages.success(request, "GitHub принял запрос сборки исходника " + digest[:12] + ". Результат ещё не проверен.")
         return redirect("pulse_draft_edit", revision_id=revision.pk)
-    if is_qsofa and request.method == "POST" and request.POST.get("action") == "attach_candidate":
+    if (is_qsofa or is_scale) and request.method == "POST" and request.POST.get("action") == "attach_candidate":
         from django.conf import settings
         from django.core.exceptions import PermissionDenied
         from apps.calculators.candidate_registration import attach_staged_candidate
@@ -358,7 +359,6 @@ def draft_edit_view(request, revision_id):
             from django.contrib import messages
             messages.error(request, "; ".join(exc.messages))
         return redirect("pulse_draft_edit", revision_id=revision.pk)
-    is_scale = revision.namespace == "calculators" and Calculator.objects.filter(pk=revision.material_id, legacy_key__in=SCALE_KEYS).exists()
     form_class = TheoryDraftForm if revision.namespace == "clinical_content" else QsofaDraftForm if is_qsofa else ScaleDraftForm if is_scale else DraftForm
     form = form_class(request.POST if request.method == "POST" else None,initial={**revision.snapshot,"changelog_internal":revision.changelog_internal,"changelog_public":revision.changelog_public}, **({"material_id": revision.material_id} if is_qsofa or is_scale else {}))
     if request.method == "POST" and form.is_valid():
@@ -395,8 +395,8 @@ def draft_edit_view(request, revision_id):
         from django.conf import settings
         from apps.calculators.artifacts import resolve_revision_artifact
         import hashlib
-        dispatch_enabled = is_qsofa and getattr(settings, "CALCULATOR_CANDIDATE_DISPATCH_ENABLED", False) and request.user.has_perm("calculators.change_calculator") and bool(revision.snapshot.get("calculator_source_draft"))
-        candidate_enabled = is_qsofa and getattr(settings, "CALCULATOR_CANDIDATE_ATTACHMENT_ENABLED", False) and request.user.has_perm("calculators.change_calculator")
+        dispatch_enabled = (is_qsofa or is_scale) and getattr(settings, "CALCULATOR_CANDIDATE_DISPATCH_ENABLED", False) and request.user.has_perm("calculators.change_calculator") and bool(revision.snapshot.get("calculator_source_draft"))
+        candidate_enabled = (is_qsofa or is_scale) and getattr(settings, "CALCULATOR_CANDIDATE_ATTACHMENT_ENABLED", False) and request.user.has_perm("calculators.change_calculator")
         try:
             artifact = resolve_revision_artifact(revision)
             if artifact.source_text and hashlib.sha256(artifact.source_text.encode("utf-8")).hexdigest() == artifact.source_sha256:
@@ -409,7 +409,7 @@ def draft_edit_view(request, revision_id):
                 source_example = (Path(settings.BASE_DIR) / SOURCE_PATHS[Calculator.objects.get(pk=revision.material_id).legacy_key]).read_text(encoding="utf-8")
         except OSError:
             pass
-    return render(request,"relations/draft_edit.html",{"revision":revision,"form":form,"theory":isinstance(form,TheoryDraftForm),"calculator_preview":is_qsofa or is_scale,"source_example":source_example,"verified_source":verified_source,"candidate_enabled":candidate_enabled,"dispatch_enabled":dispatch_enabled,"candidate_ready":is_qsofa and CandidateBuildRequest.objects.filter(revision=revision).exclude(candidate_identity="").exists()})
+    return render(request,"relations/draft_edit.html",{"revision":revision,"form":form,"theory":isinstance(form,TheoryDraftForm),"calculator_preview":is_qsofa or is_scale,"source_example":source_example,"verified_source":verified_source,"candidate_enabled":candidate_enabled,"dispatch_enabled":dispatch_enabled,"candidate_ready":(is_qsofa or is_scale) and CandidateBuildRequest.objects.filter(revision=revision).exclude(candidate_identity="").exists()})
 
 @permission_required(("relations.view_revisionrecord","relations.add_revisionrecord"), raise_exception=True)
 @require_http_methods(["GET","POST"])
