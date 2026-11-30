@@ -2,7 +2,7 @@ from django.db import migrations, models
 import django.db.models.deletion
 
 class Migration(migrations.Migration):
-    dependencies = [("calculators", "0007_artifact_source")]
+    dependencies = [("calculators", "0007_artifact_source"), ("relations", "0003_revisionrecord")]
     operations = [migrations.CreateModel(
         name="CandidateBuildRequest",
         fields=[
