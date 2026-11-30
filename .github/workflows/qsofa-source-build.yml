@@ -47,6 +47,20 @@ jobs:
           payload.decode("utf-8")
           Path("src/scales/qsofa.ts").write_bytes(payload)
           PY
+      - name: Clinical scoring reference cases
+        run: |
+          node --experimental-strip-types --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { calculateQsofa } from './src/scales/qsofa.ts';
+          for (const rr of [0, 21, 22, 23, 80]) {
+            for (const sbp of [0, 99, 100, 101, 400]) {
+              for (const mental of [false, true]) {
+                assert.equal(calculateQsofa(rr, sbp, mental),
+                  Number(rr >= 22) + Number(sbp <= 100) + Number(mental));
+              }
+            }
+          }
+          JS
       - name: Compile candidate
         run: npx --no-install vite build --config vite.qsofa.config.ts
       - name: Candidate manifest
