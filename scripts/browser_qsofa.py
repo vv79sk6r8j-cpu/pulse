@@ -51,3 +51,44 @@ with sync_playwright() as p:
             bundle.write_bytes(original)
     finally:
         browser.close()
+
+
+# Separate anonymous context: public page must not depend on TWIX authentication.
+public_fixture = json.loads(Path("/tmp/pulse-qsofa-public.json").read_text())
+public_url = "http://127.0.0.1:8000" + public_fixture["url"]
+with sync_playwright() as p:
+    browser = getattr(p, os.environ.get("PULSE_BROWSER", "chromium")).launch()
+    try:
+        for viewport in ({"width": 1280, "height": 900}, {"width": 390, "height": 844}):
+            page = browser.new_page(viewport=viewport)
+            response = page.goto(public_url)
+            assert response.status == 200
+            expect(page.get_by_text("Версия 90.0.0", exact=True)).to_be_visible()
+            expect(page.locator("iframe")).to_have_attribute("sandbox", "allow-scripts")
+            frame = page.frame_locator("iframe")
+            expect(frame.get_by_text("CI published respiratory marker", exact=True)).to_be_visible()
+            expect(frame.get_by_text("CI respiratory marker", exact=True)).to_have_count(0)
+            inputs = frame.locator("input")
+            select = frame.locator("select")
+            for rr, bp, mental, score in [(21,101,"normal",0),(22,101,"normal",1),(22,100,"normal",2),(22,100,"altered",3)]:
+                inputs.nth(0).fill(str(rr))
+                inputs.nth(1).fill(str(bp))
+                select.select_option(mental)
+                expect(frame.locator(".result strong")).to_contain_text(f"qSOFA: {score}/3")
+            frame.get_by_role("button", name="Сбросить поля").click()
+            expect(inputs.nth(0)).to_have_value("")
+            expect(frame.locator(".result")).to_have_count(0)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            bundle = Path(public_fixture["bundle"])
+            original = bundle.read_bytes()
+            try:
+                bundle.write_bytes(b"corrupt")
+                response = page.reload()
+                assert response.status == 503
+                expect(page.get_by_role("alert")).to_contain_text("Калькулятор временно недоступен")
+                expect(page.locator("iframe")).to_have_count(0)
+            finally:
+                bundle.write_bytes(original)
+            page.close()
+    finally:
+        browser.close()
