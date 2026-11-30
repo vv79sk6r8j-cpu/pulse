@@ -1,0 +1,65 @@
+name: qSOFA source draft build
+on:
+  workflow_dispatch:
+    inputs:
+      source_base64:
+        description: UTF-8 source encoded as base64
+        required: true
+        type: string
+      source_sha256:
+        description: Expected SHA-256
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/feature/v0.5-django'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --ignore-scripts
+      - name: Verify and install source
+        env:
+          SOURCE_B64: ${{ inputs.source_base64 }}
+          SOURCE_SHA: ${{ inputs.source_sha256 }}
+        run: |
+          python - <<'PY'
+          import base64, hashlib, os
+          from pathlib import Path
+          payload = base64.b64decode(os.environ["SOURCE_B64"], validate=True)
+          assert 0 < len(payload) <= 48000
+          assert hashlib.sha256(payload).hexdigest() == os.environ["SOURCE_SHA"]
+          payload.decode("utf-8")
+          Path("src/scales/qsofa.ts").write_bytes(payload)
+          PY
+      - name: Compile candidate
+        run: npx --no-install vite build --config vite.qsofa.config.ts
+      - name: Candidate manifest
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha256 }}
+        run: |
+          python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path("calculator_build/qsofa")
+          assert sorted(p.name for p in root.iterdir()) == ["bundle.js"]
+          payload = (root / "bundle.js").read_bytes()
+          assert payload
+          (root / "candidate.json").write_text(json.dumps({
+              "calculator": "qSOFA", "source_sha256": os.environ["SOURCE_SHA"],
+              "sha256": hashlib.sha256(payload).hexdigest(),
+              "base_commit": os.environ["GITHUB_SHA"], "ci_run": int(os.environ["GITHUB_RUN_ID"])
+          }))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qsofa-source-candidate
+          path: calculator_build/qsofa/
+          if-no-files-found: error
