@@ -127,3 +127,23 @@ with sync_playwright() as p:
             page.close()
     finally:
         browser.close()
+
+# Verify the actual TWIX editor, not just the frontend build.
+with sync_playwright() as p:
+    browser = getattr(p, os.environ.get("PULSE_BROWSER", "chromium")).launch()
+    try:
+        page = browser.new_page()
+        edit_url = "http://127.0.0.1:8000" + Path("/tmp/pulse-qsofa-edit-url").read_text()
+        page.goto(edit_url)
+        page.locator('input[name="username"]').fill("browser-ci")
+        page.locator('input[name="password"]').fill("ci-only-browser-password")
+        page.locator('button[type="submit"]').first.click()
+        page.wait_for_url(edit_url)
+        page.get_by_text("Исходный код — ознакомительный просмотр", exact=True).click()
+        editor = page.locator(".cm-editor")
+        expect(editor).to_be_visible()
+        expect(editor.locator(".cm-content")).to_contain_text("calculateQsofa")
+        expect(editor.locator(".cm-content")).to_have_attribute("contenteditable", "false")
+        expect(page.locator("textarea[data-pulse-code-editor]")).to_be_hidden()
+    finally:
+        browser.close()

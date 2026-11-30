@@ -99,3 +99,5 @@ RevisionRecord.objects.create(namespace="calculators", material_id=qsofa.pk,
 Path("/tmp/pulse-qsofa-public.json").write_text(json.dumps({
     "url": reverse("material-calculators", kwargs={"slug": qsofa.slug}),
     "bundle": str(target)}))
+
+Path("/tmp/pulse-qsofa-edit-url").write_text(reverse("pulse_draft_edit", args=[qrev.pk]))
