@@ -1,10 +1,11 @@
 from unittest.mock import patch
 from django.core.exceptions import ValidationError
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, override_settings
 from .candidate_provenance import verify_candidate_run
 from .github_provenance import REPOSITORY, BRANCH
 
 class CandidateProvenanceTests(SimpleTestCase):
+    @override_settings(CALCULATOR_TRUSTED_BUILD_COMMITS=("a"*40,))
     def test_provenance(self):
         run = dict(id=123, head_sha="a"*40, head_branch=BRANCH, event="workflow_dispatch",
             path=".github/workflows/qsofa-source-build.yml", status="completed",
@@ -21,3 +22,11 @@ class CandidateProvenanceTests(SimpleTestCase):
         with patch("apps.calculators.candidate_provenance._get", side_effect=[run, jobs, {"total_count": 0, "artifacts": []}]):
             with self.assertRaises(ValidationError):
                 verify_candidate_run(123, "a"*40, "token")
+
+
+    @override_settings(CALCULATOR_TRUSTED_BUILD_COMMITS=())
+    @patch("apps.calculators.candidate_provenance._get")
+    def test_untrusted_commit(self, get):
+        with self.assertRaises(ValidationError):
+            verify_candidate_run(123, "a"*40, "token")
+        get.assert_not_called()

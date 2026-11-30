@@ -5,6 +5,10 @@ from .github_provenance import _get, REPOSITORY, BRANCH
 def verify_candidate_run(run_id, commit, token):
     if type(run_id) is not int or run_id <= 0 or not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}", commit) or not token:
         raise ValidationError("Некорректные параметры проверки кандидата.")
+    from django.conf import settings
+    trusted = getattr(settings, "CALCULATOR_TRUSTED_BUILD_COMMITS", ())
+    if commit not in trusted:
+        raise ValidationError("Базовый коммит сборки не включён в доверенный список.")
     run = _get(f"/actions/runs/{run_id}", token)
     if (run.get("id") != run_id or run.get("head_sha") != commit
         or run.get("head_branch") != BRANCH
