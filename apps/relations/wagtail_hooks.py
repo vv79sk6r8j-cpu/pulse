@@ -27,3 +27,10 @@ class CreateMaterialMenuItem(MenuItem):
 @hooks.register("register_admin_menu_item")
 def create_material_menu():
     return CreateMaterialMenuItem("Создать материал",reverse("pulse_material_create"),name="pulse-create-material",icon_name="plus",order=340)
+
+from django.templatetags.static import static
+from django.utils.html import format_html
+
+@hooks.register("insert_global_admin_js")
+def material_chooser_js():
+    return format_html('<script src="{}" data-search-url="{}" defer></script>', static("relations/material-chooser.js"), reverse("pulse_material_search"))
