@@ -12,7 +12,7 @@ class CandidateDispatchTests(SimpleTestCase):
     def test_dispatch(self, source_request, opener):
         source = "export const marker = 42;"
         digest = hashlib.sha256(source.encode()).hexdigest()
-        source_request.return_value = {"source": source, "source_sha256": digest}
+        source_request.return_value = {"source": source, "source_sha256": digest, "calculator": "qSOFA"}
         response = opener.return_value.open.return_value.__enter__.return_value
         response.status = 204
         self.assertEqual(dispatch_candidate(Mock(), "test-token"), digest)
@@ -21,6 +21,15 @@ class CandidateDispatchTests(SimpleTestCase):
         self.assertEqual(body["ref"], "feature/v0.5-django")
         self.assertEqual(base64.b64decode(body["inputs"]["source_base64"]).decode(), source)
         self.assertEqual(body["inputs"]["source_sha256"], digest)
+        self.assertIn("/qsofa-source-build.yml/", request.full_url)
+        self.assertNotIn("calculator", body["inputs"])
+        for key in ("RASS", "GCS", "FOUR", "ASA", "SOFA", "KDIGO", "IBW", "Renal", "Infusion"):
+            with self.subTest(calculator=key):
+                source_request.return_value["calculator"] = key
+                self.assertEqual(dispatch_candidate(Mock(), "test-token"), digest)
+                request = opener.return_value.open.call_args.args[0]
+                self.assertIn("/scale-source-build.yml/", request.full_url)
+                self.assertEqual(json.loads(request.data)["inputs"]["calculator"], key)
         response.status = 200
         with self.assertRaises(ValidationError):
             dispatch_candidate(Mock(), "test-token")
