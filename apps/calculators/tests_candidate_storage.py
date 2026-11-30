@@ -9,6 +9,7 @@ from django.test import TestCase, override_settings
 from apps.relations.services import create_revision
 from .models import Calculator, CalculatorArtifact
 from .candidate_storage import stage_source_candidate
+from .candidate_read import read_staged_candidate
 
 class CandidateStorageTests(TestCase):
     def test_quarantine_and_stale_source(self):
@@ -34,8 +35,17 @@ class CandidateStorageTests(TestCase):
                 revision.refresh_from_db()
                 self.assertIsNone(revision.snapshot["calculator_artifact"])
                 self.assertEqual(CalculatorArtifact.objects.count(), count)
+                self.assertEqual(read_staged_candidate(revision, identity), (manifest, payload))
+                with self.assertRaises(ValidationError):
+                    read_staged_candidate(revision, "../bad")
+                (directory / "bundle.js").write_bytes(b"corrupt")
+                with self.assertRaises(ValidationError):
+                    read_staged_candidate(revision, identity)
+                (directory / "bundle.js").write_bytes(payload)
                 revision.snapshot["calculator_source_draft"] += " "
                 revision.save(update_fields=["snapshot"])
                 with self.assertRaises(ValidationError):
                     stage_source_candidate(revision.pk, 123, "a"*40, "token")
                 self.assertEqual(len(list(Path(root).iterdir())), 1)
+                with self.assertRaises(ValidationError):
+                    read_staged_candidate(revision, identity)
