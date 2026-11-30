@@ -54,13 +54,17 @@ MATERIAL_TYPES = {"calculators":("Calculator","Шкалы и расчёты"),"c
 @require_http_methods(["GET"])
 def review_queue(request):
     status = request.GET.get("status","review")
-    namespace = request.GET.get("namespace","")
-    allowed = ("review","changes","validated","published","archived","blocked")
+    namespaces = [key for key in MATERIAL_TYPES if key in request.GET.getlist("namespace")]
+    if len(namespaces) == len(MATERIAL_TYPES):
+        namespaces = []
+    allowed = ("all","draft","review","changes","validated","published","archived","blocked")
     if status not in allowed:
         status = "review"
-    qs = RevisionRecord.objects.filter(status=status).select_related("author","reviewer")
-    if namespace in MATERIAL_TYPES:
-        qs = qs.filter(namespace=namespace)
+    qs = RevisionRecord.objects.select_related("author","reviewer")
+    if status != "all":
+        qs = qs.filter(status=status)
+    if namespaces:
+        qs = qs.filter(namespace__in=namespaces)
     qs = qs.annotate(submitted=Max("events__created_at",filter=Q(events__new_status="review"))).order_by("-submitted","-pk")
     from django.core.paginator import Paginator
     page = Paginator(qs,30).get_page(request.GET.get("page"))
@@ -71,4 +75,4 @@ def review_queue(request):
     for r in page:
         r.material_title = r.snapshot.get("title") or titles.get(r.namespace,{}).get(r.material_id) or str(r)
         r.material_type = MATERIAL_TYPES.get(r.namespace,("",r.namespace))[1]
-    return render(request,"relations/queue.html",{"page":page,"status":status,"namespace":namespace,"types":MATERIAL_TYPES,"statuses":[(k,v) for k,v in RevisionRecord.Status.choices if k in allowed],"pending":RevisionRecord.objects.filter(status="review").count()})
+    return render(request,"relations/queue.html",{"page":page,"status":status,"namespaces":namespaces,"types":MATERIAL_TYPES,"statuses":[("all","Все статусы")]+[(k,v) for k,v in RevisionRecord.Status.choices if k in allowed],"pending":RevisionRecord.objects.filter(status="review").count()})

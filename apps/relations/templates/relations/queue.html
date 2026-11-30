@@ -6,14 +6,26 @@
 <p>Ожидают проверки: <strong>{{ pending }}</strong></p>
 <form method="get">
 <label for="status">Статус</label><select id="status" name="status">{% for key,label in statuses %}<option value="{{ key }}" {% if key == status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-<label for="namespace">Раздел</label><select id="namespace" name="namespace"><option value="">Все разделы</option>{% for key,info in types.items %}<option value="{{ key }}" {% if key == namespace %}selected{% endif %}>{{ info.1 }}</option>{% endfor %}</select>
-<button class="button" type="submit">Применить</button>
+<fieldset><legend>Разделы</legend>
+<p>Если ничего не выбрано, отображаются все разделы.</p>
+<label><input type="checkbox" id="all-sections" {% if not namespaces %}checked{% endif %}> Все разделы</label>
+{% for key,info in types.items %}<label style="display:block"><input type="checkbox" name="namespace" value="{{ key }}" {% if key in namespaces %}checked{% endif %}> {{ info.1 }}</label>{% endfor %}
+</fieldset>
+<script>
+(function(){
+const all=document.getElementById("all-sections");
+const boxes=Array.from(document.querySelectorAll('input[name="namespace"]'));
+all.addEventListener("change",()=>{if(all.checked) boxes.forEach(b=>b.checked=false);else if(!boxes.some(b=>b.checked)) all.checked=true;});
+boxes.forEach(b=>b.addEventListener("change",()=>{all.checked=!boxes.some(x=>x.checked);}));
+})();
+</script>
+<button class="button" type="submit">Применить</button> <a class="button button-secondary" href="?status=all">Сбросить фильтры</a>
 </form>
 <table class="listing"><thead><tr><th>Материал</th><th>Раздел</th><th>Редакция</th><th>Автор</th><th>Отправлена</th><th>Валидатор</th></tr></thead><tbody>
 {% for r in page %}<tr><td><a href="{% url 'pulse_revision_review' r.pk %}">{{ r.material_title }}</a></td><td>{{ r.material_type }}</td><td>{{ r.version }} — {{ r.get_status_display }}</td><td>{{ r.author|default:"—" }}</td><td>{{ r.submitted|default:"—" }}</td><td>{{ r.reviewer|default:"—" }}</td></tr>{% empty %}<tr><td colspan="6">Нет редакций</td></tr>{% endfor %}
 </tbody></table>
-{% if page.has_previous %}<a href="?status={{ status|urlencode }}&amp;namespace={{ namespace|urlencode }}&amp;page={{ page.previous_page_number }}">Назад</a>{% endif %}
+{% if page.has_previous %}<a href="?status={{ status|urlencode }}{% for key in namespaces %}&amp;namespace={{ key|urlencode }}{% endfor %}&amp;page={{ page.previous_page_number }}">Назад</a>{% endif %}
 Страница {{ page.number }} из {{ page.paginator.num_pages }}
-{% if page.has_next %}<a href="?status={{ status|urlencode }}&amp;namespace={{ namespace|urlencode }}&amp;page={{ page.next_page_number }}">Далее</a>{% endif %}
+{% if page.has_next %}<a href="?status={{ status|urlencode }}{% for key in namespaces %}&amp;namespace={{ key|urlencode }}{% endfor %}&amp;page={{ page.next_page_number }}">Далее</a>{% endif %}
 </div>
 {% endblock %}
