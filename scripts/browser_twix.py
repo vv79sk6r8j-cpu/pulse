@@ -80,7 +80,7 @@ with sync_playwright() as p:
         def edit_and_submit(marker, existing=False):
             page.goto(card)
             page.get_by_role("link",name="Редактировать",exact=True).click()
-            page.locator('[name="description"]').fill(marker)
+            page.locator('textarea[name="description"]').fill(marker)
             # Add a heading using the native StreamField UI when the mode is empty.
             if not existing:
                 mode=page.locator('[data-pulse-mode="clinical"]')
