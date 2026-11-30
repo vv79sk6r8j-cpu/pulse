@@ -39,7 +39,7 @@ def transition_revision(revision_id, target, actor, notes=""):
     return revision
 
 @transaction.atomic
-def publish_revision(revision_id, actor, *, unblock_reason=None):
+def publish_revision(revision_id, actor, *, unblock_reason=None, restore_reason=None):
     from django.apps import apps
     if not actor.has_perm("relations.publish_revisionrecord"):
         raise PermissionDenied
@@ -56,6 +56,14 @@ def publish_revision(revision_id, actor, *, unblock_reason=None):
             raise ValidationError("Требуется причина снятия клинической блокировки.")
     elif material.clinical_blocked:
         raise ValidationError("Материал клинически заблокирован.")
+    if restore_reason is not None:
+        if not actor.has_perm('relations.restore_archived_material'):
+            raise PermissionDenied
+        if material.visibility != 'archived' or not restore_reason.strip():
+            raise ValidationError('Требуется причина восстановления архивного материала.')
+        source = revision.restored_from
+        if not source or source.status != S.ARCHIVED or (source.namespace, source.material_id) != (revision.namespace, revision.material_id):
+            raise ValidationError('Создайте новую редакцию на основе архивной.')
     if revision.status != S.VALIDATED or not revision.validated_at or not revision.reviewer_id:
         raise ValidationError("Редакция не валидирована.")
     # Only metadata of existing legacy renderers is supported at this stage.
@@ -69,6 +77,8 @@ def publish_revision(revision_id, actor, *, unblock_reason=None):
     material.published = True
     if unblock_reason is not None:
         material.clinical_blocked = False
+    if restore_reason is not None:
+        material.visibility = 'normal'
     material.full_clean()
     material.save()
     for old in RevisionRecord.objects.select_for_update().filter(namespace=revision.namespace, material_id=revision.material_id, status=S.PUBLISHED):
@@ -78,7 +88,7 @@ def publish_revision(revision_id, actor, *, unblock_reason=None):
     revision.status = S.PUBLISHED
     revision.published_at = timezone.now()
     revision.save()
-    RevisionEvent.objects.create(revision=revision, actor=actor, previous_status=S.VALIDATED, new_status=S.PUBLISHED, comment=unblock_reason or '')
+    RevisionEvent.objects.create(revision=revision, actor=actor, previous_status=S.VALIDATED, new_status=S.PUBLISHED, comment='; '.join(x for x in (unblock_reason, restore_reason) if x))
     return revision
 
 @transaction.atomic
@@ -114,9 +124,14 @@ def create_revision(namespace, material_id, change_kind, actor, snapshot, change
 def restore_revision(revision_id, change_kind, actor, changelog_internal, changelog_public=""):
     from copy import deepcopy
     source = RevisionRecord.objects.get(pk=revision_id)
+    if not changelog_internal.strip():
+        raise ValidationError("Укажите причину восстановления.")
     if source.status != S.ARCHIVED:
         raise ValidationError("Восстановить можно только архивную редакцию.")
-    return create_revision(source.namespace, source.material_id, change_kind, actor, deepcopy(source.snapshot), f"Восстановление версии {source.version}. "+changelog_internal, changelog_public)
+    revision = create_revision(source.namespace, source.material_id, change_kind, actor, deepcopy(source.snapshot), f"Восстановление версии {source.version}. "+changelog_internal, changelog_public)
+    revision.restored_from = source
+    revision.save(update_fields=["restored_from"])
+    return revision
 
 @transaction.atomic
 def block_revision(revision_id, actor, reason):

@@ -14,6 +14,7 @@ class RevisionRecord(models.Model):
     material_id = models.PositiveBigIntegerField()
     version = models.CharField(max_length=40)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.DRAFT)
+    restored_from = models.ForeignKey('self', null=True, blank=True, on_delete=models.PROTECT, related_name='restorations')
     snapshot = models.JSONField(default=dict)
     changelog_internal = models.TextField()
     changelog_public = models.TextField(blank=True)
@@ -30,7 +31,7 @@ class RevisionRecord(models.Model):
             models.UniqueConstraint(fields=["namespace","material_id"], condition=models.Q(status="published"), name="one_published_material_revision"),
         ]
         ordering = ["-created_at"]
-        permissions = [("validate_revisionrecord", "Может валидировать редакцию"), ("publish_revisionrecord", "Может публиковать редакцию"), ("block_revisionrecord", "Может блокировать редакцию"), ("unblock_revisionrecord", "Может снимать клиническую блокировку")]
+        permissions = [("validate_revisionrecord", "Может валидировать редакцию"), ("publish_revisionrecord", "Может публиковать редакцию"), ("block_revisionrecord", "Может блокировать редакцию"), ("unblock_revisionrecord", "Может снимать клиническую блокировку"), ("restore_archived_material", "Может восстанавливать архивный материал")]
     def __str__(self):
         return f"{self.namespace}:{self.material_id} v{self.version}"
 
