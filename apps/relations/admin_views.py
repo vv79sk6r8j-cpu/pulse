@@ -290,22 +290,26 @@ def draft_edit_view(request, revision_id):
         from django.conf import settings
         from django.contrib import messages
         from django.core.exceptions import PermissionDenied
-        from apps.calculators.candidate_status import candidate_status, import_completed_candidate
+        from apps.calculators.candidate_status import find_candidate_run, import_completed_candidate
+        from apps.calculators.source_build_request import source_build_request
         if not request.user.has_perm("calculators.change_calculator"):
             raise PermissionDenied
         if not getattr(settings, "CALCULATOR_CANDIDATE_ATTACHMENT_ENABLED", False):
             return HttpResponseForbidden("Импорт кандидатов пока отключён.")
         try:
-            raw = request.POST.get("run_id", "")
-            if not raw.isascii() or not raw.isdecimal() or len(raw) > 18:
-                raise ValidationError("Укажите корректный номер запуска.")
-            run_id = int(raw)
             token = os.environ.get("PULSE_IMPORT_TOKEN", "")
+            saved = request.session.get("qsofa_build_" + str(revision.pk), {})
+            current = source_build_request(revision)
+            if saved.get("digest") != current["source_sha256"]:
+                raise ValidationError("Нет запроса для текущего исходника.")
+            status = find_candidate_run(saved.get("request_id"), token)
+            if status is None:
+                raise ValidationError("Запуск ещё не появился в GitHub Actions.")
+            run_id = status["run_id"]
             if request.POST["action"] == "candidate_import":
                 identity = import_completed_candidate(revision.pk, run_id, token)
                 messages.success(request, "Кандидат импортирован: " + identity)
             else:
-                status = candidate_status(run_id, token)
                 messages.info(request, "Сборка " + str(run_id) + ": " + str(status["status"]) + " / " + str(status["conclusion"] or "—"))
         except ValidationError as exc:
             messages.error(request, "; ".join(exc.messages))
@@ -321,7 +325,12 @@ def draft_edit_view(request, revision_id):
         if not getattr(settings, "CALCULATOR_CANDIDATE_DISPATCH_ENABLED", False):
             return HttpResponseForbidden("Запуск сборок пока отключён.")
         try:
-            digest = dispatch_candidate(revision, os.environ.get("PULSE_DISPATCH_TOKEN", ""))
+            import uuid
+            from apps.calculators.source_build_request import source_build_request
+            request_id = uuid.uuid4().hex
+            source = source_build_request(revision)
+            request.session["qsofa_build_" + str(revision.pk)] = {"request_id": request_id, "digest": source["source_sha256"]}
+            digest = dispatch_candidate(revision, os.environ.get("PULSE_DISPATCH_TOKEN", ""), request_id=request_id)
         except ValidationError as exc:
             messages.error(request, "; ".join(exc.messages))
         else:
