@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 
-for key in ("RASS", "GCS", "FOUR", "ASA", "SOFA", "KDIGO"):
+for key in ("RASS", "GCS", "FOUR", "ASA", "SOFA", "KDIGO", "IBW", "Renal", "Infusion"):
     root = Path("calculator_build") / key.lower()
     assert {p.name for p in root.iterdir()} == {"bundle.js"}
     payload = (root / "bundle.js").read_bytes()

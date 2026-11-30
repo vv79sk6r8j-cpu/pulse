@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 
 with sync_playwright() as p:
     browser = p.chromium.launch()
-    for key in ("rass", "gcs", "four", "asa", "sofa", "kdigo"):
+    for key in ("rass", "gcs", "four", "asa", "sofa", "kdigo", "ibw", "renal", "infusion"):
         page = browser.new_page(viewport={"width": 390, "height": 844})
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))

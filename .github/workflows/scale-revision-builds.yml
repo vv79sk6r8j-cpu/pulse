@@ -17,7 +17,7 @@ jobs:
           node-version: 22
       - run: npm install --ignore-scripts
       - run: |
-          for scale in rass gcs four asa sofa kdigo; do
+          for scale in rass gcs four asa sofa kdigo ibw renal infusion; do
             PULSE_SCALE="$scale" npx --no-install vite build --config vite.scale-revision.config.ts || exit 1
           done
       - run: |
@@ -49,3 +49,15 @@ jobs:
         with:
           name: scale-kdigo-${{ github.sha }}
           path: calculator_build/kdigo/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scale-ibw-${{ github.sha }}
+          path: calculator_build/ibw/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scale-renal-${{ github.sha }}
+          path: calculator_build/renal/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scale-infusion-${{ github.sha }}
+          path: calculator_build/infusion/

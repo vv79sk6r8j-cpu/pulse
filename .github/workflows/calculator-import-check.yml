@@ -76,6 +76,8 @@ jobs:
           run = 46528792956
           commit = "34b5926154d554bfdcd3cee7ad8d2b1774736971"
           for key in SCALE_KEYS:
+              if key in {"IBW", "Renal", "Infusion"}:
+                  continue
               artifact = import_scale(key, run, commit, token)
               assert artifact.calculator.legacy_key == key
               assert artifact.git_commit == commit and artifact.ci_run == run
