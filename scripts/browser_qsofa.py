@@ -29,11 +29,13 @@ with sync_playwright() as p:
         expect(inputs.nth(0)).to_have_value("")
         frame.get_by_role("button", name="Рассчитать").click()
         expect(frame.locator(".result")).to_have_count(0)
+        page.context.add_cookies([{"name": "pulse_isolation_probe", "value": "parent-only", "url": "http://127.0.0.1:8000"}])
+        assert "pulse_isolation_probe=parent-only" in page.evaluate("document.cookie")
         child = iframe.element_handle().content_frame()
         isolation = child.evaluate("""async () => {
           let parentBlocked=false, cookieBlocked=false, fetchBlocked=false;
           try { void parent.document.body; } catch { parentBlocked=true; }
-          try { void document.cookie; } catch { cookieBlocked=true; }
+          try { cookieBlocked = document.cookie === ""; } catch { cookieBlocked=true; }
           try { await fetch('https://example.invalid/'); } catch { fetchBlocked=true; }
           return {parentBlocked, cookieBlocked, fetchBlocked};
         }""")
