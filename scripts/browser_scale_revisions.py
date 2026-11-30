@@ -2,19 +2,35 @@ import base64
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+KEYS = ("rass", "gcs", "four", "asa", "sofa", "kdigo", "ibw", "renal", "infusion")
+
 with sync_playwright() as p:
     browser = p.chromium.launch()
-    for key in ("rass", "gcs", "four", "asa", "sofa", "kdigo", "ibw", "renal", "infusion"):
-        page = browser.new_page(viewport={"width": 390, "height": 844})
-        errors = []
-        page.on("pageerror", lambda error: errors.append(str(error)))
-        encoded = base64.b64encode(Path(f"calculator_build/{key}/bundle.js").read_bytes()).decode("ascii")
-        page.set_content('<div id="root"></div><script type="module" src="data:text/javascript;base64,' + encoded + '"></script>')
-        try:
-            page.wait_for_function("document.querySelector('#root').textContent.length > 20", timeout=10000)
-            assert page.locator("button").count() >= 1
-            assert not errors, errors
-        except Exception as error:
-            raise AssertionError(f"{key}: {errors}") from error
-        page.close()
-    browser.close()
+    try:
+        for key in KEYS:
+            encoded = base64.b64encode(Path(f"calculator_build/{key}/bundle.js").read_bytes()).decode("ascii")
+            for width, height in ((390, 844), (1440, 900)):
+                page = browser.new_page(viewport={"width": width, "height": height})
+                errors = []
+                page.on("pageerror", lambda error: errors.append(str(error)))
+                document = (
+                    '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
+                    '<meta name="viewport" content="width=device-width, initial-scale=1">'
+                    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src data:; style-src \'unsafe-inline\'; connect-src \'none\'; form-action \'none\'; base-uri \'none\'">'
+                    '</head><body><script type="application/json" id="pulse-calculator-texts">{}</script>'
+                    '<div id="root" data-django="true" data-page="qSOFA"></div>'
+                    '<script type="module" src="data:text/javascript;base64,' + encoded + '"></script></body></html>'
+                )
+                try:
+                    page.set_content('<iframe sandbox="allow-scripts" style="width:100%;height:100vh;border:0"></iframe>')
+                    page.locator("iframe").evaluate("(frame, doc) => frame.srcdoc = doc", document)
+                    frame = page.frame_locator("iframe")
+                    frame.locator("#root button").first.wait_for(timeout=10000)
+                    assert len(frame.locator("#root").inner_text()) > 20
+                    assert not errors, errors
+                except Exception as error:
+                    raise AssertionError(f"{key} ({width}x{height}): {errors}") from error
+                finally:
+                    page.close()
+    finally:
+        browser.close()
