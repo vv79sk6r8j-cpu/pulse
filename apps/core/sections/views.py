@@ -70,6 +70,7 @@ def material_page(request, key, slug):
     if key == "calculators" and material.legacy_key == "qSOFA":
         from apps.relations.editorial import RevisionRecord
         revision = RevisionRecord.objects.filter(namespace=key,material_id=material.pk,status="published").first()
-        if revision:
-            texts = revision.snapshot.get("calculator_texts", {})
+        if revision and ("calculator_texts" in revision.snapshot or "calculator_artifact" in revision.snapshot):
+            from apps.calculators.public import render_calculator
+            return render_calculator(request, revision, material, navigation_items(), related)
     return section_page(request, key, page=material.legacy_key, related=related, calculator_texts=texts)
