@@ -22,3 +22,11 @@ class CalculatorArtifact(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["calculator","sha256","git_commit"],name="calculator_artifact_unique")]
+
+
+class CandidateBuildRequest(models.Model):
+    revision = models.OneToOneField("relations.RevisionRecord", on_delete=models.CASCADE)
+    request_id = models.CharField(max_length=32, unique=True)
+    source_sha256 = models.CharField(max_length=64)
+    candidate_identity = models.CharField(max_length=64, blank=True, default="")
+    updated_at = models.DateTimeField(auto_now=True)

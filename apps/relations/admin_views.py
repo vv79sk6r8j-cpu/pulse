@@ -283,7 +283,7 @@ def draft_edit_view(request, revision_id):
     if revision.status not in ("draft","changes"):
         return HttpResponseForbidden()
     from apps.calculators.editor import QsofaDraftForm
-    from apps.calculators.models import Calculator
+    from apps.calculators.models import Calculator, CandidateBuildRequest
     is_qsofa = revision.namespace == "calculators" and Calculator.objects.filter(pk=revision.material_id,legacy_key="qSOFA").exists()
     if is_qsofa and request.method == "POST" and request.POST.get("action") in ("candidate_status", "candidate_import"):
         import os
@@ -298,17 +298,18 @@ def draft_edit_view(request, revision_id):
             return HttpResponseForbidden("Импорт кандидатов пока отключён.")
         try:
             token = os.environ.get("PULSE_IMPORT_TOKEN", "")
-            saved = request.session.get("qsofa_build_" + str(revision.pk), {})
+            saved = CandidateBuildRequest.objects.filter(revision=revision).first()
             current = source_build_request(revision)
-            if saved.get("digest") != current["source_sha256"]:
+            if not saved or saved.source_sha256 != current["source_sha256"]:
                 raise ValidationError("Нет запроса для текущего исходника.")
-            status = find_candidate_run(saved.get("request_id"), token)
+            status = find_candidate_run(saved.request_id, token)
             if status is None:
                 raise ValidationError("Запуск ещё не появился в GitHub Actions.")
             run_id = status["run_id"]
             if request.POST["action"] == "candidate_import":
                 identity = import_completed_candidate(revision.pk, run_id, token)
-                request.session["qsofa_candidate_" + str(revision.pk)] = {"identity": identity, "digest": current["source_sha256"]}
+                if not CandidateBuildRequest.objects.filter(pk=saved.pk, request_id=saved.request_id).update(candidate_identity=identity):
+                    raise ValidationError("Запрос сборки был заменён.")
                 messages.success(request, "Кандидат импортирован. Доступна привязка сборки.")
             else:
                 messages.info(request, "Сборка " + str(run_id) + ": " + str(status["status"]) + " / " + str(status["conclusion"] or "—"))
@@ -330,7 +331,7 @@ def draft_edit_view(request, revision_id):
             from apps.calculators.source_build_request import source_build_request
             request_id = uuid.uuid4().hex
             source = source_build_request(revision)
-            request.session["qsofa_build_" + str(revision.pk)] = {"request_id": request_id, "digest": source["source_sha256"]}
+            CandidateBuildRequest.objects.update_or_create(revision=revision, defaults={"request_id": request_id, "source_sha256": source["source_sha256"], "candidate_identity": ""})
             digest = dispatch_candidate(revision, os.environ.get("PULSE_DISPATCH_TOKEN", ""), request_id=request_id)
         except ValidationError as exc:
             messages.error(request, "; ".join(exc.messages))
@@ -347,12 +348,11 @@ def draft_edit_view(request, revision_id):
             return HttpResponseForbidden("Привязка кандидатов пока отключена.")
         try:
             from apps.calculators.source_build_request import source_build_request
-            saved = request.session.get("qsofa_candidate_" + str(revision.pk), {})
-            if saved.get("digest") != source_build_request(revision)["source_sha256"]:
+            saved = CandidateBuildRequest.objects.filter(revision=revision).first()
+            if not saved or not saved.candidate_identity or saved.source_sha256 != source_build_request(revision)["source_sha256"]:
                 raise ValidationError("Импортируйте сборку текущего исходника.")
-            attach_staged_candidate(revision.pk, saved.get("identity", ""), request.user)
-            request.session.pop("qsofa_candidate_" + str(revision.pk), None)
-            request.session.pop("qsofa_build_" + str(revision.pk), None)
+            attach_staged_candidate(revision.pk, saved.candidate_identity, request.user)
+            CandidateBuildRequest.objects.filter(pk=saved.pk, request_id=saved.request_id).delete()
         except ValidationError as exc:
             from django.contrib import messages
             messages.error(request, "; ".join(exc.messages))
@@ -407,7 +407,7 @@ def draft_edit_view(request, revision_id):
                 source_example = (Path(settings.BASE_DIR) / "src/scales/qsofa.ts").read_text(encoding="utf-8")
         except OSError:
             pass
-    return render(request,"relations/draft_edit.html",{"revision":revision,"form":form,"theory":isinstance(form,TheoryDraftForm),"calculator_preview":is_qsofa,"source_example":source_example,"verified_source":verified_source,"candidate_enabled":candidate_enabled,"dispatch_enabled":dispatch_enabled,"candidate_ready":bool(request.session.get("qsofa_candidate_" + str(revision.pk)))})
+    return render(request,"relations/draft_edit.html",{"revision":revision,"form":form,"theory":isinstance(form,TheoryDraftForm),"calculator_preview":is_qsofa,"source_example":source_example,"verified_source":verified_source,"candidate_enabled":candidate_enabled,"dispatch_enabled":dispatch_enabled,"candidate_ready":is_qsofa and CandidateBuildRequest.objects.filter(revision=revision).exclude(candidate_identity="").exists()})
 
 @permission_required(("relations.view_revisionrecord","relations.add_revisionrecord"), raise_exception=True)
 @require_http_methods(["GET","POST"])
