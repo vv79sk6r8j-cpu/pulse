@@ -1,0 +1,41 @@
+import hashlib
+import json
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.test import TestCase, override_settings
+from apps.relations.services import create_revision
+from .models import Calculator, CalculatorArtifact
+from .candidate_storage import stage_source_candidate
+
+class CandidateStorageTests(TestCase):
+    def test_quarantine_and_stale_source(self):
+        actor = get_user_model().objects.create_superuser(username="candidate-storage", password="test")
+        material = Calculator.objects.get(legacy_key="qSOFA")
+        source = "export const marker = 42;"
+        revision = create_revision("calculators", material.pk, "patch", actor,
+            {"title": material.title, "description": "", "calculator_source_draft": source,
+             "calculator_artifact": None}, "Candidate")
+        payload = b"candidate bundle"
+        manifest = {"calculator": "qSOFA", "source_sha256": hashlib.sha256(source.encode()).hexdigest(),
+                    "sha256": hashlib.sha256(payload).hexdigest(), "base_commit": "a"*40, "ci_run": 123}
+        count = CalculatorArtifact.objects.count()
+        with tempfile.TemporaryDirectory() as root, override_settings(CALCULATOR_CANDIDATE_ROOT=root):
+            with patch("apps.calculators.candidate_storage.fetch_source_candidate", return_value=(manifest, payload)):
+                identity = stage_source_candidate(revision.pk, 123, "a"*40, "token")
+                self.assertEqual(stage_source_candidate(revision.pk, 123, "a"*40, "token"), identity)
+                directory = Path(root) / identity
+                self.assertEqual((directory / "bundle.js").read_bytes(), payload)
+                receipt = json.loads((directory / "receipt.json").read_bytes())
+                self.assertEqual(receipt["revision_id"], revision.pk)
+                self.assertEqual(receipt["version"], revision.version)
+                revision.refresh_from_db()
+                self.assertIsNone(revision.snapshot["calculator_artifact"])
+                self.assertEqual(CalculatorArtifact.objects.count(), count)
+                revision.snapshot["calculator_source_draft"] += " "
+                revision.save(update_fields=["snapshot"])
+                with self.assertRaises(ValidationError):
+                    stage_source_candidate(revision.pk, 123, "a"*40, "token")
+                self.assertEqual(len(list(Path(root).iterdir())), 1)
