@@ -312,7 +312,7 @@ def draft_edit_view(request, revision_id):
             if request.POST.get("action","").startswith("transfer:"):
                 return redirect("pulse_draft_edit",revision_id=revision.pk)
             return redirect("pulse_material_card",namespace=revision.namespace,material_id=revision.material_id)
-    return render(request,"relations/draft_edit.html",{"revision":revision,"form":form,"theory":isinstance(form,TheoryDraftForm)})
+    return render(request,"relations/draft_edit.html",{"revision":revision,"form":form,"theory":isinstance(form,TheoryDraftForm),"calculator_preview":is_qsofa})
 
 @permission_required(("relations.view_revisionrecord","relations.add_revisionrecord"), raise_exception=True)
 @require_http_methods(["GET","POST"])
