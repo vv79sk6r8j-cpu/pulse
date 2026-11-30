@@ -49,6 +49,12 @@ jobs:
           assert smoke or digest == os.environ["SOURCE_SHA"]
           with open(os.environ["GITHUB_ENV"], "a") as env:
               env.write("VERIFIED_SOURCE_SHA=" + digest + "\n")
+          if smoke:
+              payload = payload.replace(b'quick Sequential Organ Failure Assessment', b'CI candidate source marker')
+              assert b'CI candidate source marker' in payload
+              digest = hashlib.sha256(payload).hexdigest()
+              with open(os.environ["GITHUB_ENV"], "a") as env:
+                  env.write("VERIFIED_SOURCE_SHA=" + digest + "\n")
           payload.decode("utf-8")
           Path("src/scales/qsofa.ts").write_bytes(payload)
           PY
@@ -70,6 +76,9 @@ jobs:
           JS
       - name: Compile candidate
         run: npx --no-install vite build --config vite.qsofa.config.ts
+      - name: Verify changed source is present in bundle
+        if: github.event_name == 'push'
+        run: grep -Fq 'CI candidate source marker' calculator_build/qsofa/bundle.js
       - name: Candidate manifest
         env:
           SOURCE_SHA: ${{ inputs.source_sha256 }}
