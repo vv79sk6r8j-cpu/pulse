@@ -16,6 +16,8 @@ class CalculatorArtifact(models.Model):
     sha256 = models.CharField(max_length=64, validators=[RegexValidator(r"^[0-9a-f]{64}$")])
     git_commit = models.CharField(max_length=40, validators=[RegexValidator(r"^[0-9a-f]{40}$")])
     ci_run = models.PositiveBigIntegerField()
+    source_sha256 = models.CharField(max_length=64, blank=True, default="", validators=[RegexValidator(r"^[0-9a-f]{64}$")])
+    source_text = models.TextField(blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
