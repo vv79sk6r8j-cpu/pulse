@@ -53,16 +53,19 @@ MATERIAL_TYPES = {"calculators":("Calculator","Шкалы и расчёты"),"c
 @permission_required(("relations.view_revisionrecord","relations.change_revisionrecord","relations.validate_revisionrecord"), raise_exception=True)
 @require_http_methods(["GET"])
 def review_queue(request):
-    status = request.GET.get("status","review")
+    requested = request.GET.getlist("status")
+    allowed = set(RevisionRecord.Status.values)
+    selected_statuses = [key for key in RevisionRecord.Status.values if key in requested]
+    if not requested and "filters" not in request.GET:
+        selected_statuses = ["review"]
+    elif "all" in requested or len(selected_statuses) == len(allowed):
+        selected_statuses = []
     namespaces = [key for key in MATERIAL_TYPES if key in request.GET.getlist("namespace")]
     if len(namespaces) == len(MATERIAL_TYPES):
         namespaces = []
-    allowed = ("all","draft","review","changes","validated","published","archived","blocked")
-    if status not in allowed:
-        status = "review"
     qs = RevisionRecord.objects.select_related("author","reviewer")
-    if status != "all":
-        qs = qs.filter(status=status)
+    if selected_statuses:
+        qs = qs.filter(status__in=selected_statuses)
     if namespaces:
         qs = qs.filter(namespace__in=namespaces)
     qs = qs.annotate(submitted=Max("events__created_at",filter=Q(events__new_status="review"))).order_by("-submitted","-pk")
@@ -75,4 +78,4 @@ def review_queue(request):
     for r in page:
         r.material_title = r.snapshot.get("title") or titles.get(r.namespace,{}).get(r.material_id) or str(r)
         r.material_type = MATERIAL_TYPES.get(r.namespace,("",r.namespace))[1]
-    return render(request,"relations/queue.html",{"page":page,"status":status,"namespaces":namespaces,"types":MATERIAL_TYPES,"statuses":[("all","Все статусы")]+[(k,v) for k,v in RevisionRecord.Status.choices if k in allowed],"pending":RevisionRecord.objects.filter(status="review").count()})
+    return render(request,"relations/queue.html",{"page":page,"selected_statuses":selected_statuses,"namespaces":namespaces,"types":MATERIAL_TYPES,"statuses":RevisionRecord.Status.choices,"pending":RevisionRecord.objects.filter(status="review").count()})

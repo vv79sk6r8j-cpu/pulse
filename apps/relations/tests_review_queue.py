@@ -22,3 +22,10 @@ class ReviewQueueTests(TestCase):
         response = self.client.get(url,{"status":"all"})
         self.assertContains(response,"Draft document")
         self.assertContains(response,"POCUS test")
+
+        response = self.client.get(url,{"status":["review","draft"],"namespace":["calculators","documents"]})
+        self.assertContains(response,"Test queue")
+        self.assertContains(response,"Draft document")
+        self.assertNotContains(response,"POCUS test")
+        self.assertContains(self.client.get(url,{"filters":"1"}),"Draft document")
+        self.assertNotContains(self.client.get(url),"Draft document")
