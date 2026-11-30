@@ -1,0 +1,7 @@
+<section class="nice-padding" aria-label="Доступность материала">
+<h2>{{ availability.title|default:"Материал" }}</h2>
+<p><strong>Доступность материала:</strong> {% if availability.available %}Доступен пользователям{% else %}Недоступен пользователям{% endif %}</p>
+{% if availability.reasons %}<table class="listing"><thead><tr><th>Причина</th><th>Необходимое действие</th><th>Ответственный</th></tr></thead><tbody>
+{% for reason in availability.reasons %}<tr><td>{{ reason.label }}</td><td>{{ reason.action }}</td><td>{{ reason.role }}</td></tr>{% endfor %}
+</tbody></table>{% endif %}
+</section>

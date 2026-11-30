@@ -27,6 +27,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_http_methods
 from .services import transition_revision
 from .editorial import RevisionEvent
+from .availability import material_availability
 
 @permission_required(("relations.view_revisionrecord","relations.change_revisionrecord","relations.validate_revisionrecord"), raise_exception=True)
 @require_http_methods(["GET","POST"])
@@ -43,7 +44,7 @@ def review_view(request, revision_id):
             error = "; ".join(exc.messages)
         else:
             return redirect("pulse_revision_review",revision_id=revision.pk)
-    return render(request,"relations/review.html",{"revision":revision,"error":error,"notes":request.POST.get("notes",""),"events":RevisionEvent.objects.filter(revision=revision)})
+    return render(request,"relations/review.html",{"revision":revision,"error":error,"notes":request.POST.get("notes",""),"availability":material_availability(revision.namespace,revision.material_id),"events":RevisionEvent.objects.filter(revision=revision)})
 
 from django.apps import apps
 from django.db.models import Max, Q

@@ -1,6 +1,7 @@
 {% extends "wagtailadmin/base.html" %}
 {% block titletag %}Клиническая валидация{% endblock %}
 {% block content %}
+{% include "relations/availability.html" %}
 {% include "wagtailadmin/shared/header.html" with title="Клиническая валидация" %}
 <div class="nice-padding">
 <h2>{{ revision.version }} — {{ revision.get_status_display }}</h2>
