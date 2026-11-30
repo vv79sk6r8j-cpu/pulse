@@ -277,3 +277,27 @@ def draft_create_view(request, namespace, material_id):
         else:
             return redirect("pulse_material_card",namespace=namespace,material_id=material_id)
     return render(request,"relations/draft_edit.html",{"material":material,"form":form})
+
+
+from .services import edit_review_changelog
+
+class ReviewChangelogForm(forms.Form):
+    internal = forms.CharField(label="Техническое описание изменений",widget=forms.Textarea)
+    public = forms.CharField(label="Публичное описание изменений",required=False,widget=forms.Textarea)
+    expected = forms.CharField(widget=forms.HiddenInput)
+
+@permission_required(("relations.view_revisionrecord","relations.change_revisionrecord","relations.validate_revisionrecord"),raise_exception=True)
+@require_http_methods(["GET","POST"])
+def review_changelog_view(request, revision_id):
+    revision = get_object_or_404(RevisionRecord,pk=revision_id)
+    if revision.status not in ("review","validated"):
+        return HttpResponseForbidden()
+    form = ReviewChangelogForm(request.POST if request.method == "POST" else None,initial={"internal":revision.changelog_internal,"public":revision.changelog_public,"expected":revision.updated_at.isoformat()})
+    if request.method == "POST" and form.is_valid():
+        try:
+            edit_review_changelog(revision.pk,request.user,form.cleaned_data["internal"],form.cleaned_data["public"],form.cleaned_data["expected"])
+        except ValidationError as exc:
+            form.add_error(None,exc)
+        else:
+            return redirect("pulse_revision_review",revision_id=revision.pk)
+    return render(request,"relations/review_changelog.html",{"revision":revision,"form":form})

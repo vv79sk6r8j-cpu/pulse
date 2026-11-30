@@ -248,3 +248,25 @@ def edit_revision(revision_id, actor, snapshot, changelog_internal, changelog_pu
     revision.changelog_public = changelog_public
     revision.save()
     return revision
+
+
+@transaction.atomic
+def edit_review_changelog(revision_id, actor, internal, public, expected_updated_at):
+    import json
+    if not actor.has_perms(("relations.change_revisionrecord","relations.validate_revisionrecord")):
+        raise PermissionDenied
+    revision = RevisionRecord.objects.select_for_update().get(pk=revision_id)
+    if revision.status not in (S.REVIEW,S.VALIDATED):
+        raise ValidationError("Описание изменений этой редакции недоступно для редактирования.")
+    if revision.updated_at.isoformat() != expected_updated_at:
+        raise ValidationError("Редакция изменилась. Откройте форму повторно.")
+    if not internal.strip():
+        raise ValidationError("Техническое описание обязательно.")
+    before = {"internal":revision.changelog_internal,"public":revision.changelog_public}
+    after = {"internal":internal,"public":public}
+    if before != after:
+        revision.changelog_internal = internal
+        revision.changelog_public = public
+        revision.save(update_fields=["changelog_internal","changelog_public","updated_at"])
+        RevisionEvent.objects.create(revision=revision,actor=actor,previous_status=revision.status,new_status=revision.status,comment="Изменение changelog: "+json.dumps({"before":before,"after":after},ensure_ascii=False))
+    return revision

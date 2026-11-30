@@ -1,0 +1,7 @@
+{% extends "wagtailadmin/base.html" %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title="Редактирование описания изменений" %}
+<div class="nice-padding"><h2>{{ revision.version }} — {{ revision.get_status_display }}</h2>
+<p>Клиническое содержимое, номер и статус редакции не изменяются. Предыдущий и новый текст сохраняются в истории.</p>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button class="button">Сохранить</button> <a href="{% url 'pulse_revision_review' revision.pk %}">Отмена</a></form></div>
+{% endblock %}

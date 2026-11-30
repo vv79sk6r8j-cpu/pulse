@@ -15,6 +15,10 @@
 {% if perms.relations.manage_material_visibility %}<p><a class="button button-secondary" href="{% url 'pulse_material_visibility' revision.namespace revision.material_id %}">Административная видимость</a></p>{% endif %}
 {% if perms.relations.archive_material %}<p><a class="button button-secondary" href="{% url 'pulse_material_archive' revision.namespace revision.material_id %}">Архивирование материала</a></p>{% endif %}
 {% if revision.status == "validated" and revision.restored_from_id and perms.relations.restore_archived_material and perms.relations.publish_revisionrecord %}<p><a class="button" href="{% url 'pulse_restore_publish' revision.pk %}">Публикация с восстановлением</a></p>{% endif %}
+<h3>Описание изменений</h3>
+<p>Техническое: {{ revision.changelog_internal|linebreaksbr }}</p>
+<p>Публичное: {{ revision.changelog_public|default:"—"|linebreaksbr }}</p>
+{% if can_validate %}{% if revision.status == "review" or revision.status == "validated" %}<p><a class="button button-secondary" href="{% url 'pulse_review_changelog' revision.pk %}">Редактировать описание изменений</a></p>{% endif %}{% endif %}
 <h3>Содержимое редакции</h3><pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{ revision.snapshot }}</pre>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 {% if revision.status == "review" or revision.status == "validated" %}
