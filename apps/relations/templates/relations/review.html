@@ -13,6 +13,7 @@
 {% if revision.status == "validated" and perms.relations.publish_revisionrecord and perms.relations.unblock_revisionrecord %}<p><a class="button button-secondary" href="{% url 'pulse_material_unblock' revision.pk %}">Публикация со снятием клинической блокировки</a></p>{% endif %}
 {% if perms.relations.manage_material_visibility %}<p><a class="button button-secondary" href="{% url 'pulse_material_visibility' revision.namespace revision.material_id %}">Административная видимость</a></p>{% endif %}
 {% if perms.relations.archive_material %}<p><a class="button button-secondary" href="{% url 'pulse_material_archive' revision.namespace revision.material_id %}">Архивирование материала</a></p>{% endif %}
+{% if revision.status == "validated" and revision.restored_from_id and perms.relations.restore_archived_material and perms.relations.publish_revisionrecord %}<p><a class="button" href="{% url 'pulse_restore_publish' revision.pk %}">Публикация с восстановлением</a></p>{% endif %}
 <h3>Содержимое редакции</h3><pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{ revision.snapshot }}</pre>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 {% if revision.status == "review" or revision.status == "validated" %}

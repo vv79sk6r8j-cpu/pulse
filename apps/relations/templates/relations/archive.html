@@ -11,6 +11,6 @@
 <label for="reason">Причина архивирования</label><textarea id="reason" name="reason" required rows="4"></textarea>
 <button class="button button-secondary">Архивировать материал</button>
 </form>
-{% endif %}
+{% elif perms.relations.add_revisionrecord and perms.relations.view_revisionrecord %}<a class="button" href="{% url 'pulse_material_restore' namespace material.pk %}">Создать редакцию для восстановления</a>{% endif %}
 </div>
 {% endblock %}

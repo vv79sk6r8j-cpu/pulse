@@ -1,0 +1,18 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}Публикация с восстановлением{% endblock %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title="Публикация с восстановлением" %}
+{% include "relations/availability.html" %}
+<div class="nice-padding">
+<h2>{{ revision.version }} — {{ revision.get_status_display }}</h2>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if material.visibility == "archived" and revision.status == "validated" and revision.restored_from_id %}
+<p>Будет опубликована новая редакция. Предшествующее скрытие и отключение раздела сохраняются.</p>
+<form method="post">{% csrf_token %}
+<label for="reason">Причина восстановления</label><textarea id="reason" name="reason" required></textarea>
+{% if material.clinical_blocked %}<p>Материал также клинически заблокирован. Требуется отдельное право снятия блокировки.</p><label for="unblock_reason">Причина снятия клинической блокировки</label><textarea id="unblock_reason" name="unblock_reason" required></textarea>{% endif %}
+<button class="button">Опубликовать и восстановить</button>
+</form>
+{% else %}<p>Для действия требуется валидированная редакция, созданная на основе архивной.</p>{% endif %}
+</div>
+{% endblock %}

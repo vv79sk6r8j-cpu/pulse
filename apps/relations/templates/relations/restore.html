@@ -1,0 +1,19 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}Восстановление редакции{% endblock %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title="Восстановление редакции" %}
+{% include "relations/availability.html" %}
+<div class="nice-padding">
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if sources %}
+<p>Будет создан новый черновик. Исходная редакция не изменится.</p>
+<form method="post">{% csrf_token %}
+<label for="source">Исходная редакция</label><select id="source" name="source" required>{% for source in sources %}<option value="{{ source.pk }}">{{ source.version }} — {{ source.get_status_display }}</option>{% endfor %}</select>
+<label for="kind">Тип изменения</label><select id="kind" name="kind" required><option value="patch">PATCH</option><option value="minor">MINOR</option><option value="major">MAJOR</option></select>
+<label for="reason">Причина восстановления</label><textarea id="reason" name="reason" required></textarea>
+<label for="public">Публичное описание изменений (необязательно)</label><textarea id="public" name="public"></textarea>
+<button class="button">Создать черновик</button>
+</form>
+{% else %}<p>Нет архивных редакций.</p>{% endif %}
+</div>
+{% endblock %}

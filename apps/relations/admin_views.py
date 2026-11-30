@@ -173,4 +173,47 @@ def archive_view(request, namespace, material_id):
             error = "; ".join(exc.messages)
         else:
             return redirect("pulse_material_archive",namespace=namespace,material_id=material_id)
-    return render(request,"relations/archive.html",{"material":material,"error":error,"availability":material_availability(namespace,material_id)})
+    return render(request,"relations/archive.html",{"namespace":namespace,"material":material,"error":error,"availability":material_availability(namespace,material_id)})
+
+
+from .services import restore_revision
+
+@permission_required(("relations.view_revisionrecord","relations.add_revisionrecord"), raise_exception=True)
+@require_http_methods(["GET","POST"])
+def restore_view(request, namespace, material_id):
+    if namespace not in MATERIAL_TYPES:
+        raise Http404
+    material = get_object_or_404(apps.get_model(namespace,MATERIAL_TYPES[namespace][0]),pk=material_id)
+    sources = RevisionRecord.objects.filter(namespace=namespace,material_id=material_id,status="archived").order_by("-created_at","-pk")
+    error = ""
+    if request.method == "POST":
+        source_id = request.POST.get("source","")
+        if not source_id.isdecimal():
+            raise Http404
+        source = get_object_or_404(sources,pk=source_id)
+        try:
+            revision = restore_revision(source.pk,request.POST.get("kind"),request.user,request.POST.get("reason","").strip(),request.POST.get("public","").strip())
+        except ValidationError as exc:
+            error = "; ".join(exc.messages)
+        else:
+            return redirect("pulse_revision_compare",namespace=namespace,material_id=material_id)
+    return render(request,"relations/restore.html",{"material":material,"sources":sources,"error":error,"availability":material_availability(namespace,material_id)})
+
+@permission_required(("relations.view_revisionrecord","relations.publish_revisionrecord","relations.restore_archived_material"), raise_exception=True)
+@require_http_methods(["GET","POST"])
+def restore_publish_view(request, revision_id):
+    revision = get_object_or_404(RevisionRecord,pk=revision_id)
+    if revision.namespace not in MATERIAL_TYPES:
+        raise Http404
+    material = get_object_or_404(apps.get_model(revision.namespace,MATERIAL_TYPES[revision.namespace][0]),pk=revision.material_id)
+    error = ""
+    if request.method == "POST":
+        try:
+            publish_revision(revision.pk,request.user,restore_reason=request.POST.get("reason","").strip(),unblock_reason=request.POST.get("unblock_reason","").strip() if material.clinical_blocked else None)
+        except ValidationError as exc:
+            error = "; ".join(exc.messages)
+        except PermissionDenied:
+            return HttpResponseForbidden()
+        else:
+            return redirect("pulse_restore_publish",revision_id=revision.pk)
+    return render(request,"relations/restore_publish.html",{"material":material,"revision":revision,"error":error,"availability":material_availability(revision.namespace,revision.material_id)})
