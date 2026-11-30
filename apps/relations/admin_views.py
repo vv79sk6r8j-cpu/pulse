@@ -83,3 +83,33 @@ def review_queue(request):
         r.material_title = r.snapshot.get("title") or titles.get(r.namespace,{}).get(r.material_id) or str(r)
         r.material_type = MATERIAL_TYPES.get(r.namespace,("",r.namespace))[1]
     return render(request,"relations/queue.html",{"page":page,"selected_statuses":selected_statuses,"namespaces":namespaces,"types":MATERIAL_TYPES,"statuses":RevisionRecord.Status.choices,"pending":RevisionRecord.objects.filter(status="review").count()})
+
+
+from .services import block_revision, block_legacy_material
+
+@permission_required(("relations.view_revisionrecord","relations.block_revisionrecord"), raise_exception=True)
+@require_http_methods(["GET","POST"])
+def block_view(request, namespace, material_id):
+    if namespace not in MATERIAL_TYPES:
+        raise Http404
+    material = get_object_or_404(apps.get_model(namespace,MATERIAL_TYPES[namespace][0]),pk=material_id)
+    revision = RevisionRecord.objects.filter(namespace=namespace,material_id=material_id,status="published").first()
+    error = ""
+    if request.method == "POST":
+        reason = request.POST.get("reason","").strip()
+        try:
+            # Bind confirmation to the published revision displayed on GET.
+            expected = str(revision.pk) if revision else "legacy"
+            if request.POST.get("expected") != expected:
+                raise ValidationError("Опубликованная редакция изменилась. Проверьте материал повторно.")
+            if revision:
+                block_revision(revision.pk,request.user,reason,require_published=True)
+            else:
+                block_legacy_material(namespace,material_id,request.user,reason)
+        except ValidationError as exc:
+            error = "; ".join(exc.messages)
+        except PermissionDenied:
+            return HttpResponseForbidden()
+        else:
+            return redirect("pulse_material_block",namespace=namespace,material_id=material_id)
+    return render(request,"relations/block.html",{"material":material,"revision":revision,"error":error,"availability":material_availability(namespace,material_id),"expected":str(revision.pk) if revision else "legacy"})

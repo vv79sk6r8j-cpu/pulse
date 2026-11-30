@@ -134,7 +134,7 @@ def restore_revision(revision_id, change_kind, actor, changelog_internal, change
     return revision
 
 @transaction.atomic
-def block_revision(revision_id, actor, reason):
+def block_revision(revision_id, actor, reason, *, require_published=False):
     from django.apps import apps
     if not actor.has_perm("relations.block_revisionrecord"):
         raise PermissionDenied
@@ -147,6 +147,8 @@ def block_revision(revision_id, actor, reason):
     material = apps.get_model(candidate.namespace, models[candidate.namespace]).objects.select_for_update().get(pk=candidate.material_id)
     revision = RevisionRecord.objects.select_for_update().get(pk=revision_id)
     previous = revision.status
+    if require_published and previous != S.PUBLISHED:
+        raise ValidationError('Опубликованная редакция изменилась. Проверьте материал повторно.')
     if previous == S.BLOCKED:
         raise ValidationError("Редакция уже заблокирована.")
     if previous == S.PUBLISHED:

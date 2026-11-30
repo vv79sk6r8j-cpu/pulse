@@ -1,0 +1,18 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}Клиническая блокировка{% endblock %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title="Клиническая блокировка" %}
+{% include "relations/availability.html" %}
+<div class="nice-padding">
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if material.published and not material.clinical_blocked %}
+<p>Будет прекращён публичный доступ к материалу, включая прямые ссылки. {% if revision %}Редакция {{ revision.version }} будет заблокирована.{% endif %}</p>
+<form method="post">{% csrf_token %}
+<input type="hidden" name="expected" value="{{ expected }}">
+<label for="reason">Причина блокировки (обязательно)</label>
+<textarea id="reason" name="reason" required rows="4"></textarea>
+<button class="button button-secondary" type="submit">Заблокировать материал</button>
+</form>
+{% endif %}
+</div>
+{% endblock %}
