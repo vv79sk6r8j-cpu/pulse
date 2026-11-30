@@ -22,15 +22,17 @@ class CalculatorRevisionGuardTests(TestCase):
              "calculator_texts": dict(DEFAULT_TEXTS)},
             "Text revision without a verified artifact",
         )
-        transition_revision(revision.pk, RevisionRecord.Status.REVIEW, actor)
-        transition_revision(revision.pk, RevisionRecord.Status.VALIDATED, actor)
+        with self.assertRaises(ValidationError):
+            transition_revision(revision.pk, RevisionRecord.Status.REVIEW, actor)
+        with self.assertRaises(ValidationError):
+            transition_revision(revision.pk, RevisionRecord.Status.VALIDATED, actor)
         with self.assertRaises(ValidationError):
             publish_revision(revision.pk, actor)
         material.refresh_from_db()
         revision.refresh_from_db()
         self.assertEqual(material.title, original_title)
         self.assertTrue(material.published)
-        self.assertEqual(revision.status, RevisionRecord.Status.VALIDATED)
+        self.assertEqual(revision.status, RevisionRecord.Status.DRAFT)
 
 
     def test_artifact_pin_requires_exact_calculator_and_commit(self):
@@ -58,3 +60,36 @@ class CalculatorRevisionGuardTests(TestCase):
         pin["sha256"] = "invalid"
         with self.assertRaises(ValidationError):
             resolve_revision_artifact(revision)
+
+    def test_verified_bundle_required_again_at_validation(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        from django.test import override_settings
+        from apps.calculators.models import CalculatorArtifact
+
+        actor = get_user_model().objects.create_superuser(username="bundle-review", password="test")
+        material = Calculator.objects.get(legacy_key="qSOFA")
+        payload = b"test bundle"
+        digest = hashlib.sha256(payload).hexdigest()
+        commit = "b" * 40
+        CalculatorArtifact.objects.create(calculator=material, sha256=digest, git_commit=commit, ci_run=1)
+        revision = create_revision("calculators", material.pk, "patch", actor,
+            {"title": material.title, "description": "", "calculator_texts": dict(DEFAULT_TEXTS),
+             "calculator_artifact": {"sha256": digest, "git_commit": commit}}, "Test bundle")
+        with tempfile.TemporaryDirectory() as root, override_settings(CALCULATOR_ARTIFACT_ROOT=root):
+            path = Path(root) / digest / "bundle.js"
+            path.parent.mkdir()
+            path.write_bytes(payload)
+            transition_revision(revision.pk, RevisionRecord.Status.REVIEW, actor)
+            path.write_bytes(b"corrupt")
+            with self.assertRaises(ValidationError):
+                transition_revision(revision.pk, RevisionRecord.Status.VALIDATED, actor)
+            revision.refresh_from_db()
+            self.assertEqual(revision.status, RevisionRecord.Status.REVIEW)
+            path.write_bytes(payload)
+            transition_revision(revision.pk, RevisionRecord.Status.VALIDATED, actor)
+            revision.refresh_from_db()
+            self.assertEqual(revision.status, RevisionRecord.Status.VALIDATED)
+            with self.assertRaises(ValidationError):
+                publish_revision(revision.pk, actor)
