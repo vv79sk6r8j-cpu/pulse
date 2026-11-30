@@ -285,6 +285,31 @@ def draft_edit_view(request, revision_id):
     from apps.calculators.editor import QsofaDraftForm
     from apps.calculators.models import Calculator
     is_qsofa = revision.namespace == "calculators" and Calculator.objects.filter(pk=revision.material_id,legacy_key="qSOFA").exists()
+    if is_qsofa and request.method == "POST" and request.POST.get("action") in ("candidate_status", "candidate_import"):
+        import os
+        from django.conf import settings
+        from django.contrib import messages
+        from django.core.exceptions import PermissionDenied
+        from apps.calculators.candidate_status import candidate_status, import_completed_candidate
+        if not request.user.has_perm("calculators.change_calculator"):
+            raise PermissionDenied
+        if not getattr(settings, "CALCULATOR_CANDIDATE_ATTACHMENT_ENABLED", False):
+            return HttpResponseForbidden("Импорт кандидатов пока отключён.")
+        try:
+            raw = request.POST.get("run_id", "")
+            if not raw.isascii() or not raw.isdecimal() or len(raw) > 18:
+                raise ValidationError("Укажите корректный номер запуска.")
+            run_id = int(raw)
+            token = os.environ.get("PULSE_IMPORT_TOKEN", "")
+            if request.POST["action"] == "candidate_import":
+                identity = import_completed_candidate(revision.pk, run_id, token)
+                messages.success(request, "Кандидат импортирован: " + identity)
+            else:
+                status = candidate_status(run_id, token)
+                messages.info(request, "Сборка " + str(run_id) + ": " + str(status["status"]) + " / " + str(status["conclusion"] or "—"))
+        except ValidationError as exc:
+            messages.error(request, "; ".join(exc.messages))
+        return redirect("pulse_draft_edit", revision_id=revision.pk)
     if is_qsofa and request.method == "POST" and request.POST.get("action") == "dispatch_candidate":
         import os
         from django.conf import settings
