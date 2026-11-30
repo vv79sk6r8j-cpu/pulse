@@ -70,3 +70,20 @@ Path("/tmp/pulse-browser-roles.json").write_text(json.dumps({key:reverse(name,ar
     ("archive","pulse_material_archive",["clinical_content",role_article.pk]),
     ("block","pulse_material_block",["clinical_content",role_article.pk]),
 ]}))
+
+# qSOFA preview fixture, using the actual standalone CI build.
+import hashlib, os
+from apps.calculators.models import CalculatorArtifact
+from apps.calculators.editor import DEFAULT_TEXTS
+qsofa = Calculator.objects.get(legacy_key="qSOFA")
+payload = Path("calculator_build/qsofa/bundle.js").read_bytes()
+digest = hashlib.sha256(payload).hexdigest()
+commit = os.environ["GITHUB_SHA"]
+target = Path(os.environ["CALCULATOR_ARTIFACT_ROOT"]) / digest / "bundle.js"
+target.parent.mkdir(parents=True, exist_ok=True)
+target.write_bytes(payload)
+CalculatorArtifact.objects.create(calculator=qsofa, sha256=digest, git_commit=commit, ci_run=int(os.environ["GITHUB_RUN_ID"]))
+qrev = create_revision("calculators", qsofa.pk, "patch", actor,
+    {"title": qsofa.title, "description": "", "calculator_texts": {**DEFAULT_TEXTS, "respLabel": "CI respiratory marker"},
+     "calculator_artifact": {"sha256": digest, "git_commit": commit}}, "Browser fixture")
+Path("/tmp/pulse-qsofa-preview.json").write_text(json.dumps({"url": reverse("pulse_revision_preview", args=[qrev.pk]), "bundle": str(target)}))
