@@ -1,0 +1,1 @@
+{% load wagtailimages_tags %}<figure>{% if figure.image %}{% image figure.image width-900 alt=figure.alt %}{% endif %}<figcaption>{{ figure.caption }}{% if figure.source %} — {{ figure.source }}{% endif %} {{ figure.license }}</figcaption></figure>
