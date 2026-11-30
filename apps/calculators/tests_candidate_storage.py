@@ -89,3 +89,16 @@ class CandidateStorageTests(TestCase):
             self.assertNotIn("calculator_source_draft", attached.snapshot)
             self.assertEqual(attached.snapshot["calculator_artifact"],
                 {"sha256": artifact.sha256, "git_commit": artifact.git_commit})
+
+            from apps.relations.services import transition_revision, publish_revision
+            from .artifact_storage import read_verified_bundle
+            with self.assertRaises(ValidationError):
+                publish_revision(attached.pk, actor)
+            transition_revision(attached.pk, "review", actor)
+            transition_revision(attached.pk, "validated", actor)
+            publish_revision(attached.pk, actor)
+            attached.refresh_from_db()
+            self.assertEqual(attached.status, "published")
+            self.assertEqual(attached.snapshot["calculator_texts"], DEFAULT_TEXTS)
+            self.assertEqual(attached.snapshot["calculator_artifact"]["sha256"], manifest["sha256"])
+            self.assertEqual(read_verified_bundle(attached), payload)
