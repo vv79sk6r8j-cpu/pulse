@@ -86,7 +86,10 @@ with sync_playwright() as p:
                 mode=page.locator('[data-pulse-mode="clinical"]')
                 mode.locator('input[name="clinical_enabled"]').check()
                 page.locator('input[name="study_enabled"]').uncheck()
-                mode.get_by_role("button",name="Добавить блок",exact=False).first.click()
+                # Wagtail's native add control can have a translated accessible name.
+                print("STREAM CONTROLS",mode.locator("button").evaluate_all("(buttons) => buttons.map(b => ({text:b.textContent, html:b.outerHTML}))"),flush=True)
+                mode.locator('button[data-streamfield-stream-add], button[data-streamfield-list-add], button[aria-label*="Добавить"], button[aria-label*="Add"], button[title*="Добавить"], button[title*="Add"]').first.click()
+                print("BLOCK MENU",mode.locator("button").evaluate_all("(buttons) => buttons.map(b => ({text:b.textContent, html:b.outerHTML}))"),flush=True)
                 mode.get_by_role("button",name="Заголовок",exact=True).click()
                 mode.locator('input[name$="-value-text"]').fill(marker)
             page.locator('button[value="review"]').click()
