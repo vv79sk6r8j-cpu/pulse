@@ -72,6 +72,10 @@ def publish_revision(revision_id, actor, *, unblock_reason=None, restore_reason=
     if not isinstance(snapshot, dict):
         raise ValidationError("Неподдерживаемый формат редакции.")
     constructor = revision.namespace == "clinical_content" and "clinical_enabled" in snapshot
+    if revision.namespace == "calculators" and ("calculator_texts" in snapshot or "calculator_artifact" in snapshot):
+        from apps.calculators.artifacts import resolve_revision_artifact
+        resolve_revision_artifact(revision)
+        raise ValidationError("Публикация ожидает подключения проверенного хранилища сборок.")
     if constructor:
         from apps.clinical_content.blocks import TheoryBlocks, PassportSourceBlock
         from wagtail import blocks
