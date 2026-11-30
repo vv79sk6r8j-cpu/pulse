@@ -45,3 +45,9 @@ from pathlib import Path
 draft_snapshot={"title":article.title,"description":"Browser draft","clinical_enabled":True,"study_enabled":True,"clinical":[{"type":"heading","value":{"text":"Copy browser marker","level":"h2"}}],"study":[{"type":"heading","value":{"text":"Study draft marker","level":"h2"}}],"sources":[]}
 draft=create_revision("clinical_content",article.pk,"patch",actor,draft_snapshot,"Browser draft")
 Path("/tmp/pulse-browser-draft-url").write_text(reverse("pulse_draft_edit",args=[draft.pk]))
+
+import json
+chooser_article=Article.objects.create(title="Browser chooser article",slug="browser-chooser",published=False)
+chooser_snapshot={"title":chooser_article.title,"description":"Chooser fixture","clinical_enabled":True,"study_enabled":True,"clinical":[dict(type="material_link",value=values["material_link"])],"study":[],"sources":[]}
+chooser_draft=create_revision("clinical_content",chooser_article.pk,"patch",actor,chooser_snapshot,"Chooser fixture")
+Path("/tmp/pulse-browser-chooser.json").write_text(json.dumps({"url":reverse("pulse_draft_edit",args=[chooser_draft.pk]),"title":article.title,"id":article.pk,"slug":article.slug,"create":reverse("pulse_material_create")}))
