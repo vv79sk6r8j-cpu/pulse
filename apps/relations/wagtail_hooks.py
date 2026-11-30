@@ -1,10 +1,10 @@
 from django.urls import path
 from wagtail import hooks
-from .admin_views import compare_view, review_view, review_queue, block_view
+from .admin_views import compare_view, review_view, review_queue, block_view, unblock_view
 
 @hooks.register("register_admin_urls")
 def revision_urls():
-    return [path('materials/<str:namespace>/<int:material_id>/block/', block_view, name='pulse_material_block'), path("revisions/queue/", review_queue, name="pulse_review_queue"), path("revisions/<int:revision_id>/review/", review_view, name="pulse_revision_review"), path("revisions/<str:namespace>/<int:material_id>/compare/", compare_view, name="pulse_revision_compare")]
+    return [path('revisions/<int:revision_id>/unblock/', unblock_view, name='pulse_material_unblock'), path('materials/<str:namespace>/<int:material_id>/block/', block_view, name='pulse_material_block'), path("revisions/queue/", review_queue, name="pulse_review_queue"), path("revisions/<int:revision_id>/review/", review_view, name="pulse_revision_review"), path("revisions/<str:namespace>/<int:material_id>/compare/", compare_view, name="pulse_revision_compare")]
 
 from django.urls import reverse
 from wagtail.admin.menu import MenuItem

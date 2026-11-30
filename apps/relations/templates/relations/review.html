@@ -10,6 +10,7 @@
 <h3>Публичное описание изменений</h3><p>{{ revision.changelog_public|linebreaksbr }}</p>
 <a class="button button-secondary" href="{% url 'pulse_revision_compare' revision.namespace revision.material_id %}?right={{ revision.pk }}">Сравнить редакции</a>
 {% if perms.relations.block_revisionrecord %}<p><a class="button button-secondary" href="{% url 'pulse_material_block' revision.namespace revision.material_id %}">Клиническая блокировка материала</a></p>{% endif %}
+{% if revision.status == "validated" and perms.relations.publish_revisionrecord and perms.relations.unblock_revisionrecord %}<p><a class="button button-secondary" href="{% url 'pulse_material_unblock' revision.pk %}">Публикация со снятием клинической блокировки</a></p>{% endif %}
 <h3>Содержимое редакции</h3><pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{ revision.snapshot }}</pre>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 {% if revision.status == "review" or revision.status == "validated" %}

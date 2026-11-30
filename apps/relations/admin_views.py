@@ -113,3 +113,25 @@ def block_view(request, namespace, material_id):
         else:
             return redirect("pulse_material_block",namespace=namespace,material_id=material_id)
     return render(request,"relations/block.html",{"material":material,"revision":revision,"error":error,"availability":material_availability(namespace,material_id),"expected":str(revision.pk) if revision else "legacy"})
+
+
+from .services import publish_revision
+
+@permission_required(("relations.view_revisionrecord","relations.publish_revisionrecord","relations.unblock_revisionrecord"), raise_exception=True)
+@require_http_methods(["GET","POST"])
+def unblock_view(request, revision_id):
+    revision = get_object_or_404(RevisionRecord,pk=revision_id)
+    if revision.namespace not in MATERIAL_TYPES:
+        raise Http404
+    material = get_object_or_404(apps.get_model(revision.namespace,MATERIAL_TYPES[revision.namespace][0]),pk=revision.material_id)
+    error = ""
+    if request.method == "POST":
+        try:
+            publish_revision(revision.pk,request.user,unblock_reason=request.POST.get("reason","").strip())
+        except ValidationError as exc:
+            error = "; ".join(exc.messages)
+        except PermissionDenied:
+            return HttpResponseForbidden()
+        else:
+            return redirect("pulse_material_unblock",revision_id=revision.pk)
+    return render(request,"relations/unblock.html",{"revision":revision,"material":material,"error":error,"availability":material_availability(revision.namespace,revision.material_id)})

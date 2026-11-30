@@ -1,0 +1,19 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}Снятие клинической блокировки{% endblock %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title="Снятие клинической блокировки" %}
+{% include "relations/availability.html" %}
+<div class="nice-padding">
+<h2>{{ material.title }} — {{ revision.version }} — {{ revision.get_status_display }}</h2>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if material.clinical_blocked and revision.status == "validated" %}
+<p>Будет опубликована валидированная редакция. Клиническая блокировка будет снята одновременно с публикацией. Скрытие, архивирование и отключение раздела сохраняются.</p>
+<p>{{ revision.changelog_internal|linebreaksbr }}</p>
+<form method="post">{% csrf_token %}
+<label for="reason">Причина снятия блокировки (обязательно)</label>
+<textarea id="reason" name="reason" required rows="4"></textarea>
+<button class="button" type="submit">Опубликовать и снять блокировку</button>
+</form>
+{% else %}<p>Действие недоступно: необходимы клиническая блокировка материала и валидированная редакция.</p>{% endif %}
+</div>
+{% endblock %}
