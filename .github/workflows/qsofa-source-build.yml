@@ -5,6 +5,7 @@ on:
     branches: [feature/v0.5-django]
     paths:
       - '.github/workflows/qsofa-source-build.yml'
+      - 'scripts/browser_candidate.py'
   workflow_dispatch:
     inputs:
       request_id:
@@ -25,7 +26,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/feature/v0.5-django'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -96,6 +97,11 @@ jobs:
               "base_commit": os.environ["GITHUB_SHA"], "ci_run": int(os.environ["GITHUB_RUN_ID"])
           }))
           PY
+      - name: Browser candidate smoke
+        run: |
+          npm exec --yes --package=@playwright/test -- playwright install --with-deps chromium
+          python -m pip install playwright
+          python scripts/browser_candidate.py
       - uses: actions/upload-artifact@v4
         with:
           name: qsofa-source-candidate
