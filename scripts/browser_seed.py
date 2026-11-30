@@ -51,3 +51,24 @@ chooser_article=Article.objects.create(title="Browser chooser article",slug="bro
 chooser_snapshot={"title":chooser_article.title,"description":"Chooser fixture","clinical_enabled":True,"study_enabled":True,"clinical":[dict(type="material_link",value=values["material_link"])],"study":[],"sources":[]}
 chooser_draft=create_revision("clinical_content",chooser_article.pk,"patch",actor,chooser_snapshot,"Chooser fixture")
 Path("/tmp/pulse-browser-chooser.json").write_text(json.dumps({"url":reverse("pulse_draft_edit",args=[chooser_draft.pk]),"title":article.title,"id":article.pk,"slug":article.slug,"create":reverse("pulse_material_create")}))
+
+# Isolated permission fixtures; no production users or credentials.
+from django.contrib.auth.models import Permission
+for name, codes in {
+    "editor": ["view_revisionrecord","change_revisionrecord","add_revisionrecord"],
+    "validator": ["view_revisionrecord","change_revisionrecord","validate_revisionrecord"],
+    "publisher": ["view_revisionrecord","publish_revisionrecord"],
+}.items():
+    user=get_user_model().objects.create_user(username="browser-"+name,password="ci-only-browser-password",is_staff=True)
+    user.user_permissions.add(Permission.objects.get(content_type__app_label="wagtailadmin",codename="access_admin"),Permission.objects.get(content_type__app_label="clinical_content",codename="view_article"),*Permission.objects.filter(content_type__app_label="relations",codename__in=codes))
+role_article=Article.objects.create(title="Role fixture",slug="browser-role-fixture",published=False)
+role_revision=create_revision("clinical_content",role_article.pk,"patch",actor,{**draft_snapshot,"title":"Role fixture","study_enabled":False},"Role fixture")
+Path("/tmp/pulse-browser-roles.json").write_text(json.dumps({key:reverse(name,args=args) for key,name,args in [
+    ("card","pulse_material_card",["clinical_content",role_article.pk]),
+    ("edit","pulse_draft_edit",[role_revision.pk]),
+    ("review","pulse_revision_review",[role_revision.pk]),
+    ("publish","pulse_revision_publish",[role_revision.pk]),
+    ("preview","pulse_revision_preview",[role_revision.pk]),
+    ("archive","pulse_material_archive",["clinical_content",role_article.pk]),
+    ("block","pulse_material_block",["clinical_content",role_article.pk]),
+]}))
