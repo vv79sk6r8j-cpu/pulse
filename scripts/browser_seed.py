@@ -87,3 +87,15 @@ qrev = create_revision("calculators", qsofa.pk, "patch", actor,
     {"title": qsofa.title, "description": "", "calculator_texts": {**DEFAULT_TEXTS, "respLabel": "CI respiratory marker"},
      "calculator_artifact": {"sha256": digest, "git_commit": commit}}, "Browser fixture")
 Path("/tmp/pulse-qsofa-preview.json").write_text(json.dumps({"url": reverse("pulse_revision_preview", args=[qrev.pk]), "bundle": str(target)}))
+
+# Published fixture is deliberately inserted directly in the disposable CI database.
+from apps.relations.editorial import RevisionRecord
+RevisionRecord.objects.filter(namespace="calculators", material_id=qsofa.pk,
+                              status="published").update(status="archived")
+RevisionRecord.objects.create(namespace="calculators", material_id=qsofa.pk,
+    version="90.0.0", status="published", author=actor,
+    snapshot={**qrev.snapshot, "calculator_texts": {**DEFAULT_TEXTS, "respLabel": "CI published respiratory marker"}},
+    changelog_internal="Public browser fixture")
+Path("/tmp/pulse-qsofa-public.json").write_text(json.dumps({
+    "url": reverse("material-calculators", kwargs={"slug": qsofa.slug}),
+    "bundle": str(target)}))
