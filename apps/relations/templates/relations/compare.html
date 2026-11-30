@@ -1,0 +1,18 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}Сравнение редакций{% endblock %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title="Сравнение редакций" %}
+<div class="nice-padding">
+<form method="get">
+<label for="left">Исходная редакция</label>
+<select id="left" name="left">{% for r in revisions %}<option value="{{ r.pk }}" {% if r.pk == left.pk %}selected{% endif %}>{{ r.version }} — {{ r.get_status_display }}</option>{% endfor %}</select>
+<label for="right">Сравниваемая редакция</label>
+<select id="right" name="right">{% for r in revisions %}<option value="{{ r.pk }}" {% if r.pk == right.pk %}selected{% endif %}>{{ r.version }} — {{ r.get_status_display }}</option>{% endfor %}</select>
+<button class="button" type="submit">Сравнить</button>
+</form>
+<table class="listing" style="table-layout:fixed">
+<thead><tr><th>Поле</th><th>{{ left.version }} — {{ left.get_status_display }}</th><th>{{ right.version }} — {{ right.get_status_display }}</th></tr></thead>
+<tbody>{% for change in result.changes %}<tr><th>{{ change.path|join:" / " }}</th><td style="overflow-wrap:anywhere;white-space:pre-wrap">{% if change.kind != "added" %}<del>{{ change.before }}</del>{% endif %}</td><td style="overflow-wrap:anywhere;white-space:pre-wrap">{% if change.kind != "removed" %}<ins>{{ change.after }}</ins>{% endif %}</td></tr>{% empty %}<tr><td colspan="3">Изменений нет</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{% endblock %}
