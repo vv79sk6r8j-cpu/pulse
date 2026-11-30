@@ -42,6 +42,7 @@ LABELS = {
 
 class QsofaDraftForm(DraftForm):
     def __init__(self,*args,**kwargs):
+        material_id = kwargs.pop("material_id", None)
         initial=dict(kwargs.get("initial") or {})
         texts={**DEFAULT_TEXTS,**initial.get("calculator_texts",{})}
         super().__init__(*args,**{**kwargs,"initial":initial})
@@ -49,5 +50,16 @@ class QsofaDraftForm(DraftForm):
             if key not in DEFAULT_TEXTS:
                 continue
             self.fields["text_"+key]=forms.CharField(label=LABELS[key],max_length=2000,initial=value,widget=forms.Textarea(attrs={"rows":3}) if len(value)>100 else forms.TextInput)
+        from .models import CalculatorArtifact
+        artifacts = CalculatorArtifact.objects.filter(calculator_id=material_id).order_by("-created_at", "-pk")
+        pin = initial.get("calculator_artifact") or {}
+        selected = artifacts.filter(sha256=pin.get("sha256"), git_commit=pin.get("git_commit")).first()
+        self.fields["artifact"] = forms.ModelChoiceField(
+            queryset=artifacts, label="Проверенная сборка", required=False,
+            initial=selected, empty_label="Сборка не выбрана")
+        self.fields["artifact"].label_from_instance = lambda item: f"{item.git_commit[:12]} · SHA-256 {item.sha256[:12]} · CI {item.ci_run}"
+
     def content_snapshot(self):
-        return {"calculator_texts":{key:self.cleaned_data["text_"+key] for key in DEFAULT_TEXTS}}
+        artifact = self.cleaned_data["artifact"]
+        return {"calculator_texts":{key:self.cleaned_data["text_"+key] for key in DEFAULT_TEXTS},
+                "calculator_artifact": {"sha256": artifact.sha256, "git_commit": artifact.git_commit} if artifact else None}
