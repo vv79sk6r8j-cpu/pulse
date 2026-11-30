@@ -57,3 +57,11 @@ class ArtifactRegistrationTests(TestCase):
         with self.assertRaises(ValidationError):
             self.register()
         self.assertEqual(target.read_bytes(), b"corrupt")
+
+    def test_identical_bundle_from_distinct_commits(self):
+        first = self.register()
+        second = self.register({**self.manifest, "git_commit": "b" * 40, "ci_run": 124},
+                               run=124, commit="b" * 40)
+        self.assertNotEqual(first.pk, second.pk)
+        self.assertEqual(first.sha256, second.sha256)
+        self.assertEqual((self.root / self.digest / "bundle.js").read_bytes(), self.payload)

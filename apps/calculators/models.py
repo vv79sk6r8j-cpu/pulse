@@ -19,4 +19,4 @@ class CalculatorArtifact(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["calculator","sha256"],name="calculator_artifact_unique")]
+        constraints = [models.UniqueConstraint(fields=["calculator","sha256","git_commit"],name="calculator_artifact_unique")]

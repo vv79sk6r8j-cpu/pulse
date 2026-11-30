@@ -30,7 +30,7 @@ def register_verified_artifact(manifest, payload, *, verified_run_id, verified_c
     if not root:
         raise ValidationError("Хранилище сборок не настроено.")
     calculator = Calculator.objects.select_for_update().get(legacy_key="qSOFA")
-    existing = CalculatorArtifact.objects.filter(calculator=calculator, sha256=digest).first()
+    existing = CalculatorArtifact.objects.filter(calculator=calculator, sha256=digest, git_commit=commit).first()
     if existing and (existing.git_commit != commit or existing.ci_run != run):
         raise ValidationError("Артефакт уже зарегистрирован с другими метаданными.")
     target = Path(root) / digest / "bundle.js"
