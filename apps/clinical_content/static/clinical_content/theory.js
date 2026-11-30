@@ -83,3 +83,31 @@ document.querySelectorAll(".theory-algorithm").forEach((root,index)=>{
  const viewport=document.createElement("div");viewport.className="algorithm-svg-scroll";viewport.append(svg);host.prepend(viewport);
  const label=document.createElement("label");label.textContent="Масштаб схемы ";const zoom=document.createElement("input");zoom.type="range";zoom.min="60";zoom.max="180";zoom.value="100";zoom.setAttribute("aria-label","Масштаб схемы");zoom.addEventListener("input",()=>svg.setAttribute("width",width*Number(zoom.value)/100));label.append(zoom);host.prepend(label);
 });
+
+document.querySelectorAll(".theory-video").forEach(root=>{
+ const link=root.querySelector(".video-source"),host=root.querySelector(".video-player");let url;
+ try{url=new URL(link.href);}catch{return;}
+ if(url.protocol!=="https:"||url.username||url.password)return;
+ let embed=null,provider="",direct=false;
+ const h=url.hostname,p=url.pathname;
+ if(["youtube.com","www.youtube.com","m.youtube.com","youtu.be"].includes(h)){
+ const id=h==="youtu.be"?p.slice(1):p==="/watch"?url.searchParams.get("v"):p.match(/^\/(?:embed|shorts)\/([^/]+)$/)?.[1];
+ if(id&&/^[\w-]{11}$/.test(id)){embed="https://www.youtube-nocookie.com/embed/"+id;provider="YouTube";}
+ }else if(["rutube.ru","www.rutube.ru"].includes(h)){
+ const id=p.match(/^\/video\/(?:private\/)?([a-f0-9]{32})\/?$/i)?.[1]||p.match(/^\/play\/embed\/([a-f0-9]{32})\/?$/i)?.[1];
+ if(id){embed="https://rutube.ru/play/embed/"+id+"/";provider="Rutube";}
+ }else if(["vk.com","www.vk.com","vkvideo.ru","www.vkvideo.ru"].includes(h)){
+ const m=p.match(/^\/video(-?\d+)_(\d+)\/?$/);const oid=m?.[1]||(p==="/video_ext.php"?url.searchParams.get("oid"):null),id=m?.[2]||(p==="/video_ext.php"?url.searchParams.get("id"):null);
+ if(oid&&id&&/^-?\d+$/.test(oid)&&/^\d+$/.test(id)){embed="https://vkvideo.ru/video_ext.php?oid="+oid+"&id="+id;provider="VK Видео";}
+ }else if(/\.mp4$/i.test(p)){embed=url.href;direct=true;provider=url.hostname;}
+ if(!embed)return;
+ const button=document.createElement("button");button.type="button";button.textContent="Загрузить видео — "+provider;
+ const note=document.createElement("p");note.textContent="При загрузке будет установлено соединение с внешним источником.";
+ host.append(button,note);
+ button.addEventListener("click",()=>{
+ const player=document.createElement(direct?"video":"iframe");
+ if(direct){player.controls=true;player.preload="none";player.playsInline=true;}
+ else{player.title=root.querySelector("figcaption").textContent||"Видео";player.allowFullscreen=true;player.allow="fullscreen; encrypted-media; picture-in-picture";player.referrerPolicy="no-referrer";player.setAttribute("sandbox","allow-scripts allow-same-origin allow-presentation");}
+ player.src=embed;host.replaceChildren(player);
+ });
+});

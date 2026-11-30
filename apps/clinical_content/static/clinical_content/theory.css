@@ -4,3 +4,5 @@
 .algorithm-flow{display:grid;gap:1.5rem;max-width:680px;margin:1rem auto}.algorithm-node{border:1px solid #16877b;border-radius:.75rem;padding:1rem;scroll-margin-top:1rem;overflow-wrap:anywhere}.algorithm-node:target{outline:3px solid #16877b}.algorithm-branches{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}.algorithm-branches a{border:1px solid currentColor;border-radius:.4rem;padding:.5rem;text-decoration:none}.algorithm-node:has(.algorithm-branches){border-bottom:3px solid #16877b}.algorithm-diagram[hidden]{display:none}.theory-algorithm button{font:inherit;padding:.5rem;border-radius:.4rem;cursor:pointer}
 
 .algorithm-svg-scroll{overflow:auto;max-width:100%;margin:1rem 0}.algorithm-svg-scroll svg{display:block;max-width:none;height:auto}.algorithm-svg-scroll a:focus{outline:2px solid currentColor}
+
+.theory-video{margin:1rem 0}.video-player iframe,.video-player video{width:100%;aspect-ratio:16/9;border:0;background:#101b22;display:block}.video-player button{font:inherit;padding:.75rem;cursor:pointer}.video-player p{font-size:.875rem}.theory-video figcaption{margin-top:.5rem}
