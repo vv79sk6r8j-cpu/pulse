@@ -91,5 +91,12 @@ class CalculatorRevisionGuardTests(TestCase):
             transition_revision(revision.pk, RevisionRecord.Status.VALIDATED, actor)
             revision.refresh_from_db()
             self.assertEqual(revision.status, RevisionRecord.Status.VALIDATED)
+            path.write_bytes(b"corrupt")
             with self.assertRaises(ValidationError):
                 publish_revision(revision.pk, actor)
+            revision.refresh_from_db()
+            self.assertEqual(revision.status, RevisionRecord.Status.VALIDATED)
+            path.write_bytes(payload)
+            publish_revision(revision.pk, actor)
+            revision.refresh_from_db()
+            self.assertEqual(revision.status, RevisionRecord.Status.PUBLISHED)

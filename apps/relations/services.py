@@ -77,10 +77,14 @@ def publish_revision(revision_id, actor, *, unblock_reason=None, restore_reason=
     if not isinstance(snapshot, dict):
         raise ValidationError("Неподдерживаемый формат редакции.")
     constructor = revision.namespace == "clinical_content" and "clinical_enabled" in snapshot
-    if revision.namespace == "calculators" and ("calculator_texts" in snapshot or "calculator_artifact" in snapshot):
-        from apps.calculators.artifacts import resolve_revision_artifact
-        resolve_revision_artifact(revision)
-        raise ValidationError("Публикация ожидает подключения проверенного хранилища сборок.")
+    versioned_calculator = revision.namespace == "calculators" and material.legacy_key == "qSOFA"
+    if versioned_calculator:
+        if set(snapshot) != {"title", "description", "calculator_texts", "calculator_artifact"}:
+            raise ValidationError("Неполная редакция калькулятора.")
+        from apps.calculators.revision_validation import validate_calculator_revision
+        validate_calculator_revision(revision)
+    elif revision.namespace == "calculators" and ("calculator_texts" in snapshot or "calculator_artifact" in snapshot):
+        raise ValidationError("Версионная сборка этого калькулятора пока не поддерживается.")
     if constructor:
         from apps.clinical_content.blocks import TheoryBlocks, PassportSourceBlock
         from wagtail import blocks
@@ -94,7 +98,7 @@ def publish_revision(revision_id, actor, *, unblock_reason=None, restore_reason=
             stream.clean(stream.to_python(raw))
         sources = blocks.StreamBlock([("source",PassportSourceBlock())],required=False)
         sources.clean(sources.to_python(snapshot.get("sources",[])))
-    elif set(snapshot) != {"title","description"} or not material.legacy_key:
+    elif not versioned_calculator and (set(snapshot) != {"title","description"} or not material.legacy_key):
         raise ValidationError("Неподдерживаемый формат редакции или отсутствует компонент отображения.")
     material.title = snapshot["title"]
     material.description = snapshot["description"]
