@@ -89,8 +89,8 @@ with sync_playwright() as p:
                 # Wagtail's native add control can have a translated accessible name.
                 print("STREAM CONTROLS",mode.locator("button").evaluate_all("(buttons) => buttons.map(b => ({text:b.textContent, html:b.outerHTML}))"),flush=True)
                 mode.locator('button.c-sf-add-button[title="Вставить блок"]').click()
-                print("BLOCK MENU",mode.locator("button").evaluate_all("(buttons) => buttons.map(b => ({text:b.textContent, html:b.outerHTML}))"),flush=True)
-                page.get_by_role("button",name="Заголовок",exact=True).click()
+                print("BLOCK MENU",page.locator('button, [role="option"], [role="menuitem"], a').filter(has_text="Заголовок").evaluate_all("(items) => items.map(b => b.outerHTML)"),flush=True)
+                page.get_by_text("Заголовок",exact=True).filter(visible=True).click()
                 mode.locator('input[name$="-value-text"]').fill(marker)
             page.locator('button[value="review"]').click()
         def validate(version):
