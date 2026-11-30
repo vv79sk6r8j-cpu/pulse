@@ -41,6 +41,8 @@ class RevisionEvent(models.Model):
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
     previous_status = models.CharField(max_length=16, blank=True)
     new_status = models.CharField(max_length=16)
+    def get_new_status_display(self):
+        return dict(RevisionRecord.Status.choices).get(self.new_status,self.new_status)
     comment = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     class Meta:

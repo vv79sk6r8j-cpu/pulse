@@ -29,14 +29,17 @@ from .services import transition_revision
 from .editorial import RevisionEvent
 from .availability import material_availability
 
-@permission_required(("relations.view_revisionrecord","relations.change_revisionrecord","relations.validate_revisionrecord"), raise_exception=True)
+@permission_required(("relations.view_revisionrecord","relations.change_revisionrecord"), raise_exception=True)
 @require_http_methods(["GET","POST"])
 def review_view(request, revision_id):
     revision = get_object_or_404(RevisionRecord, pk=revision_id)
+    can_validate = request.user.has_perm("relations.validate_revisionrecord")
+    if not can_validate and revision.status != "validated":
+        raise PermissionDenied
     error = ""
     if request.method == "POST":
         target = request.POST.get("decision")
-        if target not in ("validated","changes"):
+        if target not in ("validated","changes") or (not can_validate and target != "changes"):
             raise PermissionDenied
         try:
             transition_revision(revision.pk,target,request.user,request.POST.get("notes","").strip())
@@ -44,7 +47,7 @@ def review_view(request, revision_id):
             error = "; ".join(exc.messages)
         else:
             return redirect("pulse_revision_review",revision_id=revision.pk)
-    return render(request,"relations/review.html",{"revision":revision,"error":error,"notes":request.POST.get("notes",""),"availability":material_availability(revision.namespace,revision.material_id),"events":RevisionEvent.objects.filter(revision=revision)})
+    return render(request,"relations/review.html",{"revision":revision,"can_validate":can_validate,"error":error,"notes":request.POST.get("notes",""),"availability":material_availability(revision.namespace,revision.material_id),"events":RevisionEvent.objects.filter(revision=revision)})
 
 from django.apps import apps
 from django.db.models import Max, Q

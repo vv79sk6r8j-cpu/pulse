@@ -11,11 +11,12 @@
 <a class="button button-secondary" href="{% url 'pulse_revision_compare' revision.namespace revision.material_id %}?right={{ revision.pk }}">Сравнить редакции</a>
 <h3>Содержимое редакции</h3><pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{ revision.snapshot }}</pre>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
-{% if revision.status == "review" %}
+{% if revision.status == "review" or revision.status == "validated" %}
 <form method="post">{% csrf_token %}
 <label for="notes">Комментарий (обязателен при возврате на доработку)</label>
 <textarea id="notes" name="notes" rows="4">{{ notes }}</textarea>
-<button class="button" name="decision" value="validated">Валидировать</button>
+{% if revision.status == "review" and can_validate %}<button class="button" name="decision" value="validated">Валидировать</button>{% endif %}
+{% if revision.status == "validated" %}<p>Возврат аннулирует текущую валидацию. Перед публикацией потребуется повторная проверка.</p>{% endif %}
 <button class="button button-secondary" name="decision" value="changes">Отправить на доработку</button>
 </form>
 {% endif %}
