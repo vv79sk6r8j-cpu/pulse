@@ -1,0 +1,71 @@
+name: Calculator artifact import check
+on:
+  workflow_run:
+    workflows: ["Django bootstrap checks"]
+    types: [completed]
+    branches: [feature/v0.5-django]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful Django checks run ID
+        required: true
+      commit:
+        description: Exact tested Git commit
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  import-check:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: pulse
+          POSTGRES_USER: pulse
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pulse -d pulse"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.test
+      DJANGO_SECRET_KEY: ci-only-not-a-production-secret
+      POSTGRES_DB: pulse
+      POSTGRES_USER: pulse
+      POSTGRES_PASSWORD: ci-only-password
+      POSTGRES_HOST: localhost
+      CALCULATOR_ARTIFACT_ROOT: /tmp/pulse-import-check
+      IMPORT_RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+      IMPORT_COMMIT: ${{ github.event.workflow_run.head_sha || inputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || inputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-django.txt
+      - run: python manage.py migrate --noinput
+      - name: Import verified artifact into disposable database
+        env:
+          PULSE_IMPORT_TOKEN: ${{ github.token }}
+        run: |
+          python manage.py shell <<'PY'
+          import hashlib, os
+          from pathlib import Path
+          from apps.calculators.github_import import import_github_artifact
+          run = int(os.environ["IMPORT_RUN_ID"])
+          commit = os.environ["IMPORT_COMMIT"]
+          artifact = import_github_artifact(run, commit, os.environ["PULSE_IMPORT_TOKEN"])
+          assert artifact.git_commit == commit and artifact.ci_run == run
+          path = Path(os.environ["CALCULATOR_ARTIFACT_ROOT"]) / artifact.sha256 / "bundle.js"
+          assert hashlib.sha256(path.read_bytes()).hexdigest() == artifact.sha256
+          again = import_github_artifact(run, commit, os.environ["PULSE_IMPORT_TOKEN"])
+          assert again.pk == artifact.pk
+          print("Verified import and repeat import passed")
+          PY
