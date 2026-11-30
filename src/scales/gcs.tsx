@@ -34,16 +34,16 @@ export default function GcsTool({onBack}:{onBack:()=>void}){
  const copyResult=async()=>{const text=result;try{await navigator.clipboard.writeText(text);setCopied(true);setCopyError(false);}catch{setCopyError(true);setCopied(false);}};
  return      <>
       <div className="page-heading"><span className="overline">{gcsMeta.category}</span><h1>{gcsMeta.title}</h1><p className="muted">{gcsMeta.subtitle}</p></div>
-      <button className="back" onClick={onBack}><ArrowLeft size={17}/> Все шкалы</button>
+      <button className="back" onClick={onBack}><ArrowLeft size={17}/> {revisionText("backLabel", "Все шкалы")}</button>
       <section className="calculator"><div className="calchead"><div><span className="overline">GLASGOW COMA SCALE</span><h2>{gcsMeta.cardTitle}</h2></div><div className="score">{total??"—"}<small>/15</small></div></div>
-       <p className="disclaimer">{gcsMeta.instruction}</p><div className="gcsgrid">{gcs.map((category,i)=><label key={category.name}><span>{category.name}</span><select aria-invalid={attempted&&gcsMeta.validation.components.required&&!scores[i]} style={attempted&&gcsMeta.validation.components.required&&!scores[i]?{borderColor:"#dc2626"}:undefined} value={scores[i]} onChange={e=>{setScores(prev=>prev.map((v,j)=>i===j?e.target.value:v));setCopied(false);setCopyError(false);}}><option value="">Выберите</option>{gcsMeta.validation.components.allowNotTestable&&<option value="NT">Не оценивается (NT)</option>}{category.values.map(([name,value])=><option key={value} value={value}>{value} — {name}</option>)}</select><FieldFeedback issue={attempted&&gcsMeta.validation.components.required&&!scores[i]?{kind:"error",message:"Выберите ответ или NT."}:undefined}/></label>)}</div>
-       <div className="result"><span>Результат</span><strong>{result}</strong></div>
+       <p className="disclaimer">{gcsMeta.instruction}</p><div className="gcsgrid">{gcs.map((category,i)=><label key={category.name}><span>{category.name}</span><select aria-invalid={attempted&&gcsMeta.validation.components.required&&!scores[i]} style={attempted&&gcsMeta.validation.components.required&&!scores[i]?{borderColor:"#dc2626"}:undefined} value={scores[i]} onChange={e=>{setScores(prev=>prev.map((v,j)=>i===j?e.target.value:v));setCopied(false);setCopyError(false);}}><option value="">{revisionText("placeholder", "Выберите")}</option>{gcsMeta.validation.components.allowNotTestable&&<option value="NT">{revisionText("uiText1", "Не оценивается (NT)")}</option>}{category.values.map(([name,value])=><option key={value} value={value}>{value} — {name}</option>)}</select><FieldFeedback issue={attempted&&gcsMeta.validation.components.required&&!scores[i]?{kind:"error",message:"Выберите ответ или NT."}:undefined}/></label>)}</div>
+       <div className="result"><span>{revisionText("resultLabel", "Результат")}</span><strong>{result}</strong></div>
 
        <button className="copy-button" disabled={!scores.every(Boolean)} onClick={copyResult}>{copied?<Check size={18}/>:<Copy size={18}/>} {copied?"Скопировано":"Копировать результат"}</button>
-       <button className="copy-button" onClick={()=>setAttempted(true)}>Рассчитать</button>
- <button className="back reset-fields" onClick={()=>{setAttempted(false);setScores(["","",""]);setCopied(false);setCopyError(false);}}>Сбросить поля</button>{copyError&&<p role="alert" className="copy-error">Не удалось скопировать текст. Проверьте разрешение доступа к буферу обмена.</p>}
+       <button className="copy-button" onClick={()=>setAttempted(true)}>{revisionText("calculateLabel", "Рассчитать")}</button>
+ <button className="back reset-fields" onClick={()=>{setAttempted(false);setScores(["","",""]);setCopied(false);setCopyError(false);}}>{revisionText("resetLabel", "Сбросить поля")}</button>{copyError&&<p role="alert" className="copy-error">{revisionText("uiText2", "Не удалось скопировать текст. Проверьте разрешение доступа к буферу обмена.")}</p>}
        <p className="disclaimer">{gcsMeta.disclaimer}</p>
-       <p className="disclaimer">Источник: <a href={gcsMeta.sourceUrl} target="_blank" rel="noopener noreferrer">{gcsMeta.sourceLabel}</a></p>
+       <p className="disclaimer">{revisionText("uiText3", "Источник:")} <a href={gcsMeta.sourceUrl} target="_blank" rel="noopener noreferrer">{gcsMeta.sourceLabel}</a></p>
       </section>
      </>;
 }
