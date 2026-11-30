@@ -39,3 +39,9 @@ revision=create_revision("clinical_content",article.pk,"patch",actor,snapshot,"I
 transition_revision(revision.pk,"review",actor)
 transition_revision(revision.pk,"validated",actor)
 publish_revision(revision.pk,actor)
+
+from django.urls import reverse
+from pathlib import Path
+draft_snapshot={"title":article.title,"description":"Browser draft","clinical_enabled":True,"study_enabled":True,"clinical":[{"type":"heading","value":{"text":"Copy browser marker","level":"h2"}}],"study":[{"type":"heading","value":{"text":"Study draft marker","level":"h2"}}],"sources":[]}
+draft=create_revision("clinical_content",article.pk,"patch",actor,draft_snapshot,"Browser draft")
+Path("/tmp/pulse-browser-draft-url").write_text(reverse("pulse_draft_edit",args=[draft.pk]))

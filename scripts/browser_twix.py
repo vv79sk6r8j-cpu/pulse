@@ -1,0 +1,38 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+base="http://127.0.0.1:8000"
+url=base+Path("/tmp/pulse-browser-draft-url").read_text().strip()
+out=Path("browser-artifacts")
+out.mkdir(exist_ok=True)
+with sync_playwright() as p:
+    browser=p.chromium.launch()
+    page=browser.new_page(viewport={"width":1440,"height":900})
+    try:
+        page.goto(url)
+        page.locator('input[name="username"]').fill("browser-ci")
+        page.locator('input[name="password"]').fill("ci-only-browser-password")
+        page.locator('button[type="submit"]').first.click()
+        page.wait_for_url(url)
+        clinical=page.locator('[data-pulse-mode="clinical"]')
+        study=page.locator('[data-pulse-mode="study"]')
+        expect(clinical).to_be_visible()
+        expect(study).to_be_visible()
+        expect(clinical.locator('input[value="Copy browser marker"]')).to_be_visible()
+        expect(study.locator('input[value="Study draft marker"]')).to_be_visible()
+        clinical.locator('[data-pulse-transfer] summary').first.click()
+        clinical.locator('button[value="transfer:clinical:copy:0"]').click()
+        expect(study.locator('input[value="Copy browser marker"]')).to_be_visible()
+        expect(clinical.locator('input[value="Copy browser marker"]')).to_be_visible()
+        clinical.locator('[data-pulse-transfer] summary').first.click()
+        clinical.locator('button[value="transfer:clinical:move:0"]').click()
+        expect(clinical.locator('input[value="Copy browser marker"]')).to_have_count(0)
+        expect(study.locator('input[value="Copy browser marker"]')).to_have_count(2)
+        study.locator('button[value="transfer:study:copy:all"]').click()
+        expect(clinical.locator('input[value="Study draft marker"]')).to_be_visible()
+        page.once("dialog",lambda dialog: dialog.dismiss())
+        clinical.locator('button[value="transfer:clinical:replace:all"]').click()
+        expect(study.locator('input[value="Copy browser marker"]')).to_have_count(2)
+        page.screenshot(path=str(out/"twix-editor.png"),full_page=True)
+    finally:
+        page.screenshot(path=str(out/"twix-final.png"),full_page=True)
+        browser.close()
