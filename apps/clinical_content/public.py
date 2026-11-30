@@ -1,0 +1,14 @@
+from django.shortcuts import render
+from django.http import Http404
+from .blocks import TheoryBlocks
+
+def render_article(request,revision):
+    snapshot=revision.snapshot
+    modes=[mode for mode in ("clinical","study") if snapshot.get(mode+"_enabled",False)]
+    if not modes:
+        raise Http404
+    mode=request.GET.get("mode","clinical")
+    if mode not in modes:
+        mode=modes[0]
+    content=TheoryBlocks(required=False).to_python(snapshot.get(mode,[]))
+    return render(request,"relations/preview.html",{"revision":revision,"snapshot":snapshot,"modes":modes,"mode":mode,"content":content,"public":True})

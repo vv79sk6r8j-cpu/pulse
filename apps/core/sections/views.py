@@ -43,6 +43,12 @@ def material_page(request, key, slug):
         if target.slug == slug or not target.legacy_key:
             raise Http404
         return HttpResponsePermanentRedirect(reverse("material-" + key, kwargs={"slug": target.slug}))
+    if key == "clinical_content":
+        from apps.relations.editorial import RevisionRecord
+        revision = RevisionRecord.objects.filter(namespace=key,material_id=material.pk,status="published").first()
+        if revision and "clinical_enabled" in revision.snapshot:
+            from apps.clinical_content.public import render_article
+            return render_article(request,revision)
     if not material.legacy_key:
         raise Http404("Material renderer not yet available")
     related = []
