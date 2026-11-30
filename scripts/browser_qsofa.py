@@ -79,6 +79,14 @@ with sync_playwright() as p:
             expect(inputs.nth(0)).to_have_value("")
             expect(frame.locator(".result")).to_have_count(0)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            child = page.locator("iframe").element_handle().content_frame()
+            assert child.evaluate("document.head.querySelector('style').textContent.length > 100")
+            assert child.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Calculator iframe overflows horizontally"
+            for field in frame.locator("input, select").all():
+                expect(field).to_be_visible()
+                bounds = field.bounding_box()
+                assert bounds and bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= viewport["width"] + 1
+
             bundle = Path(public_fixture["bundle"])
             original = bundle.read_bytes()
             try:
