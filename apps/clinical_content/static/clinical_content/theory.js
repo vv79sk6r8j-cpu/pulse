@@ -57,3 +57,29 @@ document.querySelectorAll(".theory-algorithm").forEach((root,index)=>{
  toggle.addEventListener("click",()=>{const show=!host.hidden;host.hidden=show;fallback.open=show;toggle.textContent=show?"Показать схему":"Показать текстовый вариант";toggle.setAttribute("aria-expanded",String(show));});
  root.insertBefore(toggle,host);
 });
+
+document.querySelectorAll(".theory-algorithm").forEach((root,index)=>{
+ const host=root.querySelector(".algorithm-diagram"),nodes=[...root.querySelectorAll("[data-node]")];if(!host||!nodes.length)return;
+ const keys=new Map(nodes.map((n,i)=>[n.dataset.node,i]));
+ const edges=nodes.flatMap((n,i)=>[...n.querySelectorAll("[data-target]")].filter(e=>keys.has(e.dataset.target)).map(e=>({from:i,to:keys.get(e.dataset.target),label:e.querySelector("span").textContent})));
+ const levels=nodes.map(()=>-1);levels[0]=0;const queue=[0];while(queue.length){const i=queue.shift();edges.filter(e=>e.from===i).forEach(e=>{if(levels[e.to]<0){levels[e.to]=levels[i]+1;queue.push(e.to);}});}
+ levels.forEach((l,i)=>{if(l<0)levels[i]=Math.max(...levels)+1;});
+ const rows=Array.from({length:Math.max(...levels)+1},(_,l)=>nodes.map((_,i)=>i).filter(i=>levels[i]===l));
+ const width=Math.max(440,...rows.map(row=>row.length*240+100)),height=rows.length*150+80;
+ const pos=[];rows.forEach((row,l)=>row.forEach((i,k)=>pos[i]={x:width*(k+1)/(row.length+1),y:65+l*150}));
+ const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 "+width+" "+height);svg.setAttribute("width",width);svg.setAttribute("role","img");svg.setAttribute("aria-label","Схема переходов алгоритма");
+ const add=(tag,attrs,txt,parent=svg)=>{const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));if(txt!==undefined)el.textContent=txt;parent.append(el);return el;};
+ const markerId="algorithm-arrow-"+index,defs=add("defs",{}),marker=add("marker",{id:markerId,markerWidth:8,markerHeight:8,refX:7,refY:4,orient:"auto"},undefined,defs);add("path",{d:"M0 0 L8 4 L0 8 Z",fill:"currentColor"},undefined,marker);
+ edges.forEach((e,k)=>{const a=pos[e.from],b=pos[e.to],back=levels[e.to]<=levels[e.from],lane=width-15-(k%5)*12;
+ const d=back?"M "+(a.x+90)+" "+a.y+" H "+lane+" V "+(b.y-42)+" H "+b.x+" V "+(b.y-34):"M "+a.x+" "+(a.y+34)+" V "+((a.y+b.y)/2)+" H "+b.x+" V "+(b.y-34);
+ add("path",{d,fill:"none",stroke:"currentColor","stroke-width":1.5,"marker-end":"url(#"+markerId+")"});
+ add("text",{x:back?lane-5:(a.x+b.x)/2,y:back?b.y-48:(a.y+b.y)/2-5,"text-anchor":back?"end":"middle",fill:"currentColor","font-size":12},e.label);
+ });
+ nodes.forEach((node,i)=>{const {x,y}=pos[i],decision=edges.filter(e=>e.from===i).length>1;const link=add("a",{href:"#algorithm-"+index+"-"+i,"aria-label":node.dataset.node,tabindex:0});
+ if(decision)add("polygon",{points:x+","+(y-34)+" "+(x+90)+","+y+" "+x+","+(y+34)+" "+(x-90)+","+y,fill:"#20323a",stroke:"#d6a347"},undefined,link);
+ else add("rect",{x:x-90,y:y-34,width:180,height:68,rx:8,fill:"#20323a",stroke:"#19a99c"},undefined,link);
+ add("text",{x,y:y+4,"text-anchor":"middle",fill:"#eef6f6","font-size":13},node.dataset.node,link);
+ });
+ const viewport=document.createElement("div");viewport.className="algorithm-svg-scroll";viewport.append(svg);host.prepend(viewport);
+ const label=document.createElement("label");label.textContent="Масштаб схемы ";const zoom=document.createElement("input");zoom.type="range";zoom.min="60";zoom.max="180";zoom.value="100";zoom.setAttribute("aria-label","Масштаб схемы");zoom.addEventListener("input",()=>svg.setAttribute("width",width*Number(zoom.value)/100));label.append(zoom);host.prepend(label);
+});
