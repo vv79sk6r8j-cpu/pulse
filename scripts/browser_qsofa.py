@@ -75,6 +75,33 @@ with sync_playwright() as p:
                 inputs.nth(1).fill(str(bp))
                 select.select_option(mental)
                 expect(frame.locator(".result strong")).to_contain_text(f"qSOFA: {score}/3")
+            child = page.locator("iframe").element_handle().content_frame()
+            expected = frame.locator(".result strong").inner_text()
+            child.evaluate("""() => {
+                window.copyProbe = "";
+                Object.defineProperty(navigator, "clipboard", {configurable: true, value: {
+                    writeText: async text => { window.copyProbe = text; }
+                }});
+            }""")
+            frame.get_by_role("button", name="Копировать результат").click()
+            expect(frame.get_by_role("button", name="Скопировано")).to_be_visible()
+            assert child.evaluate("window.copyProbe") == expected
+            child.evaluate("""() => {
+                window.copyProbe = "";
+                navigator.clipboard.writeText = async () => { throw new Error("Denied"); };
+                document.execCommand = command => {
+                    if (command !== "copy") return false;
+                    window.copyProbe = document.activeElement.value;
+                    return true;
+                };
+            }""")
+            frame.get_by_role("button", name="Скопировано").click()
+            child.wait_for_function("window.copyProbe !== ''")
+            assert child.evaluate("window.copyProbe") == expected
+            child.evaluate("document.execCommand = () => false")
+            frame.get_by_role("button", name="Скопировано").click()
+            expect(frame.get_by_role("alert")).to_contain_text("вручную")
+            expect(frame.get_by_role("button", name="Копировать результат")).to_be_visible()
             frame.get_by_role("button", name="Сбросить поля").click()
             expect(inputs.nth(0)).to_have_value("")
             expect(frame.locator(".result")).to_have_count(0)
