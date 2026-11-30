@@ -238,26 +238,53 @@ class DraftForm(forms.Form):
     changelog_internal = forms.CharField(label="Техническое описание изменений",widget=forms.Textarea)
     changelog_public = forms.CharField(label="Публичное описание изменений",required=False,widget=forms.Textarea)
 
+from wagtail.blocks import BlockField
+from apps.clinical_content.blocks import TheoryBlocks
+
+
+class TheoryDraftForm(DraftForm):
+    material_type = forms.ChoiceField(label="Тип материала", choices=[("article","Образовательная статья"),("cr","Клинические рекомендации"),("mr","Методические рекомендации"),("algorithm","Алгоритм"),("other","Другое")])
+    clinical_enabled = forms.BooleanField(label="Клинический режим активен", required=False)
+    clinical = BlockField(block=TheoryBlocks(required=False))
+    study_enabled = forms.BooleanField(label="Режим изучения активен", required=False)
+    study = BlockField(block=TheoryBlocks(required=False))
+
+    def __init__(self, *args, **kwargs):
+        initial = dict(kwargs.get("initial") or {})
+        initial.setdefault("material_type", "article")
+        initial.setdefault("clinical_enabled", True)
+        initial.setdefault("study_enabled", True)
+        super().__init__(*args, **{**kwargs, "initial": initial})
+        for key in ("clinical", "study"):
+            self.initial[key] = self.fields[key].block.to_python(initial.get(key, []))
+
+    def content_snapshot(self):
+        return {key: self.cleaned_data[key] for key in ("material_type", "clinical_enabled", "study_enabled")} | {
+            key: self.fields[key].block.get_prep_value(self.cleaned_data[key]) for key in ("clinical", "study")
+        }
+
+
 @permission_required(("relations.view_revisionrecord","relations.change_revisionrecord"), raise_exception=True)
 @require_http_methods(["GET","POST"])
 def draft_edit_view(request, revision_id):
     revision = get_object_or_404(RevisionRecord,pk=revision_id)
     if revision.status not in ("draft","changes"):
         return HttpResponseForbidden()
-    form = DraftForm(request.POST if request.method == "POST" else None,initial={**revision.snapshot,"changelog_internal":revision.changelog_internal,"changelog_public":revision.changelog_public})
+    form_class = TheoryDraftForm if revision.namespace == "clinical_content" and ("clinical" in revision.snapshot or request.method == "GET" or "material_type" in request.POST) else DraftForm
+    form = form_class(request.POST if request.method == "POST" else None,initial={**revision.snapshot,"changelog_internal":revision.changelog_internal,"changelog_public":revision.changelog_public})
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         try:
             from django.db import transaction
             with transaction.atomic():
-                edit_revision(revision.pk,request.user,{**revision.snapshot,"title":data["title"],"description":data["description"]},data["changelog_internal"],data["changelog_public"])
+                edit_revision(revision.pk,request.user,{**revision.snapshot,"title":data["title"],"description":data["description"],**(form.content_snapshot() if isinstance(form,TheoryDraftForm) else {})},data["changelog_internal"],data["changelog_public"])
                 if request.POST.get("action") == "review":
                     transition_revision(revision.pk,"review",request.user)
         except ValidationError as exc:
             form.add_error(None,exc)
         else:
             return redirect("pulse_material_card",namespace=revision.namespace,material_id=revision.material_id)
-    return render(request,"relations/draft_edit.html",{"revision":revision,"form":form})
+    return render(request,"relations/draft_edit.html",{"revision":revision,"form":form,"theory":isinstance(form,TheoryDraftForm)})
 
 @permission_required(("relations.view_revisionrecord","relations.add_revisionrecord"), raise_exception=True)
 @require_http_methods(["GET","POST"])

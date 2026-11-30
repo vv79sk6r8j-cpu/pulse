@@ -1,5 +1,7 @@
 {% extends "wagtailadmin/base.html" %}
 {% block titletag %}Редактор черновика{% endblock %}
+{% block extra_css %}{{ block.super }}{{ form.media.css }}{% endblock %}
+{% block extra_js %}{{ block.super }}{{ form.media.js }}{% endblock %}
 {% block content %}
 {% include "wagtailadmin/shared/header.html" with title="Редактор черновика" %}
 <div class="nice-padding">
@@ -7,7 +9,14 @@
 <p>Изменения не влияют на опубликованный материал.</p>
 <form method="post">{% csrf_token %}
 {% if not revision %}<label for="kind">Тип изменения</label><select name="kind" id="kind" required><option value="patch">PATCH</option><option value="minor">MINOR</option><option value="major">MAJOR</option></select>{% endif %}
-{{ form.as_p }}
+{% if theory %}
+{{ form.non_field_errors }}
+<details open><summary><h2>Паспортная часть</h2></summary>
+{% for field in form %}{% if field.name != "clinical" and field.name != "study" and field.name != "clinical_enabled" and field.name != "study_enabled" %}<div class="w-field">{{ field.label_tag }}{{ field.errors }}{{ field }}</div>{% endif %}{% endfor %}
+</details>
+<details open><summary><h2>Клинический</h2></summary>{{ form.clinical_enabled.label_tag }}{{ form.clinical_enabled }}{{ form.clinical.errors }}{{ form.clinical }}</details>
+<details open><summary><h2>Изучение</h2></summary>{{ form.study_enabled.label_tag }}{{ form.study_enabled }}{{ form.study.errors }}{{ form.study }}</details>
+{% else %}{{ form.as_p }}{% endif %}
 <button class="button" name="action" value="save">Сохранить черновик</button>
 {% if revision %}<button class="button button-secondary" name="action" value="review">Сохранить и отправить на валидацию</button>{% endif %}
 </form></div>
