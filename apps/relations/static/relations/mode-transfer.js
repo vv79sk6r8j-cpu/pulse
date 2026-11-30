@@ -4,9 +4,16 @@
   for(const mode of document.querySelectorAll("[data-pulse-mode]")){
    const source=mode.dataset.pulseMode;
    const target=source==="clinical"?"Изучение":"Клинический";
-   const root=mode.querySelector('[data-streamfield-stream-container]');
-   if(!root)continue;
-   const members=Array.from(root.children).filter(el=>el.matches('[data-streamfield-stream-member]'));
+   const root=mode.querySelector('[data-streamfield-stream-container], [data-streamfield-list-container], .w-panel__content .sequence-container, .sequence-container');
+   const members=root ? Array.from(root.children).filter(el=>el.matches('[data-streamfield-stream-member], [data-streamfield-list-member], .sequence-member')) : [];
+   if(!members.length){
+    const count=mode.querySelector('input[name="'+source+'-count"]');
+    if(count) for(let i=0;i<Number(count.value);i++){
+     const field=mode.querySelector('input[name="'+source+'-'+i+'-type"]');
+     const member=field?.closest('[data-contentpath], .w-panel, .sequence-member') || field?.parentElement;
+     if(member && !members.includes(member))members.push(member);
+    }
+   }
    members.forEach((member,index)=>{
     let menu=member.querySelector(':scope > [data-pulse-transfer]');
     if(!menu){
