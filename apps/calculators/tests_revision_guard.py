@@ -31,3 +31,30 @@ class CalculatorRevisionGuardTests(TestCase):
         self.assertEqual(material.title, original_title)
         self.assertTrue(material.published)
         self.assertEqual(revision.status, RevisionRecord.Status.VALIDATED)
+
+
+    def test_artifact_pin_requires_exact_calculator_and_commit(self):
+        from types import SimpleNamespace
+        from apps.calculators.models import CalculatorArtifact
+        from apps.calculators.artifacts import resolve_revision_artifact
+
+        material = Calculator.objects.get(legacy_key="qSOFA")
+        other = Calculator.objects.exclude(pk=material.pk).first()
+        artifact = CalculatorArtifact.objects.create(
+            calculator=material, sha256="a" * 64, git_commit="b" * 40, ci_run=1,
+        )
+        pin = {"sha256": artifact.sha256, "git_commit": artifact.git_commit}
+        revision = SimpleNamespace(namespace="calculators", material_id=material.pk,
+                                   snapshot={"calculator_artifact": pin})
+        self.assertEqual(resolve_revision_artifact(revision), artifact)
+        revision.material_id = other.pk
+        with self.assertRaises(ValidationError):
+            resolve_revision_artifact(revision)
+        revision.material_id = material.pk
+        pin["git_commit"] = "c" * 40
+        with self.assertRaises(ValidationError):
+            resolve_revision_artifact(revision)
+        pin["git_commit"] = artifact.git_commit
+        pin["sha256"] = "invalid"
+        with self.assertRaises(ValidationError):
+            resolve_revision_artifact(revision)
