@@ -301,3 +301,29 @@ def review_changelog_view(request, revision_id):
         else:
             return redirect("pulse_revision_review",revision_id=revision.pk)
     return render(request,"relations/review_changelog.html",{"revision":revision,"form":form})
+
+
+from .services import create_material
+
+class NewMaterialForm(DraftForm):
+    namespace = forms.ChoiceField(label="Раздел")
+    slug = forms.SlugField(label="URL-идентификатор",max_length=100)
+
+@permission_required(("relations.view_revisionrecord","relations.add_revisionrecord"),raise_exception=True)
+@require_http_methods(["GET","POST"])
+def material_create_view(request):
+    choices = [(key,label) for key,(model,label) in MATERIAL_TYPES.items() if request.user.has_perm(f"{key}.add_{model.lower()}")]
+    if not choices:
+        return HttpResponseForbidden()
+    form = NewMaterialForm(request.POST if request.method == "POST" else None,initial={"namespace":request.GET.get("namespace"),"changelog_internal":"Первичная редакция"})
+    form.fields["namespace"].choices = choices
+    form.order_fields(["namespace","title","slug","description","changelog_internal","changelog_public"])
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        try:
+            material,revision = create_material(data["namespace"],data["slug"],request.user,{"title":data["title"],"description":data["description"]},data["changelog_internal"],data["changelog_public"])
+        except ValidationError as exc:
+            form.add_error(None,ValidationError(exc.messages))
+        else:
+            return redirect("pulse_material_card",namespace=revision.namespace,material_id=material.pk)
+    return render(request,"relations/material_create.html",{"form":form})

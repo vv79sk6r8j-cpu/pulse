@@ -270,3 +270,24 @@ def edit_review_changelog(revision_id, actor, internal, public, expected_updated
         revision.save(update_fields=["changelog_internal","changelog_public","updated_at"])
         RevisionEvent.objects.create(revision=revision,actor=actor,previous_status=revision.status,new_status=revision.status,comment="Изменение changelog: "+json.dumps({"before":before,"after":after},ensure_ascii=False))
     return revision
+
+
+@transaction.atomic
+def create_material(namespace, slug, actor, snapshot, changelog_internal, changelog_public=""):
+    from django.apps import apps
+    from django.db import IntegrityError
+    from .availability import MODELS
+    if namespace not in MODELS:
+        raise ValidationError("Неизвестный тип материала.")
+    model = apps.get_model(namespace,MODELS[namespace])
+    if not actor.has_perms((f"{namespace}.add_{model._meta.model_name}","relations.add_revisionrecord")):
+        raise PermissionDenied
+    material = model(slug=slug,title=snapshot["title"],description=snapshot.get("description",""),published=False)
+    material.full_clean()
+    try:
+        with transaction.atomic():
+            material.save()
+    except IntegrityError as exc:
+        raise ValidationError("Не удалось создать материал: проверьте уникальность адреса.") from exc
+    revision = create_revision(namespace,material.pk,"patch",actor,snapshot,changelog_internal,changelog_public)
+    return material, revision

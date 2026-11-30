@@ -1,0 +1,7 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}Создание материала{% endblock %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title="Создание материала" %}
+<div class="nice-padding"><p>Первая редакция: <strong>1.0.0 — Черновик</strong>. Материал не будет доступен пользователям.</p>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button class="button">Создать материал и черновик</button></form></div>
+{% endblock %}
