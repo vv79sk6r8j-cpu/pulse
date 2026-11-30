@@ -67,3 +67,31 @@ jobs:
         with:
           name: browser-diagnostics-${{ matrix.browser }}
           path: browser-artifacts/
+
+  qsofa-bundle:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npx vite build --config vite.qsofa.config.ts
+      - name: Generate bundle manifest
+        run: |
+          python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path("calculator_build/qsofa")
+          assert sorted(p.name for p in root.iterdir()) == ["bundle.js"], "Unexpected bundle dependencies"
+          payload = (root / "bundle.js").read_bytes()
+          assert payload, "Empty bundle"
+          manifest = {"calculator": "qSOFA", "sha256": hashlib.sha256(payload).hexdigest(),
+                      "git_commit": os.environ["GITHUB_SHA"], "ci_run": int(os.environ["GITHUB_RUN_ID"])}
+          (root / "manifest.json").write_text(json.dumps(manifest, indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qsofa-bundle-${{ github.sha }}
+          path: calculator_build/qsofa/
+          if-no-files-found: error
