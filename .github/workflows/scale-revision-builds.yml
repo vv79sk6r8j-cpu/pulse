@@ -24,7 +24,28 @@ jobs:
           python -m pip install playwright
           python -m playwright install --with-deps chromium
           python scripts/browser_scale_revisions.py
+      - run: python scripts/scale_manifests.py
       - uses: actions/upload-artifact@v4
         with:
-          name: scale-revision-smoke-${{ github.sha }}
-          path: calculator_build/
+          name: scale-rass-${{ github.sha }}
+          path: calculator_build/rass/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scale-gcs-${{ github.sha }}
+          path: calculator_build/gcs/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scale-four-${{ github.sha }}
+          path: calculator_build/four/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scale-asa-${{ github.sha }}
+          path: calculator_build/asa/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scale-sofa-${{ github.sha }}
+          path: calculator_build/sofa/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scale-kdigo-${{ github.sha }}
+          path: calculator_build/kdigo/
