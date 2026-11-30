@@ -30,13 +30,14 @@ with sync_playwright() as p:
         frame.get_by_role("button", name="Рассчитать").click()
         expect(frame.locator(".result")).to_have_count(0)
         child = iframe.element_handle().content_frame()
-        assert child.evaluate("""async () => {
+        isolation = child.evaluate("""async () => {
           let parentBlocked=false, cookieBlocked=false, fetchBlocked=false;
           try { void parent.document.body; } catch { parentBlocked=true; }
           try { void document.cookie; } catch { cookieBlocked=true; }
           try { await fetch('https://example.invalid/'); } catch { fetchBlocked=true; }
-          return parentBlocked && cookieBlocked && fetchBlocked;
+          return {parentBlocked, cookieBlocked, fetchBlocked};
         }""")
+        assert all(isolation.values()), f"Sandbox isolation failed: {isolation}"
         bundle = Path(fixture["bundle"])
         original = bundle.read_bytes()
         try:
