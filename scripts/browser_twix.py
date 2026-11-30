@@ -29,7 +29,9 @@ with sync_playwright() as p:
         expect(clinical.locator('input[name$="-value-text"]')).to_have_count(0)
         expect(study.locator('input[name$="-value-text"]')).to_have_count(3)
         study.locator('button[value="transfer:study:copy:all"]').click()
-        expect(clinical.locator('input[name$="-value-text"]')).to_be_visible()
+        expect(clinical.locator('input[name$="-value-text"]')).to_have_count(3)
+        for index, value in enumerate(["Study draft marker","Copy browser marker","Copy browser marker"]):
+            expect(clinical.locator('input[name$="-value-text"]').nth(index)).to_have_value(value)
         page.once("dialog",lambda dialog: dialog.dismiss())
         clinical.locator('button[value="transfer:clinical:replace:all"]').click()
         expect(study.locator('input[name$="-value-text"]')).to_have_count(3)
