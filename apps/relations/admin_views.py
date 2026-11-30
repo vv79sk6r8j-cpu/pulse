@@ -1,6 +1,6 @@
 from django.contrib.auth.decorators import permission_required
 from django.shortcuts import render
-from django.http import Http404
+from django.http import Http404, HttpResponseForbidden
 from .editorial import RevisionRecord
 from .comparison import compare_revisions
 
@@ -34,13 +34,13 @@ from .availability import material_availability
 def review_view(request, revision_id):
     revision = get_object_or_404(RevisionRecord, pk=revision_id)
     can_validate = request.user.has_perm("relations.validate_revisionrecord")
-    if not can_validate and revision.status != "validated":
-        raise PermissionDenied
+    if not can_validate and revision.status not in ("validated", "changes"):
+        return HttpResponseForbidden()
     error = ""
     if request.method == "POST":
         target = request.POST.get("decision")
-        if target not in ("validated","changes") or (not can_validate and target != "changes"):
-            raise PermissionDenied
+        if target not in ("validated","changes") or (not can_validate and (target != "changes" or revision.status != "validated")):
+            return HttpResponseForbidden()
         try:
             transition_revision(revision.pk,target,request.user,request.POST.get("notes","").strip())
         except ValidationError as exc:

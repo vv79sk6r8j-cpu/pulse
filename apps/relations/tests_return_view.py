@@ -22,3 +22,6 @@ class ReturnViewTests(TestCase):
         r.refresh_from_db()
         self.assertEqual(r.status,"changes")
         self.assertIsNone(r.validated_at)
+
+        self.assertEqual(self.client.get(url).status_code,200)
+        self.assertEqual(self.client.post(url,{"decision":"changes","notes":"Again"}).status_code,403)
