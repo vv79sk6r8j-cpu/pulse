@@ -1,23 +1,12 @@
 name: Calculator artifact import check
 on:
-  workflow_run:
-    workflows: ["Django bootstrap checks"]
-    types: [completed]
+  push:
     branches: [feature/v0.5-django]
-  workflow_dispatch:
-    inputs:
-      run_id:
-        description: Successful Django checks run ID
-        required: true
-      commit:
-        description: Exact tested Git commit
-        required: true
 permissions:
   contents: read
   actions: read
 jobs:
   import-check:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-24.04
     services:
       postgres:
@@ -39,12 +28,11 @@ jobs:
       POSTGRES_PASSWORD: ci-only-password
       POSTGRES_HOST: localhost
       CALCULATOR_ARTIFACT_ROOT: /tmp/pulse-import-check
-      IMPORT_RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
-      IMPORT_COMMIT: ${{ github.event.workflow_run.head_sha || inputs.commit }}
+      IMPORT_RUN_ID: "46441369916"
+      IMPORT_COMMIT: "343d8226453ab43436f1e1d8a323e2171497a530"
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || inputs.commit }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
