@@ -18,7 +18,7 @@ with sync_playwright() as p:
     encoded = base64.b64encode(payload).decode("ascii")
     # Match the production revision context, without requiring a Django database.
     defaults = Path("src/scales/qsofa-texts.ts").read_text()
-    values = json.loads(defaults.split("=", 1)[1].split(";", 1)[0].strip())
+    values = json.loads(defaults[defaults.index("{"):defaults.rindex("}") + 1])
     assert len(values) == 17 and "respLabel" in values
     values["respLabel"] = "CI candidate respiratory marker"
     texts = json.dumps(values)
