@@ -8,11 +8,24 @@
 <select id="left" name="left">{% for r in revisions %}<option value="{{ r.pk }}" {% if r.pk == left.pk %}selected{% endif %}>{{ r.version }} — {{ r.get_status_display }}</option>{% endfor %}</select>
 <label for="right">Сравниваемая редакция</label>
 <select id="right" name="right">{% for r in revisions %}<option value="{{ r.pk }}" {% if r.pk == right.pk %}selected{% endif %}>{{ r.version }} — {{ r.get_status_display }}</option>{% endfor %}</select>
+<label for="mode">Режим сравнения</label>
+<select id="mode" name="mode"><option value="parallel" {% if mode == "parallel" %}selected{% endif %}>Параллельный</option><option value="unified" {% if mode == "unified" %}selected{% endif %}>Объединённый</option></select>
 <button class="button" type="submit">Сравнить</button>
 </form>
-<table class="listing" style="table-layout:fixed">
+<style>
+.pulse-diff del {background:#fee2e2;color:#991b1b;text-decoration:line-through;}
+.pulse-diff ins {background:#dcfce7;color:#166534;text-decoration:none;}
+.pulse-diff td {overflow-wrap:anywhere;white-space:pre-wrap;}
+</style>
+<p><span style="color:#991b1b">− Удалено</span> · <span style="color:#166534">+ Добавлено</span></p>
+{% if mode == "unified" %}
+<table class="listing pulse-diff"><thead><tr><th>Поле</th><th>{{ left.version }} — {{ left.get_status_display }} → {{ right.version }} — {{ right.get_status_display }}</th></tr></thead>
+<tbody>{% for change in result.changes %}<tr><th>{{ change.path|join:" / " }}</th><td>{% if change.segments %}{% for segment in change.segments %}{% if segment.kind == "equal" %}{{ segment.before }}{% else %}{% if segment.before %}<del>{{ segment.before }}</del>{% endif %}{% if segment.after %}<ins>{{ segment.after }}</ins>{% endif %}{% endif %}{% endfor %}{% else %}{% if change.kind != "added" %}<del>{{ change.before }}</del>{% endif %} {% if change.kind != "removed" %}<ins>{{ change.after }}</ins>{% endif %}{% endif %}</td></tr>{% empty %}<tr><td colspan="2">Изменений нет</td></tr>{% endfor %}</tbody></table>
+{% else %}
+<table class="listing pulse-diff" style="table-layout:fixed">
 <thead><tr><th>Поле</th><th>{{ left.version }} — {{ left.get_status_display }}</th><th>{{ right.version }} — {{ right.get_status_display }}</th></tr></thead>
 <tbody>{% for change in result.changes %}<tr><th>{{ change.path|join:" / " }}</th><td style="overflow-wrap:anywhere;white-space:pre-wrap">{% if change.kind != "added" %}<del>{{ change.before }}</del>{% endif %}</td><td style="overflow-wrap:anywhere;white-space:pre-wrap">{% if change.kind != "removed" %}<ins>{{ change.after }}</ins>{% endif %}</td></tr>{% empty %}<tr><td colspan="3">Изменений нет</td></tr>{% endfor %}</tbody>
 </table>
+{% endif %}
 </div>
 {% endblock %}

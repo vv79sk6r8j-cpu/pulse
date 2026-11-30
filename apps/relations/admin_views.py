@@ -17,4 +17,7 @@ def compare_view(request, namespace, material_id):
     if left is None or right is None:
         raise Http404
     result = compare_revisions(left.pk,right.pk,request.user)
-    return render(request,"relations/compare.html",{"revisions":revisions,"left":left,"right":right,"result":result})
+    mode = request.GET.get("mode", "parallel")
+    if mode not in ("parallel", "unified"):
+        mode = "parallel"
+    return render(request,"relations/compare.html",{"revisions":revisions,"left":left,"right":right,"result":result,"mode":mode})

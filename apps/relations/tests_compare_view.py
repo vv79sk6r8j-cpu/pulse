@@ -17,3 +17,11 @@ class CompareViewTests(TestCase):
         self.assertContains(response,"Old")
         self.assertContains(response,"New")
         self.assertEqual(self.client.get(url,{"left":999999}).status_code,404)
+
+        unified = self.client.get(url,{"left":a.pk,"right":b.pk,"mode":"unified"})
+        self.assertEqual(unified.status_code,200)
+        self.assertEqual(unified.context["mode"],"unified")
+        self.assertContains(unified,"<del>Old</del>",html=True)
+        self.assertContains(unified,"<ins>New</ins>",html=True)
+        self.assertEqual(unified.context["left"].pk,a.pk)
+        self.assertEqual(unified.context["right"].pk,b.pk)
