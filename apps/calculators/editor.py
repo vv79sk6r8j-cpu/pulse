@@ -78,17 +78,31 @@ class QsofaDraftForm(DraftForm):
 
 
 class ScaleDraftForm(DraftForm):
-    """Immutable compiled scale; source and embedded texts remain in the bundle."""
+    """Draft source is editable; publication requires a verified rebuilt artifact."""
     def __init__(self, *args, **kwargs):
         material_id = kwargs.pop("material_id")
         super().__init__(*args, **kwargs)
         from .models import CalculatorArtifact
         artifacts = CalculatorArtifact.objects.filter(calculator_id=material_id).order_by("-created_at", "-pk")
         pin = self.initial.get("calculator_artifact") or {}
-        self.fields["artifact"] = forms.ModelChoiceField(queryset=artifacts, required=True,
+        self.fields["artifact"] = forms.ModelChoiceField(queryset=artifacts, required=False,
             label="Проверенная сборка", initial=artifacts.filter(sha256=pin.get("sha256"), git_commit=pin.get("git_commit")).first())
         self.fields["artifact"].label_from_instance = lambda item: f"{item.git_commit[:12]} · SHA-256 {item.sha256[:12]} · CI {item.ci_run}"
 
+        self.fields["source_draft"] = forms.CharField(
+            label="Изменённый исходник инструмента", required=False, strip=False,
+            max_length=48000, initial=self.initial.get("calculator_source_draft", ""),
+            widget=forms.Textarea(attrs={"rows": 15, "data-pulse-code-editor": ""}),
+            help_text="Вставьте полный исходник. Изменения требуют новой проверенной сборки.")
+
     def content_snapshot(self):
         artifact = self.cleaned_data["artifact"]
-        return {"calculator_texts": {}, "calculator_artifact": {"sha256": artifact.sha256, "git_commit": artifact.git_commit}}
+        source = self.cleaned_data["source_draft"]
+        if not source and "calculator_source_draft" in self.initial:
+            raise forms.ValidationError("Нельзя удалить изменённый исходник обычным сохранением.")
+        if not source and not artifact:
+            raise forms.ValidationError("Выберите проверенную сборку.")
+        snapshot = {"calculator_texts": {}, "calculator_artifact": {"sha256": artifact.sha256, "git_commit": artifact.git_commit} if artifact and not source else None}
+        if source:
+            snapshot["calculator_source_draft"] = source
+        return snapshot
