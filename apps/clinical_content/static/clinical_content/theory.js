@@ -36,3 +36,24 @@ document.querySelectorAll(".theory-chart").forEach(root=>{
  s.points.forEach(([x,y])=>{const el=bar?add("rect",{x:X(x)+(i-series.length/2)*bw,y:Math.min(Y(0),Y(y)),width:bw,height:Math.abs(Y(y)-Y(0)),fill:color}):add("circle",{cx:X(x),cy:Y(y),r:4,fill:color});el.setAttribute("tabindex","0");const label=s.name+": "+x+", "+y;el.setAttribute("aria-label",label);add("title",{},label,el);el.addEventListener("focus",()=>status.textContent=label);el.addEventListener("click",()=>status.textContent=label);});});
  const status=document.createElement("p");status.setAttribute("aria-live","polite");root.querySelector(".chart-plot").append(svg,legend,status);
 });
+
+document.querySelectorAll(".theory-algorithm").forEach((root,index)=>{
+ const nodes=[...root.querySelectorAll("[data-node]")], host=root.querySelector(".algorithm-diagram");
+ if(!nodes.length)return;
+ const ids=new Map(nodes.map((n,i)=>[n.dataset.node,"algorithm-"+index+"-"+i]));
+ const diagram=document.createElement("div");diagram.className="algorithm-flow";
+ nodes.forEach((node,i)=>{
+  const card=document.createElement("article");card.className="algorithm-node";card.id=ids.get(node.dataset.node);
+  const title=document.createElement("strong");title.textContent=node.dataset.node;card.append(title,node.querySelector(".algorithm-body").cloneNode(true));
+  const branches=[...node.querySelectorAll("[data-target]")];
+  if(branches.length){const links=document.createElement("div");links.className="algorithm-branches";
+   branches.forEach(branch=>{const link=document.createElement("a");const target=ids.get(branch.dataset.target);link.textContent=(branch.querySelector("span").textContent||"Далее")+" → "+branch.dataset.target;if(target)link.href="#"+target;links.append(link);});card.append(links);}
+  diagram.append(card);
+ });
+ host.append(diagram);
+ const toggle=document.createElement("button");toggle.type="button";toggle.textContent="Показать текстовый вариант";toggle.setAttribute("aria-expanded","true");
+ const fallback=root.querySelector(".algorithm-text");fallback.open=false;
+ toggle.setAttribute("aria-expanded","false");
+ toggle.addEventListener("click",()=>{const show=!host.hidden;host.hidden=show;fallback.open=show;toggle.textContent=show?"Показать схему":"Показать текстовый вариант";toggle.setAttribute("aria-expanded",String(show));});
+ root.insertBefore(toggle,host);
+});
