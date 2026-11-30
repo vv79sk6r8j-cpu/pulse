@@ -16,6 +16,8 @@ def transition_revision(revision_id, target, actor, notes=""):
         raise ValidationError("Недопустимый переход статуса.")
     if not actor.has_perm("relations.change_revisionrecord"):
         raise PermissionDenied
+    if target == S.CHANGES and not notes.strip():
+        raise ValidationError("Укажите причину возврата на доработку.")
     if target in (S.CHANGES, S.VALIDATED):
         if not actor.has_perm("relations.validate_revisionrecord"):
             raise PermissionDenied

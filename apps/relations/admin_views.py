@@ -21,3 +21,26 @@ def compare_view(request, namespace, material_id):
     if mode not in ("parallel", "unified"):
         mode = "parallel"
     return render(request,"relations/compare.html",{"revisions":revisions,"left":left,"right":right,"result":result,"mode":mode})
+
+from django.core.exceptions import ValidationError, PermissionDenied
+from django.shortcuts import get_object_or_404, redirect
+from django.views.decorators.http import require_http_methods
+from .services import transition_revision
+from .editorial import RevisionEvent
+
+@permission_required(("relations.view_revisionrecord","relations.change_revisionrecord","relations.validate_revisionrecord"), raise_exception=True)
+@require_http_methods(["GET","POST"])
+def review_view(request, revision_id):
+    revision = get_object_or_404(RevisionRecord, pk=revision_id)
+    error = ""
+    if request.method == "POST":
+        target = request.POST.get("decision")
+        if target not in ("validated","changes"):
+            raise PermissionDenied
+        try:
+            transition_revision(revision.pk,target,request.user,request.POST.get("notes","").strip())
+        except ValidationError as exc:
+            error = "; ".join(exc.messages)
+        else:
+            return redirect("pulse_revision_review",revision_id=revision.pk)
+    return render(request,"relations/review.html",{"revision":revision,"error":error,"notes":request.POST.get("notes",""),"events":RevisionEvent.objects.filter(revision=revision)})

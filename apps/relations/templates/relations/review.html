@@ -1,0 +1,24 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}Клиническая валидация{% endblock %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title="Клиническая валидация" %}
+<div class="nice-padding">
+<h2>{{ revision.version }} — {{ revision.get_status_display }}</h2>
+<p>{{ revision.namespace }} / {{ revision.material_id }}</p>
+<h3>Техническое описание изменений</h3><p>{{ revision.changelog_internal|linebreaksbr }}</p>
+<h3>Публичное описание изменений</h3><p>{{ revision.changelog_public|linebreaksbr }}</p>
+<a class="button button-secondary" href="{% url 'pulse_revision_compare' revision.namespace revision.material_id %}?right={{ revision.pk }}">Сравнить редакции</a>
+<h3>Содержимое редакции</h3><pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{ revision.snapshot }}</pre>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if revision.status == "review" %}
+<form method="post">{% csrf_token %}
+<label for="notes">Комментарий (обязателен при возврате на доработку)</label>
+<textarea id="notes" name="notes" rows="4">{{ notes }}</textarea>
+<button class="button" name="decision" value="validated">Валидировать</button>
+<button class="button button-secondary" name="decision" value="changes">Отправить на доработку</button>
+</form>
+{% endif %}
+<h3>История решений</h3>
+{% for event in events %}<p>{{ event.created_at }} · {{ event.actor }} · {{ event.get_new_status_display }} — {{ event.comment }}</p>{% empty %}<p>Нет записей</p>{% endfor %}
+</div>
+{% endblock %}
