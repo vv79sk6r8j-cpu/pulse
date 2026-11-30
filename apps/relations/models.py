@@ -17,3 +17,5 @@ class SlugHistory(models.Model):
 from .editorial import RevisionRecord, RevisionEvent
 
 from .editorial import MaterialBlockEvent
+
+from .editorial import MaterialVisibilityEvent

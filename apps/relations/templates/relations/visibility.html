@@ -1,0 +1,19 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}Административная видимость{% endblock %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title="Административная видимость" %}
+{% include "relations/availability.html" %}
+<div class="nice-padding">
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<p>Изменение видимости не изменяет редакцию и не снимает клиническую блокировку.</p>
+{% if material.visibility != "archived" %}
+<form method="post">{% csrf_token %}
+<label for="reason">Причина (обязательно)</label>
+<textarea id="reason" name="reason" required rows="4"></textarea>
+{% if material.visibility == "hidden" %}<button class="button" name="target" value="normal">Восстановить видимость</button>{% else %}<button class="button button-secondary" name="target" value="hidden">Скрыть материал</button>{% endif %}
+</form>
+{% else %}<p>Архивный материал требует отдельной процедуры восстановления.</p>{% endif %}
+<h3>История видимости</h3>
+{% for event in events %}<p>{{ event.created_at }} · {{ event.actor }} · {% if event.new_visibility == "hidden" %}Скрыт{% else %}Видимость восстановлена{% endif %} — {{ event.reason }}</p>{% endfor %}
+</div>
+{% endblock %}

@@ -179,3 +179,22 @@ def block_legacy_material(namespace, material_id, actor, reason):
     material.save()
     MaterialBlockEvent.objects.create(namespace=namespace, material_id=material_id, actor=actor, reason=reason)
     return material
+
+
+@transaction.atomic
+def set_material_visibility(namespace, material_id, target, actor, reason):
+    from django.apps import apps
+    from .availability import MODELS
+    from .editorial import MaterialVisibilityEvent
+    if not actor.has_perm("relations.manage_material_visibility"):
+        raise PermissionDenied
+    if namespace not in MODELS or target not in ("normal","hidden") or not reason.strip():
+        raise ValidationError("Укажите допустимое действие и причину.")
+    material = apps.get_model(namespace,MODELS[namespace]).objects.select_for_update().get(pk=material_id)
+    previous = material.visibility
+    if previous not in ("normal","hidden") or previous == target:
+        raise ValidationError("Недопустимое изменение видимости.")
+    material.visibility = target
+    material.save(update_fields=["visibility"])
+    MaterialVisibilityEvent.objects.create(namespace=namespace,material_id=material_id,actor=actor,previous_visibility=previous,new_visibility=target,reason=reason)
+    return material

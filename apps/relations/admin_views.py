@@ -135,3 +135,23 @@ def unblock_view(request, revision_id):
         else:
             return redirect("pulse_material_unblock",revision_id=revision.pk)
     return render(request,"relations/unblock.html",{"revision":revision,"material":material,"error":error,"availability":material_availability(revision.namespace,revision.material_id)})
+
+
+from .services import set_material_visibility
+from .editorial import MaterialVisibilityEvent
+
+@permission_required("relations.manage_material_visibility", raise_exception=True)
+@require_http_methods(["GET","POST"])
+def visibility_view(request, namespace, material_id):
+    if namespace not in MATERIAL_TYPES:
+        raise Http404
+    material = get_object_or_404(apps.get_model(namespace,MATERIAL_TYPES[namespace][0]),pk=material_id)
+    error = ""
+    if request.method == "POST":
+        try:
+            set_material_visibility(namespace,material_id,request.POST.get("target"),request.user,request.POST.get("reason","").strip())
+        except ValidationError as exc:
+            error = "; ".join(exc.messages)
+        else:
+            return redirect("pulse_material_visibility",namespace=namespace,material_id=material_id)
+    return render(request,"relations/visibility.html",{"material":material,"error":error,"availability":material_availability(namespace,material_id),"events":MaterialVisibilityEvent.objects.filter(namespace=namespace,material_id=material_id).order_by("-created_at","-pk")})

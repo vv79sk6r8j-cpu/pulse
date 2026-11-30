@@ -54,3 +54,15 @@ class MaterialBlockEvent(models.Model):
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
     reason = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class MaterialVisibilityEvent(models.Model):
+    namespace = models.CharField(max_length=32)
+    material_id = models.PositiveBigIntegerField()
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    previous_visibility = models.CharField(max_length=16)
+    new_visibility = models.CharField(max_length=16)
+    reason = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    class Meta:
+        permissions = [("manage_material_visibility", "Может управлять административной видимостью")]
