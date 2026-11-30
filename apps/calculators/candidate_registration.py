@@ -24,3 +24,29 @@ def register_staged_candidate(revision_id, identity):
         artifact.source_text = source
         artifact.save(update_fields=["source_sha256", "source_text"])
     return artifact
+
+
+@transaction.atomic
+def attach_staged_candidate(revision_id, identity, actor):
+    from django.core.exceptions import PermissionDenied
+    from apps.relations.editorial import RevisionEvent
+    from .models import Calculator
+    if not actor.has_perms(("relations.change_revisionrecord", "calculators.change_calculator")):
+        raise PermissionDenied
+    candidate = RevisionRecord.objects.get(pk=revision_id)
+    if candidate.namespace != "calculators":
+        raise ValidationError("Неподдерживаемая редакция.")
+    Calculator.objects.select_for_update().get(pk=candidate.material_id)
+    revision = RevisionRecord.objects.select_for_update().get(pk=revision_id)
+    artifact = register_staged_candidate(revision_id, identity)
+    snapshot = dict(revision.snapshot)
+    snapshot.pop("calculator_source_draft")
+    snapshot["calculator_artifact"] = {"sha256": artifact.sha256, "git_commit": artifact.git_commit}
+    revision.snapshot = snapshot
+    from .revision_validation import validate_calculator_revision
+    validate_calculator_revision(revision)
+    revision.save(update_fields=["snapshot", "updated_at"])
+    RevisionEvent.objects.create(revision=revision, actor=actor,
+        previous_status=revision.status, new_status=revision.status,
+        comment="Привязана сборка CI " + str(artifact.ci_run))
+    return revision

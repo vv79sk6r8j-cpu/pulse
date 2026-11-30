@@ -51,13 +51,17 @@ class CandidateStorageTests(TestCase):
                     read_staged_candidate(revision, identity)
 
     def test_registration_preserves_source(self):
-        from .candidate_registration import register_staged_candidate
+        from .candidate_registration import register_staged_candidate, attach_staged_candidate
+        from .editor import DEFAULT_TEXTS
+        from django.core.exceptions import PermissionDenied
         actor = get_user_model().objects.create_superuser(username="candidate-register", password="test")
         material = Calculator.objects.get(legacy_key="qSOFA")
         source = "export const marker = 42;"
         revision = create_revision("calculators", material.pk, "patch", actor,
             {"title": material.title, "description": "", "calculator_source_draft": source,
              "calculator_artifact": None}, "Candidate")
+        revision.snapshot["calculator_texts"] = DEFAULT_TEXTS.copy()
+        revision.save(update_fields=["snapshot"])
         payload = b"registered candidate"
         manifest = {"calculator": "qSOFA", "source_sha256": hashlib.sha256(source.encode()).hexdigest(),
                     "sha256": hashlib.sha256(payload).hexdigest(), "base_commit": "b"*40, "ci_run": 124}
@@ -72,3 +76,12 @@ class CandidateStorageTests(TestCase):
             self.assertEqual(register_staged_candidate(revision.pk, identity).pk, artifact.pk)
             revision.refresh_from_db()
             self.assertIsNone(revision.snapshot["calculator_artifact"])
+
+            outsider = get_user_model().objects.create_user(username="candidate-outsider")
+            with self.assertRaises(PermissionDenied):
+                attach_staged_candidate(revision.pk, identity, outsider)
+            attached = attach_staged_candidate(revision.pk, identity, actor)
+            self.assertEqual(attached.status, "draft")
+            self.assertNotIn("calculator_source_draft", attached.snapshot)
+            self.assertEqual(attached.snapshot["calculator_artifact"],
+                {"sha256": artifact.sha256, "git_commit": artifact.git_commit})
