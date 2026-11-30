@@ -1,0 +1,12 @@
+{% extends "public/base.html" %}
+{% load static %}
+{% block title %}{{ snapshot.title }} — PULSE{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'clinical_content/theory.css' %}"><script defer src="{% static 'clinical_content/theory.js' %}"></script><link rel="stylesheet" href="{% static 'pulse/frontend/math/katex.min.css' %}"><script defer src="{% static 'pulse/frontend/math/katex.min.js' %}"></script><script defer src="{% static 'pulse/frontend/math/auto-render.min.js' %}"></script><script defer src="{% static 'clinical_content/math.js' %}"></script><link rel="stylesheet" href="{% static 'clinical_content/article.css' %}">{% endblock %}
+{% block breadcrumbs %}<a href="/theory/">Теория</a> / <span aria-current="page">{{ snapshot.title }}</span>{% endblock %}
+{% block content %}
+<article class="pulse-article">
+<p class="article-meta">Версия {{ revision.version }} · {{ revision.published_at|date:"d.m.Y" }}</p>
+{% if modes|length > 1 %}<nav class="article-modes" aria-label="Режим просмотра">{% for item in modes %}<a href="?mode={{ item }}"{% if item == mode %} aria-current="page"{% endif %}>{% if item == "clinical" %}Клинический{% else %}Изучение{% endif %}</a>{% endfor %}</nav>{% endif %}
+{% include "clinical_content/article_body.html" %}
+</article>
+{% endblock %}

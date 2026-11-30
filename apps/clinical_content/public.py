@@ -14,4 +14,6 @@ def render_article(request,revision,material):
     if mode not in modes:
         mode=modes[0]
     content=TheoryBlocks(required=False).to_python(snapshot.get(mode,[]))
-    return render(request,"relations/preview.html",{"revision":revision,"snapshot":snapshot,"modes":modes,"mode":mode,"content":content,"public":True,"related":related})
+    from apps.core.sections.models import Section
+    from apps.core.sections.navigation import navigation_items
+    return render(request,"clinical_content/article.html",{"revision":revision,"snapshot":snapshot,"modes":modes,"mode":mode,"content":content,"public":True,"section":Section.objects.get(key="clinical_content"),"navigation":navigation_items(),"related":related})
