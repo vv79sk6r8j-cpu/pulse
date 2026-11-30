@@ -14,13 +14,34 @@
    results.setAttribute("aria-live","polite");
    const clear=document.createElement("button");
    clear.type="button"; clear.textContent="Очистить выбор";
-   clear.onclick=()=>{id.value="";id.dispatchEvent(new Event("change",{bubbles:true}));input.value="";results.replaceChildren();};
-   wrapper.append(input,clear,results);id.before(wrapper);
+   clear.onclick=()=>{id.value="";id.dispatchEvent(new Event("change",{bubbles:true}));input.value="";selected.textContent="";results.replaceChildren();};
+   const filter=document.createElement("select");
+   filter.setAttribute("aria-label","Раздел поиска");
+   filter.add(new Option("Все разделы",""));
+   for(const option of namespace.options) if(option.value) filter.add(new Option(option.text,option.value));
+   const selected=document.createElement("div");
+   selected.setAttribute("aria-live","polite");
+   wrapper.append(filter,input,clear,selected,results);id.before(wrapper);
+   id.type="hidden";
+   namespace.hidden=true;
+   async function loadSelected(){
+     if(!id.value)return;
+     const params=new URLSearchParams({q:id.value,namespace:namespace.value,exact_id:"1"});
+     try {
+       const response=await fetch(endpoint+"?"+params,{credentials:"same-origin"});
+       if(!response.ok)throw Error();
+       const data=await response.json();
+       const item=data.results.find(x=>String(x.id)===id.value&&x.namespace===namespace.value);
+       selected.textContent=item?item.title+" · "+item.url+" · ID "+item.id+" · "+item.status:"Сохранённая связь недоступна";
+     }catch(e){selected.textContent="Не удалось загрузить сохранённую связь";}
+   }
+   loadSelected();
+   filter.addEventListener("change",()=>search());
    let timer, controller;
    async function search(){
      controller?.abort();controller=new AbortController();
      const current=controller;
-     const params=new URLSearchParams({q:input.value,namespace:namespace.value});
+     const params=new URLSearchParams({q:input.value,namespace:filter.value});
      try {
        const response=await fetch(endpoint+"?"+params,{signal:current.signal,credentials:"same-origin"});
        if(!response.ok) throw Error();
@@ -36,7 +57,7 @@
            namespace.value=item.namespace;id.value=item.id;
            namespace.dispatchEvent(new Event("change",{bubbles:true}));
            id.dispatchEvent(new Event("change",{bubbles:true}));
-           input.value=item.title;results.replaceChildren();
+           input.value=item.title;selected.textContent=button.textContent;results.replaceChildren();
          };
          results.append(button);
        }

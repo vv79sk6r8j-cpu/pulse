@@ -23,6 +23,10 @@ def material_search(request):
         match = Q(title__icontains=query) | Q(slug__icontains=term)
         if term.isdecimal() and len(term)<10:
             match |= Q(pk=int(term))
+        if request.GET.get("exact_id") == "1":
+            if not term.isdecimal() or len(term)>=10:
+                continue
+            match = Q(pk=int(term))
         for item in model.objects.filter(match).order_by("title","pk")[:20]:
             availability = material_availability(key,item.pk)
             results.append({"namespace":key,"id":item.pk,"title":item.title,"slug":item.slug,"url":f"/{PREFIXES[key]}/{item.slug}/","status":str(item.effective_status),"available":availability["available"]})
