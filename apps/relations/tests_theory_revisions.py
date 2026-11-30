@@ -22,8 +22,6 @@ class TheoryRevisionTests(TestCase):
         self.assertEqual(self.revision.snapshot,self.snapshot)
         with self.assertRaises(ValidationError):
             edit_revision(self.revision.pk,self.actor,{"title":"Changed"},"Change")
-        with self.assertRaises(ValidationError):
-            publish_revision(self.revision.pk,self.actor)
         self.revision.refresh_from_db()
         self.assertEqual(self.revision.status,"validated")
         self.assertEqual(self.revision.snapshot,self.snapshot)
@@ -55,4 +53,22 @@ class TheoryRevisionTests(TestCase):
         edit_revision(new.pk,self.actor,changed,"Edit")
         self.revision.refresh_from_db()
         self.assertEqual(self.revision.snapshot,self.snapshot)
+        self.assertEqual(self.revision.status,"archived")
+
+    def test_publication_and_replacement(self):
+        transition_revision(self.revision.pk,"review",self.actor)
+        transition_revision(self.revision.pk,"validated",self.actor)
+        publish_revision(self.revision.pk,self.actor)
+        url="/theory/"+self.article.slug+"/"
+        self.assertContains(self.client.get(url),"Clinical")
+        self.assertNotContains(self.client.get(url,{"mode":"study"}),">Study<")
+        updated=deepcopy(self.snapshot)
+        updated["clinical"][0]["value"]["text"]="New clinical marker"
+        new=create_revision("clinical_content",self.article.pk,"patch",self.actor,updated,"Update")
+        self.assertNotContains(self.client.get(url),"New clinical marker")
+        transition_revision(new.pk,"review",self.actor)
+        transition_revision(new.pk,"validated",self.actor)
+        publish_revision(new.pk,self.actor)
+        self.assertContains(self.client.get(url),"New clinical marker")
+        self.revision.refresh_from_db()
         self.assertEqual(self.revision.status,"archived")

@@ -68,12 +68,25 @@ def publish_revision(revision_id, actor, *, unblock_reason=None, restore_reason=
         raise ValidationError("Используйте процедуру восстановления архивного материала.")
     if revision.status != S.VALIDATED or not revision.validated_at or not revision.reviewer_id:
         raise ValidationError("Редакция не валидирована.")
-    # Only metadata of existing legacy renderers is supported at this stage.
     snapshot = revision.snapshot
-    if not isinstance(snapshot, dict) or set(snapshot) != {"title", "description"}:
+    if not isinstance(snapshot, dict):
         raise ValidationError("Неподдерживаемый формат редакции.")
-    if not material.legacy_key:
-        raise ValidationError("Нет поддерживаемого компонента отображения.")
+    constructor = revision.namespace == "clinical_content" and "clinical_enabled" in snapshot
+    if constructor:
+        from apps.clinical_content.blocks import TheoryBlocks, PassportSourceBlock
+        from wagtail import blocks
+        if not all(isinstance(snapshot.get(mode+"_enabled"), bool) for mode in ("clinical","study")) or not any(snapshot[mode+"_enabled"] for mode in ("clinical","study")):
+            raise ValidationError("Активируйте хотя бы один режим.")
+        for mode in ("clinical","study"):
+            stream = TheoryBlocks(required=False)
+            raw = snapshot.get(mode)
+            if not isinstance(raw,list) or (snapshot[mode+"_enabled"] and not raw):
+                raise ValidationError("Активный режим должен содержать блоки.")
+            stream.clean(stream.to_python(raw))
+        sources = blocks.StreamBlock([("source",PassportSourceBlock())],required=False)
+        sources.clean(sources.to_python(snapshot.get("sources",[])))
+    elif set(snapshot) != {"title","description"} or not material.legacy_key:
+        raise ValidationError("Неподдерживаемый формат редакции или отсутствует компонент отображения.")
     material.title = snapshot["title"]
     material.description = snapshot["description"]
     material.published = True

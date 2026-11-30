@@ -40,7 +40,8 @@ def material_page(request, key, slug):
     if material is None:
         history = get_object_or_404(SlugHistory, namespace=key, slug=slug)
         target = get_object_or_404(model, pk=history.material_id, published=True, visibility='normal', clinical_blocked=False)
-        if target.slug == slug or not target.legacy_key:
+        from apps.relations.availability import material_availability
+        if target.slug == slug or not material_availability(key,target.pk)["available"]:
             raise Http404
         return HttpResponsePermanentRedirect(reverse("material-" + key, kwargs={"slug": target.slug}))
     if key == "clinical_content":

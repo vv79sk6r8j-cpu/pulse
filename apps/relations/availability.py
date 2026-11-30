@@ -22,6 +22,8 @@ def material_availability(namespace, material_id):
             add("archived","Материал архивирован","Создать новую редакцию на основе архивной, валидировать и восстановить при публикации","Редактор, валидатор и сотрудник с правом восстановления")
         if not Section.objects.filter(key=namespace,enabled=True).exists():
             add("section","Раздел отключён в Core","Включить раздел в Core","Администратор")
-        if not material.legacy_key:
+        from .editorial import RevisionRecord
+        constructor = namespace == "clinical_content" and RevisionRecord.objects.filter(namespace=namespace,material_id=material_id,status="published",snapshot__has_key="clinical_enabled").exists()
+        if not material.legacy_key and not constructor:
             add("renderer","Нет поддерживаемого компонента отображения","Подключить компонент отображения","Разработчик")
     return {"available":not reasons,"reasons":reasons,"title":material.title if material else ""}
