@@ -17,8 +17,28 @@ def preview_view(request,revision_id):
             raise PermissionDenied
         from apps.calculators.models import Calculator
         get_object_or_404(Calculator,pk=revision.material_id,legacy_key="qSOFA")
-        from django.conf import settings
-        response=render(request,"public/react.html",{"page":"qSOFA","section":{"title":"Предпросмотр qSOFA"},"enabled_titles":[],"catalog_data":{},"related":[],"calculator_texts":revision.snapshot.get("calculator_texts",{}),"frontend_ready":(settings.BASE_DIR/"frontend_build"/"pulse.js").is_file(),"preview_revision":revision})
+        from django.core.exceptions import ValidationError
+        from apps.calculators.artifact_storage import read_verified_bundle
+        from apps.calculators.artifacts import resolve_revision_artifact
+        from django.utils.html import json_script
+        import base64
+        context = {"revision": revision}
+        try:
+            payload = read_verified_bundle(revision)
+            artifact = resolve_revision_artifact(revision)
+            encoded = base64.b64encode(payload).decode("ascii")
+            texts = json_script(revision.snapshot.get("calculator_texts", {}), "pulse-calculator-texts")
+            context["git_commit"] = artifact.git_commit
+            context["frame_document"] = (
+                '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
+                '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src data:; style-src \'unsafe-inline\'; connect-src \'none\'; form-action \'none\'; base-uri \'none\'">'
+                '</head><body>' + str(texts) +
+                '<div id="root" data-django="true" data-page="qSOFA"></div>' +
+                '<script type="module" src="data:text/javascript;base64,' + encoded + '"></script></body></html>'
+            )
+        except ValidationError as exc:
+            context["error"] = "; ".join(exc.messages)
+        response = render(request, "relations/calculator_preview.html", context)
         response["X-Robots-Tag"]="noindex, nofollow"
         return response
     if revision.namespace != "clinical_content":
