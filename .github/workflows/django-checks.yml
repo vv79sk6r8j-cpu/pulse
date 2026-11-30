@@ -42,6 +42,7 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npx vite build --config vite.django.config.ts
+      - run: npx vite build --config vite.qsofa.config.ts
       - run: npm run build:math
       - run: pip install -r requirements-django.txt
       - run: python manage.py check
@@ -54,6 +55,7 @@ jobs:
       - name: Browser smoke tests
         env:
           DJANGO_SETTINGS_MODULE: config.settings.development
+          CALCULATOR_ARTIFACT_ROOT: /tmp/pulse-calculator-artifacts
         run: |
           python manage.py shell < scripts/browser_seed.py
           python manage.py runserver 127.0.0.1:8000 --noreload > /tmp/pulse-browser-server.log 2>&1 &
@@ -62,6 +64,7 @@ jobs:
           python scripts/browser_smoke.py
           python scripts/browser_twix.py
           python scripts/browser_roles.py
+          python scripts/browser_qsofa.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
