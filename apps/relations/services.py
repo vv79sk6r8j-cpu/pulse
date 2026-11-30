@@ -77,7 +77,8 @@ def publish_revision(revision_id, actor, *, unblock_reason=None, restore_reason=
     if not isinstance(snapshot, dict):
         raise ValidationError("Неподдерживаемый формат редакции.")
     constructor = revision.namespace == "clinical_content" and "clinical_enabled" in snapshot
-    versioned_calculator = revision.namespace == "calculators" and material.legacy_key == "qSOFA"
+    from apps.calculators.scale_registry import VERSIONED_KEYS
+    versioned_calculator = revision.namespace == "calculators" and material.legacy_key in VERSIONED_KEYS and (material.legacy_key == "qSOFA" or "calculator_artifact" in snapshot or "calculator_texts" in snapshot)
     if versioned_calculator:
         if set(snapshot) != {"title", "description", "calculator_texts", "calculator_artifact"}:
             raise ValidationError("Неполная редакция калькулятора.")

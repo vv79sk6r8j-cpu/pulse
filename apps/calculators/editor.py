@@ -75,3 +75,20 @@ class QsofaDraftForm(DraftForm):
         elif "calculator_source_draft" in self.initial:
             raise forms.ValidationError("Нельзя удалить изменённый исходник обычным сохранением.")
         return snapshot
+
+
+class ScaleDraftForm(DraftForm):
+    """Immutable compiled scale; source and embedded texts remain in the bundle."""
+    def __init__(self, *args, **kwargs):
+        material_id = kwargs.pop("material_id")
+        super().__init__(*args, **kwargs)
+        from .models import CalculatorArtifact
+        artifacts = CalculatorArtifact.objects.filter(calculator_id=material_id).order_by("-created_at", "-pk")
+        pin = self.initial.get("calculator_artifact") or {}
+        self.fields["artifact"] = forms.ModelChoiceField(queryset=artifacts, required=True,
+            label="Проверенная сборка", initial=artifacts.filter(sha256=pin.get("sha256"), git_commit=pin.get("git_commit")).first())
+        self.fields["artifact"].label_from_instance = lambda item: f"{item.git_commit[:12]} · SHA-256 {item.sha256[:12]} · CI {item.ci_run}"
+
+    def content_snapshot(self):
+        artifact = self.cleaned_data["artifact"]
+        return {"calculator_texts": {}, "calculator_artifact": {"sha256": artifact.sha256, "git_commit": artifact.git_commit}}

@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from .models import Calculator, CalculatorArtifact
+from .scale_registry import VERSIONED_KEYS
 
 
 @transaction.atomic
@@ -19,7 +20,7 @@ def register_verified_artifact(manifest, payload, *, verified_run_id, verified_c
     digest = manifest["sha256"]
     commit = manifest["git_commit"]
     run = manifest["ci_run"]
-    if (manifest["calculator"] != "qSOFA" or
+    if (not isinstance(manifest["calculator"], str) or manifest["calculator"] not in VERSIONED_KEYS or
         not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest) or
         not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}", commit) or
         type(run) is not int or run <= 0 or run != verified_run_id or commit != verified_commit):
@@ -29,7 +30,7 @@ def register_verified_artifact(manifest, payload, *, verified_run_id, verified_c
     root = getattr(settings, "CALCULATOR_ARTIFACT_ROOT", os.environ.get("CALCULATOR_ARTIFACT_ROOT"))
     if not root:
         raise ValidationError("Хранилище сборок не настроено.")
-    calculator = Calculator.objects.select_for_update().get(legacy_key="qSOFA")
+    calculator = Calculator.objects.select_for_update().get(legacy_key=manifest["calculator"])
     existing = CalculatorArtifact.objects.filter(calculator=calculator, sha256=digest, git_commit=commit).first()
     if existing and (existing.git_commit != commit or existing.ci_run != run):
         raise ValidationError("Артефакт уже зарегистрирован с другими метаданными.")

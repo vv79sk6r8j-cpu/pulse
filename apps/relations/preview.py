@@ -16,7 +16,8 @@ def preview_view(request,revision_id):
         if not request.user.has_perm("calculators.view_calculator"):
             raise PermissionDenied
         from apps.calculators.models import Calculator
-        get_object_or_404(Calculator,pk=revision.material_id,legacy_key="qSOFA")
+        from apps.calculators.scale_registry import VERSIONED_KEYS
+        get_object_or_404(Calculator,pk=revision.material_id,legacy_key__in=VERSIONED_KEYS)
         from django.core.exceptions import ValidationError
         from apps.calculators.artifact_storage import read_verified_bundle
         from apps.calculators.artifacts import resolve_revision_artifact
