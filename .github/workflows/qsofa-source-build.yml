@@ -52,6 +52,8 @@ jobs:
           payload.decode("utf-8")
           Path("src/scales/qsofa.ts").write_bytes(payload)
           PY
+      - name: Reject executable or non-declarative source
+        run: node scripts/validate-qsofa-source.mjs
       - name: Clinical scoring reference cases
         run: |
           node --experimental-strip-types --input-type=module <<'JS'
