@@ -35,3 +35,13 @@ class MaterialSearchTests(TestCase):
         self.assertEqual(self.client.get(self.url).status_code,403)
         user.user_permissions.add(Permission.objects.get(content_type__app_label="relations",codename="view_revisionrecord"),Permission.objects.get(content_type__app_label="calculators",codename="view_calculator"))
         self.assertEqual({x["namespace"] for x in self.search(q="98765",exact_id="1")},{"calculators"})
+
+    def test_slug_scope(self):
+        from django.db import IntegrityError, transaction
+        self.article.slug = self.calc.slug
+        self.article.save()
+        results = self.search(q=self.calc.slug)
+        self.assertEqual({x["namespace"] for x in results},{"calculators","clinical_content"})
+        self.assertEqual(len({x["url"] for x in results}),2)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Calculator.objects.create(title="Duplicate slug",slug=self.calc.slug,published=False)
