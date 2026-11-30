@@ -2,7 +2,10 @@ from django.shortcuts import render
 from django.http import Http404
 from .blocks import TheoryBlocks
 
-def render_article(request,revision):
+def render_article(request,revision,material):
+    from apps.relations.availability import material_availability
+    from django.urls import reverse
+    related=[{"title":link.calculator.title,"url":reverse("material-calculators",kwargs={"slug":link.calculator.slug})} for link in material.calculator_links.select_related("calculator") if material_availability("calculators",link.calculator_id)["available"]]
     snapshot=revision.snapshot
     modes=[mode for mode in ("clinical","study") if snapshot.get(mode+"_enabled",False)]
     if not modes:
@@ -11,4 +14,4 @@ def render_article(request,revision):
     if mode not in modes:
         mode=modes[0]
     content=TheoryBlocks(required=False).to_python(snapshot.get(mode,[]))
-    return render(request,"relations/preview.html",{"revision":revision,"snapshot":snapshot,"modes":modes,"mode":mode,"content":content,"public":True})
+    return render(request,"relations/preview.html",{"revision":revision,"snapshot":snapshot,"modes":modes,"mode":mode,"content":content,"public":True,"related":related})
