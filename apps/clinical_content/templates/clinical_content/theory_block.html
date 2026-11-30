@@ -4,7 +4,7 @@
 {% elif block.block_type == "checklist" %}<h3>{{ block.value.title }}</h3><ul>{% for item in block.value.items %}<li><label><input type="checkbox"> {{ item }}</label></li>{% endfor %}</ul>
 {% elif block.block_type == "steps" %}<h3>{{ block.value.title }}</h3><ol>{% for step in block.value.steps %}<li><strong>{{ step.title }}</strong>{{ step.body|richtext }}</li>{% endfor %}</ol>
 {% elif block.block_type == "clinical_algorithm" %}<h3>{{ block.value.title }}</h3><ol>{% for node in block.value.nodes %}<li><strong>{{ node.key }}</strong>{{ node.body|richtext }}<ul>{% for branch in node.branches %}<li>{{ branch.condition }} → {{ branch.target }}</li>{% endfor %}</ul></li>{% endfor %}</ol>
-{% elif block.block_type == "formula" %}<pre>{{ block.value }}</pre>
+{% elif block.block_type == "formula" %}<pre class="theory-formula">{{ block.value }}</pre>
 {% elif block.block_type == "source_note" %}<p><a href="{{ block.value.url }}">{{ block.value.title }}</a> {{ block.value.section }}</p>
 {% elif block.block_type == "evidence" %}{{ block.value.recommendation|richtext }}<p>УУР: {{ block.value.strength }} · УДД: {{ block.value.certainty }}</p><a href="{{ block.value.source.url }}">{{ block.value.source.title }}</a>
 {% elif block.block_type == "material_link" %}{% load theory_links %}{% theory_link block.value as destination %}{% if destination %}<a href="{{ destination }}">{{ block.value.title }}</a><p>{{ block.value.description }}</p>{% endif %}

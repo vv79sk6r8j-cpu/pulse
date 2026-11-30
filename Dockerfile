@@ -1,7 +1,7 @@
 FROM node:22-slim AS frontend
 WORKDIR /app
 COPY . .
-RUN npm install && npx vite build --config vite.django.config.ts
+RUN npm install && npx vite build --config vite.django.config.ts && npm run build:math
 FROM python:3.12-slim
 WORKDIR /app
 COPY requirements-django.txt .

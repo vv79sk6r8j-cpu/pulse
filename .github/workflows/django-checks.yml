@@ -37,6 +37,7 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npx vite build --config vite.django.config.ts
+      - run: npm run build:math
       - run: pip install -r requirements-django.txt
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
