@@ -16,12 +16,12 @@ with sync_playwright() as p:
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     encoded = base64.b64encode(payload).decode("ascii")
-    import re
     # Match the production revision context, without requiring a Django database.
     defaults = Path("src/scales/qsofa-texts.ts").read_text()
-    keys = re.findall(r'^\s*(\w+):\s*["\x27]', defaults, re.M)
-    assert "respLabel" in keys, keys
-    texts = json.dumps({key: "CI " + key for key in keys})
+    values = json.loads(defaults.split("=", 1)[1].split(";", 1)[0].strip())
+    assert len(values) == 17 and "respLabel" in values
+    values["respLabel"] = "CI candidate respiratory marker"
+    texts = json.dumps(values)
     page.set_content('<script type="application/json" id="pulse-calculator-texts">' + texts + '</script>' + '<div id="root" data-django="true" data-page="qSOFA"></div>'
                      '<script type="module" src="data:text/javascript;base64,' + encoded + '"></script>')
     try:
@@ -30,4 +30,5 @@ with sync_playwright() as p:
         raise AssertionError(f"Candidate failed to render: {errors}") from error
     assert not errors, errors
     assert page.locator("button").count() >= 2
+    assert page.get_by_text("CI candidate respiratory marker", exact=True).is_visible()
     browser.close()
