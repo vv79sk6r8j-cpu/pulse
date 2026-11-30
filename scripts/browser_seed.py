@@ -56,8 +56,8 @@ Path("/tmp/pulse-browser-chooser.json").write_text(json.dumps({"url":reverse("pu
 from django.contrib.auth.models import Permission
 for name, codes in {
     "editor": ["view_revisionrecord","change_revisionrecord","add_revisionrecord"],
-    "validator": ["view_revisionrecord","change_revisionrecord","validate_revisionrecord"],
-    "publisher": ["view_revisionrecord","publish_revisionrecord"],
+    "validator": ["view_revisionrecord","change_revisionrecord","validate_revisionrecord","publish_revisionrecord"],
+    "administrator": ["view_revisionrecord","publish_revisionrecord","archive_material","manage_material_visibility"],
 }.items():
     user=get_user_model().objects.create_user(username="browser-"+name,password="ci-only-browser-password",is_staff=True)
     user.user_permissions.add(Permission.objects.get(content_type__app_label="wagtailadmin",codename="access_admin"),Permission.objects.get(content_type__app_label="clinical_content",codename="view_article"),*Permission.objects.filter(content_type__app_label="relations",codename__in=codes))

@@ -32,7 +32,8 @@ with sync_playwright() as p:
         editor.wait_for_url(base+urls["card"])
         assert editor.request.get(public).status==404
         denied(editor,"edit")
-        denied(editor,"review")
+        editor.goto(base+urls["review"])
+        expect(editor.locator('button[value="validated"]')).to_have_count(0)
         editor.screenshot(path=str(out/"roles-editor.png"),full_page=True)
     finally:
         editor.close()
@@ -40,24 +41,24 @@ with sync_playwright() as p:
     try:
         validator.goto(base+urls["review"])
         expect(validator.locator('button[value="validated"]')).to_be_visible()
-        denied(validator,"publish")
+        assert validator.request.get(base+urls["publish"],max_redirects=0).status==403
         validator.locator('button[value="validated"]').click()
         validator.goto(base+urls["card"])
-        expect(validator.get_by_role("link",name="Опубликовать редакцию")).to_have_count(0)
+        expect(validator.get_by_role("link",name="Опубликовать редакцию")).to_be_visible()
         assert validator.request.get(public).status==404
         validator.screenshot(path=str(out/"roles-validator.png"),full_page=True)
     finally:
         validator.close()
-    publisher=login("publisher")
+    administrator=login("administrator")
     try:
-        expect(publisher.get_by_role("link",name="Опубликовать редакцию",exact=True)).to_be_visible()
-        denied(publisher,"edit")
-        denied(publisher,"review")
-        denied(publisher,"archive")
-        publisher.get_by_role("link",name="Опубликовать редакцию",exact=True).click()
-        publisher.get_by_role("button",name="Подтвердить публикацию").click()
-        assert publisher.request.get(public).status==200
-        publisher.screenshot(path=str(out/"roles-publisher.png"),full_page=True)
+        expect(administrator.get_by_role("link",name="Опубликовать редакцию",exact=True)).to_be_visible()
+        denied(administrator,"edit")
+        denied(administrator,"review")
+        assert administrator.request.get(base+urls["archive"],max_redirects=0).status==200
+        administrator.get_by_role("link",name="Опубликовать редакцию",exact=True).click()
+        administrator.get_by_role("button",name="Подтвердить публикацию").click()
+        assert administrator.request.get(public).status==200
+        administrator.screenshot(path=str(out/"roles-administrator.png"),full_page=True)
     finally:
-        publisher.close()
+        administrator.close()
         browser.close()
