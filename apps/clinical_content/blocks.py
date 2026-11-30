@@ -93,7 +93,23 @@ class MaterialLinkBlock(blocks.StructBlock):
     description = blocks.CharBlock(required=False)
 
 
-class TheoryBlocks(blocks.StreamBlock):
+class ChartBlock(blocks.StructBlock):
+    title = blocks.CharBlock()
+    kind = blocks.ChoiceBlock(choices=[("line", "Линейный"), ("bar", "Столбчатый"), ("scatter", "Точечный")])
+    x_label = blocks.CharBlock(label="Ось X и единицы")
+    y_label = blocks.CharBlock(label="Ось Y и единицы")
+    series = blocks.ListBlock(blocks.StructBlock([
+        ("name", blocks.CharBlock()),
+        ("points", blocks.ListBlock(blocks.StructBlock([
+            ("x", blocks.FloatBlock()),
+            ("y", blocks.FloatBlock()),
+        ]), min_num=1)),
+    ]), min_num=1)
+    source = SourceBlock()
+    alt = blocks.TextBlock(label="Текстовое описание графика")
+
+
+class LeafBlocks(blocks.StreamBlock):
     heading = HeadingBlock(label="Заголовок", group="Текст")
     text = blocks.RichTextBlock(label="Текст", group="Текст")
     quote = blocks.BlockQuoteBlock(label="Цитата", group="Текст")
@@ -111,3 +127,17 @@ class TheoryBlocks(blocks.StreamBlock):
     video = blocks.StructBlock([("url", blocks.URLBlock()), ("caption", blocks.CharBlock(required=False))], label="Видео", group="Визуализация")
     evidence = EvidenceBlock(label="Уровень доказательности", group="Научные данные")
     material_link = MaterialLinkBlock(label="Связанный материал", group="Интеграции PULSE")
+
+    chart = ChartBlock(label="График", group="Научные данные")
+
+
+class ContentPanel(blocks.StructBlock):
+    title = blocks.CharBlock(label="Заголовок", required=False)
+    content = LeafBlocks(min_num=1)
+
+
+class TheoryBlocks(LeafBlocks):
+    group = ContentPanel(label="Группа блоков", group="Структура")
+    tabs = blocks.ListBlock(ContentPanel(), min_num=2, label="Вкладки", group="Структура")
+    columns = blocks.ListBlock(ContentPanel(), min_num=2, max_num=3, label="Колонки", group="Структура")
+    accordion = blocks.ListBlock(ContentPanel(), min_num=1, label="Раскрываемые группы", group="Структура")
