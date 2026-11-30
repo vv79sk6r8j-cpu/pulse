@@ -23,7 +23,7 @@ with sync_playwright() as p:
         clinical.locator('button[value="transfer:clinical:copy:0"]').click()
         expect(study.locator('input[name$="-value-text"]')).to_have_count(2)
         expect(study.locator('input[name$="-value-text"]').nth(1)).to_have_value("Copy browser marker")
-        expect(clinical.locator('input[name$="-value-text"]').first).to_have_value("Study draft marker")
+        expect(clinical.locator('input[name$="-value-text"]')).to_have_value("Copy browser marker")
         clinical.locator('[data-pulse-transfer] summary').first.click()
         clinical.locator('button[value="transfer:clinical:move:0"]').click()
         expect(clinical.locator('input[name$="-value-text"]')).to_have_count(0)
