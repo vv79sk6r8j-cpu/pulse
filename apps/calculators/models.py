@@ -6,3 +6,17 @@ class Calculator(Material):
         from django.utils.html import format_html
         return format_html('<a href="{}">Карточка материала</a>', reverse("pulse_material_card",args=[self._meta.app_label,self.pk]))
     material_card_link.short_description = "Редакции"
+
+
+from django.db import models
+from django.core.validators import RegexValidator
+
+class CalculatorArtifact(models.Model):
+    calculator = models.ForeignKey(Calculator, on_delete=models.PROTECT, related_name="artifacts")
+    sha256 = models.CharField(max_length=64, validators=[RegexValidator(r"^[0-9a-f]{64}$")])
+    git_commit = models.CharField(max_length=40, validators=[RegexValidator(r"^[0-9a-f]{40}$")])
+    ci_run = models.PositiveBigIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["calculator","sha256"],name="calculator_artifact_unique")]
