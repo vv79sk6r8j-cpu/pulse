@@ -49,6 +49,15 @@ PASSPORT_LABELS = {
 }
 
 class CalculatorDraftForm(DraftForm):
+    original_name = forms.CharField(label="Оригинальное название", required=False, max_length=250)
+    population = forms.CharField(label="Целевая популяция", required=False, max_length=2000)
+    applicability = forms.CharField(label="Область применения и ограничения", required=False, max_length=4000, widget=forms.Textarea)
+    sources = forms.CharField(label="Библиография и ссылки на первоисточники", required=False, max_length=8000, widget=forms.Textarea)
+
+    def passport_snapshot(self):
+        return {key: self.cleaned_data[key] for key in ("original_name", "population", "applicability", "sources")}
+
+
     @property
     def passport_fields(self):
         return [field for field in self if not field.name.startswith("text_") and field.name not in ("artifact", "source_draft")] + [self["text_" + key] for key in PASSPORT_LABELS if "text_" + key in self.fields]
@@ -92,7 +101,7 @@ class QsofaDraftForm(CalculatorDraftForm):
             snapshot["calculator_source_draft"] = self.cleaned_data["source_draft"]
         elif "calculator_source_draft" in self.initial:
             raise forms.ValidationError("Нельзя удалить изменённый исходник обычным сохранением.")
-        return snapshot
+        return {**snapshot, **self.passport_snapshot()}
 
 
 class ScaleDraftForm(CalculatorDraftForm):
@@ -128,4 +137,4 @@ class ScaleDraftForm(CalculatorDraftForm):
         snapshot = {"calculator_texts": {name: self.cleaned_data["text_" + name] or value for name, value in self.text_defaults.items()}, "calculator_artifact": {"sha256": artifact.sha256, "git_commit": artifact.git_commit} if artifact and not source else None}
         if source:
             snapshot["calculator_source_draft"] = source
-        return snapshot
+        return {**snapshot, **self.passport_snapshot()}
