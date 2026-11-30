@@ -1,0 +1,3 @@
+<h1>{{ snapshot.title }}</h1>
+<p class="article-meta">Версия {{ revision.version }} · {% if public %}{{ revision.published_at|date:"d.m.Y" }}{% else %}{{ revision.updated_at|date:"d.m.Y" }}{% endif %}</p>
+{% if modes|length > 1 %}<nav class="article-modes" aria-label="Режим просмотра">{% for item in modes %}<a href="?mode={{ item }}{% if mobile %}&amp;device=mobile{% endif %}"{% if item == mode %} aria-current="page"{% endif %}>{% if item == "clinical" %}Клинический{% else %}Изучение{% endif %}</a>{% endfor %}</nav>{% endif %}

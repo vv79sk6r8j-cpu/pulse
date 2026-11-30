@@ -5,8 +5,7 @@
 {% block breadcrumbs %}<a href="/theory/">Теория</a> / <span aria-current="page">{{ snapshot.title }}</span>{% endblock %}
 {% block content %}
 <article class="pulse-article">
-<p class="article-meta">Версия {{ revision.version }} · {{ revision.published_at|date:"d.m.Y" }}</p>
-{% if modes|length > 1 %}<nav class="article-modes" aria-label="Режим просмотра">{% for item in modes %}<a href="?mode={{ item }}"{% if item == mode %} aria-current="page"{% endif %}>{% if item == "clinical" %}Клинический{% else %}Изучение{% endif %}</a>{% endfor %}</nav>{% endif %}
+{% include "clinical_content/article_header.html" %}
 {% include "clinical_content/article_body.html" %}
 </article>
 {% endblock %}
