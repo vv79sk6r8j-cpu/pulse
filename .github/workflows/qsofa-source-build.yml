@@ -99,8 +99,8 @@ jobs:
           PY
       - name: Browser candidate smoke
         run: |
-          npm exec --yes --package=@playwright/test -- playwright install --with-deps chromium
           python -m pip install playwright
+          python -m playwright install --with-deps chromium
           python scripts/browser_candidate.py
       - uses: actions/upload-artifact@v4
         with:
