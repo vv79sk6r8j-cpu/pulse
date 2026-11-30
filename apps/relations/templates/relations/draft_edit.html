@@ -27,7 +27,13 @@
 <details open data-pulse-mode="study"><summary><h2>Изучение</h2></summary><button type="submit" class="button button-secondary" name="action" value="transfer:study:copy:all">Копировать все в «Клинический»</button> <button type="submit" class="button button-secondary" name="action" value="transfer:study:replace:all" data-confirm-replace>Заменить содержимое «Клинический»</button>{{ form.study_enabled.label_tag }}{{ form.study_enabled }}{{ form.study.errors }}{{ form.study }}</details>
 {% elif calculator_preview %}
 {{ form.non_field_errors }}
-{% for field in form %}{% if field.name != "source_draft" %}<div class="w-field">{{ field.label_tag }}{{ field.errors }}{{ field }}{{ field.help_text }}</div>{% endif %}{% endfor %}
+<details open><summary><h2>Паспортная часть</h2></summary>
+{% for field in form.passport_fields %}<div class="w-field">{{ field.label_tag }}{{ field.errors }}{{ field }}{{ field.help_text }}</div>{% endfor %}
+</details>
+<details open><summary><h2>Интерфейс и интерпретация</h2></summary>
+{% for field in form.interface_fields %}<div class="w-field">{{ field.label_tag }}{{ field.errors }}{{ field }}{{ field.help_text }}</div>{% endfor %}
+</details>
+<details open><summary><h2>Версия сборки</h2></summary>{{ form.artifact.label_tag }}{{ form.artifact.errors }}{{ form.artifact }}</details>
 <details {% if form.source_draft.value or form.source_draft.errors %}open{% endif %}><summary>Редактирование исходника (новая сборка обязательна)</summary>
 {{ form.source_draft.label_tag }}{{ form.source_draft.errors }}{{ form.source_draft }}<p>{{ form.source_draft.help_text }}</p>
 </details>

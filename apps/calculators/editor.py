@@ -40,7 +40,25 @@ LABELS = {
     "missingOption": "Обязательный выбор"
 }
 
-class QsofaDraftForm(DraftForm):
+
+PASSPORT_LABELS = {
+    "category": "Категория", "title": "Название", "subtitle": "Подзаголовок / оригинальное название",
+    "shortTitle": "Краткое название", "cardTitle": "Заголовок формы",
+    "catalogDescription": "Описание в каталоге", "instruction": "Инструкция",
+    "disclaimer": "Ограничения применения", "sourceLabel": "Первоисточник",
+}
+
+class CalculatorDraftForm(DraftForm):
+    @property
+    def passport_fields(self):
+        return [field for field in self if not field.name.startswith("text_") and field.name not in ("artifact", "source_draft")] + [self["text_" + key] for key in PASSPORT_LABELS if "text_" + key in self.fields]
+
+    @property
+    def interface_fields(self):
+        return [field for field in self if field.name.startswith("text_") and field.name[5:] not in PASSPORT_LABELS]
+
+
+class QsofaDraftForm(CalculatorDraftForm):
     def __init__(self,*args,**kwargs):
         material_id = kwargs.pop("material_id", None)
         initial=dict(kwargs.get("initial") or {})
@@ -77,7 +95,7 @@ class QsofaDraftForm(DraftForm):
         return snapshot
 
 
-class ScaleDraftForm(DraftForm):
+class ScaleDraftForm(CalculatorDraftForm):
     """Draft source is editable; publication requires a verified rebuilt artifact."""
     def __init__(self, *args, **kwargs):
         material_id = kwargs.pop("material_id")
@@ -87,7 +105,7 @@ class ScaleDraftForm(DraftForm):
         key = Calculator.objects.get(pk=material_id).legacy_key
         self.text_defaults = SCALE_TEXTS.get(key, {})
         for name, value in self.text_defaults.items():
-            self.fields["text_" + name] = forms.CharField(label=name, max_length=2000, initial=self.initial.get("calculator_texts", {}).get(name, value), widget=forms.Textarea(attrs={"rows": 3}), required=False)
+            self.fields["text_" + name] = forms.CharField(label=PASSPORT_LABELS.get(name, name), max_length=2000, initial=self.initial.get("calculator_texts", {}).get(name, value), widget=forms.Textarea(attrs={"rows": 3}), required=False)
         artifacts = CalculatorArtifact.objects.filter(calculator_id=material_id).order_by("-created_at", "-pk")
         pin = self.initial.get("calculator_artifact") or {}
         self.fields["artifact"] = forms.ModelChoiceField(queryset=artifacts, required=False,
