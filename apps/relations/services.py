@@ -47,9 +47,9 @@ def publish_revision(revision_id, actor, *, unblock_reason=None):
     if unblock_reason is not None:
         if not actor.has_perm("relations.unblock_revisionrecord"):
             raise PermissionDenied
-        if material.visibility != "blocked" or not unblock_reason.strip():
+        if not material.clinical_blocked or not unblock_reason.strip():
             raise ValidationError("Требуется причина снятия клинической блокировки.")
-    elif material.visibility != "normal":
+    elif material.clinical_blocked:
         raise ValidationError("Материал скрыт, заблокирован или архивирован.")
     if revision.status != S.VALIDATED or not revision.validated_at or not revision.reviewer_id:
         raise ValidationError("Редакция не валидирована.")
@@ -63,7 +63,7 @@ def publish_revision(revision_id, actor, *, unblock_reason=None):
     material.description = snapshot["description"]
     material.published = True
     if unblock_reason is not None:
-        material.visibility = 'normal'
+        material.clinical_blocked = False
     material.full_clean()
     material.save()
     for old in RevisionRecord.objects.select_for_update().filter(namespace=revision.namespace, material_id=revision.material_id, status=S.PUBLISHED):
@@ -130,7 +130,7 @@ def block_revision(revision_id, actor, reason):
     if previous == S.BLOCKED:
         raise ValidationError("Редакция уже заблокирована.")
     if previous == S.PUBLISHED:
-        material.visibility = "blocked"
+        material.clinical_blocked = True
         material.save()
     revision.status = S.BLOCKED
     revision.save()
@@ -148,12 +148,12 @@ def block_legacy_material(namespace, material_id, actor, reason):
     if namespace not in models:
         raise ValidationError("Неизвестный тип материала.")
     material = apps.get_model(namespace, models[namespace]).objects.select_for_update().get(pk=material_id)
-    if not material.published or material.visibility != "normal":
+    if not material.published or material.clinical_blocked:
         raise ValidationError("Материал не доступен.")
     if RevisionRecord.objects.filter(namespace=namespace, material_id=material_id, status=S.PUBLISHED).exists():
         raise ValidationError("Используйте блокировку опубликованной редакции.")
     from .editorial import MaterialBlockEvent
-    material.visibility = "blocked"
+    material.clinical_blocked = True
     material.save()
     MaterialBlockEvent.objects.create(namespace=namespace, material_id=material_id, actor=actor, reason=reason)
     return material

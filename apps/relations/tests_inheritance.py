@@ -57,3 +57,22 @@ class InheritanceTests(TestCase):
             publish_revision(second.pk,self.actor,unblock_reason="")
         self.material.refresh_from_db()
         self.assertEqual(self.material.effective_status,"blocked")
+
+    def test_unblock_preserves_hidden(self):
+        first = self.draft()
+        self.validate(first)
+        publish_revision(first.pk,self.actor)
+        self.material.refresh_from_db()
+        self.material.visibility = "hidden"
+        self.material.save()
+        block_revision(first.pk,self.actor,"Clinical error")
+        self.material.refresh_from_db()
+        self.assertTrue(self.material.clinical_blocked)
+        self.assertEqual(self.material.visibility,"hidden")
+        second = self.draft()
+        self.validate(second)
+        publish_revision(second.pk,self.actor,unblock_reason="Corrected")
+        self.material.refresh_from_db()
+        self.assertFalse(self.material.clinical_blocked)
+        self.assertEqual(self.material.effective_status,"hidden")
+        self.assertEqual(self.client.get(self.url).status_code,404)

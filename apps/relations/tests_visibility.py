@@ -7,7 +7,8 @@ class VisibilityTests(TestCase):
     def test_nonpublic_materials(self):
         material = Calculator.objects.get(slug="gcs")
         for status in ("hidden", "blocked", "archived"):
-            material.visibility = status
+            material.visibility = status if status != "blocked" else "normal"
+            material.clinical_blocked = status == "blocked"
             material.save()
             self.assertEqual(material.effective_status, status)
             self.assertEqual(self.client.get(reverse("material-calculators", kwargs={"slug":material.slug})).status_code, 404)

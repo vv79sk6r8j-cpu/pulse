@@ -5,9 +5,12 @@ class Material(models.Model):
     title = models.CharField(max_length=250)
     legacy_key = models.CharField(max_length=100, unique=True, null=True, blank=True)
     published = models.BooleanField(default=False)
-    visibility = models.CharField(max_length=16, choices=[('normal','Обычный'),('hidden','Скрыт'),('blocked','Заблокирован'),('archived','Архив')], default='normal')
+    visibility = models.CharField(max_length=16, choices=[('normal','Обычный'),('hidden','Скрыт'),('archived','Архив')], default='normal')
+    clinical_blocked = models.BooleanField(default=False)
     @property
     def effective_status(self):
+        if self.clinical_blocked:
+            return 'blocked'
         if self.visibility != 'normal':
             return self.visibility
         return 'available' if self.published else 'draft'
