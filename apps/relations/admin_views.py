@@ -308,7 +308,8 @@ def draft_edit_view(request, revision_id):
             run_id = status["run_id"]
             if request.POST["action"] == "candidate_import":
                 identity = import_completed_candidate(revision.pk, run_id, token)
-                messages.success(request, "Кандидат импортирован: " + identity)
+                request.session["qsofa_candidate_" + str(revision.pk)] = {"identity": identity, "digest": current["source_sha256"]}
+                messages.success(request, "Кандидат импортирован. Доступна привязка сборки.")
             else:
                 messages.info(request, "Сборка " + str(run_id) + ": " + str(status["status"]) + " / " + str(status["conclusion"] or "—"))
         except ValidationError as exc:
@@ -345,7 +346,13 @@ def draft_edit_view(request, revision_id):
         if not getattr(settings, "CALCULATOR_CANDIDATE_ATTACHMENT_ENABLED", False):
             return HttpResponseForbidden("Привязка кандидатов пока отключена.")
         try:
-            attach_staged_candidate(revision.pk, request.POST.get("candidate_identity", ""), request.user)
+            from apps.calculators.source_build_request import source_build_request
+            saved = request.session.get("qsofa_candidate_" + str(revision.pk), {})
+            if saved.get("digest") != source_build_request(revision)["source_sha256"]:
+                raise ValidationError("Импортируйте сборку текущего исходника.")
+            attach_staged_candidate(revision.pk, saved.get("identity", ""), request.user)
+            request.session.pop("qsofa_candidate_" + str(revision.pk), None)
+            request.session.pop("qsofa_build_" + str(revision.pk), None)
         except ValidationError as exc:
             from django.contrib import messages
             messages.error(request, "; ".join(exc.messages))
@@ -400,7 +407,7 @@ def draft_edit_view(request, revision_id):
                 source_example = (Path(settings.BASE_DIR) / "src/scales/qsofa.ts").read_text(encoding="utf-8")
         except OSError:
             pass
-    return render(request,"relations/draft_edit.html",{"revision":revision,"form":form,"theory":isinstance(form,TheoryDraftForm),"calculator_preview":is_qsofa,"source_example":source_example,"verified_source":verified_source,"candidate_enabled":candidate_enabled,"dispatch_enabled":dispatch_enabled})
+    return render(request,"relations/draft_edit.html",{"revision":revision,"form":form,"theory":isinstance(form,TheoryDraftForm),"calculator_preview":is_qsofa,"source_example":source_example,"verified_source":verified_source,"candidate_enabled":candidate_enabled,"dispatch_enabled":dispatch_enabled,"candidate_ready":bool(request.session.get("qsofa_candidate_" + str(revision.pk)))})
 
 @permission_required(("relations.view_revisionrecord","relations.add_revisionrecord"), raise_exception=True)
 @require_http_methods(["GET","POST"])

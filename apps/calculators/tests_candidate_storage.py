@@ -50,6 +50,7 @@ class CandidateStorageTests(TestCase):
                 with self.assertRaises(ValidationError):
                     read_staged_candidate(revision, identity)
 
+    @override_settings(CALCULATOR_TRUSTED_BUILD_COMMITS=("b"*40,))
     def test_registration_preserves_source(self):
         from .candidate_registration import register_staged_candidate, attach_staged_candidate
         from .editor import DEFAULT_TEXTS
@@ -70,6 +71,9 @@ class CandidateStorageTests(TestCase):
                 CALCULATOR_ARTIFACT_ROOT=str(Path(root)/"artifacts")):
             with patch("apps.calculators.candidate_storage.fetch_source_candidate", return_value=(manifest, payload)):
                 identity = stage_source_candidate(revision.pk, 124, "b"*40, "token")
+            with override_settings(CALCULATOR_TRUSTED_BUILD_COMMITS=()):
+                with self.assertRaises(ValidationError):
+                    register_staged_candidate(revision.pk, identity)
             artifact = register_staged_candidate(revision.pk, identity)
             self.assertEqual(artifact.source_text, source)
             self.assertEqual(artifact.source_sha256, manifest["source_sha256"])

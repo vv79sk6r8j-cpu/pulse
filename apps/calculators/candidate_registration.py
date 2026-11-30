@@ -8,8 +8,16 @@ from .models import CalculatorArtifact
 @transaction.atomic
 def register_staged_candidate(revision_id, identity):
     """Internal service; candidate storage must be writable only by trusted import."""
+    from .models import Calculator
+    candidate = RevisionRecord.objects.get(pk=revision_id)
+    if candidate.namespace != "calculators":
+        raise ValidationError("Неподдерживаемая редакция.")
+    Calculator.objects.select_for_update().get(pk=candidate.material_id)
     revision = RevisionRecord.objects.select_for_update().get(pk=revision_id)
     manifest, payload = read_staged_candidate(revision, identity)
+    from django.conf import settings
+    if manifest["base_commit"] not in getattr(settings, "CALCULATOR_TRUSTED_BUILD_COMMITS", ()):
+        raise ValidationError("Базовый коммит кандидата не доверен.")
     source = revision.snapshot["calculator_source_draft"]
     existing = CalculatorArtifact.objects.filter(calculator_id=revision.material_id,
         sha256=manifest["sha256"], git_commit=manifest["base_commit"]).first()
