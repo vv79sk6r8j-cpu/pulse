@@ -282,14 +282,17 @@ def draft_edit_view(request, revision_id):
     revision = get_object_or_404(RevisionRecord,pk=revision_id)
     if revision.status not in ("draft","changes"):
         return HttpResponseForbidden()
-    form_class = TheoryDraftForm if revision.namespace == "clinical_content" else DraftForm
+    from apps.calculators.editor import QsofaDraftForm
+    from apps.calculators.models import Calculator
+    is_qsofa = revision.namespace == "calculators" and Calculator.objects.filter(pk=revision.material_id,legacy_key="qSOFA").exists()
+    form_class = TheoryDraftForm if revision.namespace == "clinical_content" else QsofaDraftForm if is_qsofa else DraftForm
     form = form_class(request.POST if request.method == "POST" else None,initial={**revision.snapshot,"changelog_internal":revision.changelog_internal,"changelog_public":revision.changelog_public})
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         try:
             from django.db import transaction
             with transaction.atomic():
-                snapshot = {**revision.snapshot,"title":data["title"],"description":data["description"],**(form.content_snapshot() if isinstance(form,TheoryDraftForm) else {})}
+                snapshot = {**revision.snapshot,"title":data["title"],"description":data["description"],**(form.content_snapshot() if isinstance(form,(TheoryDraftForm,QsofaDraftForm)) else {})}
                 action = request.POST.get("action","save")
                 if action.startswith("transfer:"):
                     from apps.clinical_content.mode_copy import transfer_blocks
