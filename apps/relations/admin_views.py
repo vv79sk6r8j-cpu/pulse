@@ -283,7 +283,7 @@ def draft_edit_view(request, revision_id):
     if revision.status not in ("draft","changes"):
         return HttpResponseForbidden()
     from apps.calculators.editor import QsofaDraftForm, ScaleDraftForm
-    from apps.calculators.scale_registry import SCALE_KEYS
+    from apps.calculators.scale_registry import SCALE_KEYS, SOURCE_PATHS
     from apps.calculators.models import Calculator, CandidateBuildRequest
     is_qsofa = revision.namespace == "calculators" and Calculator.objects.filter(pk=revision.material_id,legacy_key="qSOFA").exists()
     if is_qsofa and request.method == "POST" and request.POST.get("action") in ("candidate_status", "candidate_import"):
@@ -390,13 +390,13 @@ def draft_edit_view(request, revision_id):
     verified_source = False
     candidate_enabled = False
     dispatch_enabled = False
-    if is_qsofa:
+    if is_qsofa or is_scale:
         from pathlib import Path
         from django.conf import settings
         from apps.calculators.artifacts import resolve_revision_artifact
         import hashlib
-        dispatch_enabled = getattr(settings, "CALCULATOR_CANDIDATE_DISPATCH_ENABLED", False) and request.user.has_perm("calculators.change_calculator") and bool(revision.snapshot.get("calculator_source_draft"))
-        candidate_enabled = getattr(settings, "CALCULATOR_CANDIDATE_ATTACHMENT_ENABLED", False) and request.user.has_perm("calculators.change_calculator")
+        dispatch_enabled = is_qsofa and getattr(settings, "CALCULATOR_CANDIDATE_DISPATCH_ENABLED", False) and request.user.has_perm("calculators.change_calculator") and bool(revision.snapshot.get("calculator_source_draft"))
+        candidate_enabled = is_qsofa and getattr(settings, "CALCULATOR_CANDIDATE_ATTACHMENT_ENABLED", False) and request.user.has_perm("calculators.change_calculator")
         try:
             artifact = resolve_revision_artifact(revision)
             if artifact.source_text and hashlib.sha256(artifact.source_text.encode("utf-8")).hexdigest() == artifact.source_sha256:
@@ -406,7 +406,7 @@ def draft_edit_view(request, revision_id):
             pass
         try:
             if source_example is None:
-                source_example = (Path(settings.BASE_DIR) / "src/scales/qsofa.ts").read_text(encoding="utf-8")
+                source_example = (Path(settings.BASE_DIR) / SOURCE_PATHS[Calculator.objects.get(pk=revision.material_id).legacy_key]).read_text(encoding="utf-8")
         except OSError:
             pass
     return render(request,"relations/draft_edit.html",{"revision":revision,"form":form,"theory":isinstance(form,TheoryDraftForm),"calculator_preview":is_qsofa or is_scale,"source_example":source_example,"verified_source":verified_source,"candidate_enabled":candidate_enabled,"dispatch_enabled":dispatch_enabled,"candidate_ready":is_qsofa and CandidateBuildRequest.objects.filter(revision=revision).exclude(candidate_identity="").exists()})
