@@ -49,3 +49,26 @@ class CandidateStorageTests(TestCase):
                 self.assertEqual(len(list(Path(root).iterdir())), 1)
                 with self.assertRaises(ValidationError):
                     read_staged_candidate(revision, identity)
+
+    def test_registration_preserves_source(self):
+        from .candidate_registration import register_staged_candidate
+        actor = get_user_model().objects.create_superuser(username="candidate-register", password="test")
+        material = Calculator.objects.get(legacy_key="qSOFA")
+        source = "export const marker = 42;"
+        revision = create_revision("calculators", material.pk, "patch", actor,
+            {"title": material.title, "description": "", "calculator_source_draft": source,
+             "calculator_artifact": None}, "Candidate")
+        payload = b"registered candidate"
+        manifest = {"calculator": "qSOFA", "source_sha256": hashlib.sha256(source.encode()).hexdigest(),
+                    "sha256": hashlib.sha256(payload).hexdigest(), "base_commit": "b"*40, "ci_run": 124}
+        with tempfile.TemporaryDirectory() as root, override_settings(
+                CALCULATOR_CANDIDATE_ROOT=str(Path(root)/"candidates"),
+                CALCULATOR_ARTIFACT_ROOT=str(Path(root)/"artifacts")):
+            with patch("apps.calculators.candidate_storage.fetch_source_candidate", return_value=(manifest, payload)):
+                identity = stage_source_candidate(revision.pk, 124, "b"*40, "token")
+            artifact = register_staged_candidate(revision.pk, identity)
+            self.assertEqual(artifact.source_text, source)
+            self.assertEqual(artifact.source_sha256, manifest["source_sha256"])
+            self.assertEqual(register_staged_candidate(revision.pk, identity).pk, artifact.pk)
+            revision.refresh_from_db()
+            self.assertIsNone(revision.snapshot["calculator_artifact"])
