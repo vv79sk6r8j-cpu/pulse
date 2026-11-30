@@ -17,6 +17,11 @@ def transition_revision(revision_id, target, actor, notes=""):
         raise ValidationError("Недопустимый переход статуса.")
     if not actor.has_perm("relations.change_revisionrecord"):
         raise PermissionDenied
+    if target in (S.REVIEW, S.VALIDATED):
+        if target == S.VALIDATED and not actor.has_perm("relations.validate_revisionrecord"):
+            raise PermissionDenied
+        from apps.calculators.revision_validation import validate_calculator_revision
+        validate_calculator_revision(revision)
     if target == S.CHANGES and not notes.strip():
         raise ValidationError("Укажите причину возврата на доработку.")
     if revision.status == S.VALIDATED and target == S.CHANGES:
