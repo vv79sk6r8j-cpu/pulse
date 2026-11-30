@@ -8,6 +8,7 @@ TRANSITIONS = {
     S.DRAFT: {S.REVIEW},
     S.CHANGES: {S.REVIEW},
     S.REVIEW: {S.CHANGES, S.VALIDATED},
+    S.VALIDATED: {S.CHANGES},
 }
 @transaction.atomic
 def transition_revision(revision_id, target, actor, notes=""):
@@ -18,7 +19,11 @@ def transition_revision(revision_id, target, actor, notes=""):
         raise PermissionDenied
     if target == S.CHANGES and not notes.strip():
         raise ValidationError("Укажите причину возврата на доработку.")
-    if target in (S.CHANGES, S.VALIDATED):
+    if revision.status == S.VALIDATED and target == S.CHANGES:
+        revision.reviewer = None
+        revision.validated_at = None
+        revision.review_notes = ''
+    elif target in (S.CHANGES, S.VALIDATED):
         if not actor.has_perm("relations.validate_revisionrecord"):
             raise PermissionDenied
         revision.reviewer = actor
@@ -50,7 +55,7 @@ def publish_revision(revision_id, actor, *, unblock_reason=None):
         if not material.clinical_blocked or not unblock_reason.strip():
             raise ValidationError("Требуется причина снятия клинической блокировки.")
     elif material.clinical_blocked:
-        raise ValidationError("Материал скрыт, заблокирован или архивирован.")
+        raise ValidationError("Материал клинически заблокирован.")
     if revision.status != S.VALIDATED or not revision.validated_at or not revision.reviewer_id:
         raise ValidationError("Редакция не валидирована.")
     # Only metadata of existing legacy renderers is supported at this stage.
