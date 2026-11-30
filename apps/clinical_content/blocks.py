@@ -28,6 +28,16 @@ class SourceBlock(blocks.StructBlock):
     checked_on = blocks.DateBlock(label="Дата сверки")
 
 
+class PassportSourceBlock(SourceBlock):
+    kind = blocks.ChoiceBlock(choices=[("cr", "КР"), ("mr", "МР"), ("paper", "Научная публикация"), ("book", "Учебник"), ("other", "Иной источник")], default="other")
+    registry_id = blocks.CharBlock(required=False, label="Реестровый идентификатор")
+    approval_year = blocks.IntegerBlock(required=False, min_value=1900, max_value=2100, label="Год утверждения")
+    edition = blocks.CharBlock(required=False, label="Редакция документа")
+    valid_until = blocks.DateBlock(required=False, label="Срок актуальности")
+    next_review = blocks.DateBlock(required=False, label="Следующий пересмотр")
+    currency = blocks.ChoiceBlock(choices=[("unknown", "Не проверено"), ("current", "Актуален"), ("superseded", "Заменён"), ("expired", "Истёк срок")], default="unknown", label="Статус актуальности")
+
+
 class ChecklistBlock(blocks.StructBlock):
     title = blocks.CharBlock(required=False, label="Заголовок")
     items = blocks.ListBlock(blocks.CharBlock(), min_num=1, label="Пункты")

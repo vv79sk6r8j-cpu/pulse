@@ -239,7 +239,7 @@ class DraftForm(forms.Form):
     changelog_public = forms.CharField(label="Публичное описание изменений",required=False,widget=forms.Textarea)
 
 from wagtail.blocks import BlockField
-from apps.clinical_content.blocks import TheoryBlocks, SourceBlock
+from apps.clinical_content.blocks import TheoryBlocks, PassportSourceBlock
 from wagtail import blocks
 
 
@@ -249,7 +249,7 @@ class TheoryDraftForm(DraftForm):
     tags = forms.CharField(label="Теги (через запятую)", required=False)
     population = forms.CharField(label="Популяция пациентов", required=False)
     applicability = forms.CharField(label="Ограничения применимости", required=False, widget=forms.Textarea)
-    sources = BlockField(block=blocks.StreamBlock([("source", SourceBlock())], required=False))
+    sources = BlockField(block=blocks.StreamBlock([("source", PassportSourceBlock())], required=False))
     clinical_enabled = forms.BooleanField(label="Клинический режим активен", required=False)
     clinical = BlockField(block=TheoryBlocks(required=False))
     study_enabled = forms.BooleanField(label="Режим изучения активен", required=False)
