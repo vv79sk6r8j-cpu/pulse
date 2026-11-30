@@ -47,6 +47,7 @@ jobs:
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py migrate --noinput
+      - run: python manage.py sync_editorial_roles
       - run: python manage.py test apps
       - run: pip install playwright==1.51.0
       - run: python -m playwright install --with-deps ${{ matrix.browser }}

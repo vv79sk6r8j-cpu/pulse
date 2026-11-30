@@ -53,7 +53,7 @@ with sync_playwright() as p:
     try:
         expect(administrator.get_by_role("link",name="Опубликовать редакцию",exact=True)).to_be_visible()
         denied(administrator,"edit")
-        denied(administrator,"review")
+        expect(administrator.get_by_role("link",name="Просмотр / валидация")).to_be_visible()
         assert administrator.request.get(base+urls["archive"],max_redirects=0).status==200
         administrator.get_by_role("link",name="Опубликовать редакцию",exact=True).click()
         administrator.get_by_role("button",name="Подтвердить публикацию").click()
