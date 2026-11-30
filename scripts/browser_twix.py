@@ -88,9 +88,9 @@ with sync_playwright() as p:
                 page.locator('input[name="study_enabled"]').uncheck()
                 # Wagtail's native add control can have a translated accessible name.
                 print("STREAM CONTROLS",mode.locator("button").evaluate_all("(buttons) => buttons.map(b => ({text:b.textContent, html:b.outerHTML}))"),flush=True)
-                mode.locator('button[data-streamfield-stream-add], button[data-streamfield-list-add], button[aria-label*="Добавить"], button[aria-label*="Add"], button[title*="Добавить"], button[title*="Add"]').first.click()
+                mode.locator('button.c-sf-add-button[title="Вставить блок"]').click()
                 print("BLOCK MENU",mode.locator("button").evaluate_all("(buttons) => buttons.map(b => ({text:b.textContent, html:b.outerHTML}))"),flush=True)
-                mode.get_by_role("button",name="Заголовок",exact=True).click()
+                page.get_by_role("button",name="Заголовок",exact=True).click()
                 mode.locator('input[name$="-value-text"]').fill(marker)
             page.locator('button[value="review"]').click()
         def validate(version):
