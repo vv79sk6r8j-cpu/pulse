@@ -33,3 +33,13 @@ class ICDTreeTests(TestCase):
         b = ICDEntry("b", "A00.0", "B", "subcategory", "a")
         with self.assertRaisesRegex(ValueError, "Cycle"):
             validate_tree([self.root, a, b])
+
+    def test_duplicate_normalized_diagnostic_code(self):
+        duplicate = ICDEntry("other", " а00.0 ", "Duplicate", "subcategory", "a", True)
+        with self.assertRaises(ValueError):
+            validate_tree([self.root, self.block, self.category, self.child, duplicate])
+
+    def test_grouping_node_cannot_be_codable(self):
+        block = ICDEntry("block", "A00-A09", "Block", "block", "root", True)
+        with self.assertRaises(ValueError):
+            validate_tree([self.root, block])
