@@ -66,3 +66,40 @@ class KESImportTests(TestCase):
         with self.assertRaises(ValidationError):
             import_kes(revision_id=self.revision.pk, source_bytes=self.raw)
         self.assertFalse(KESDataset.objects.exists())
+
+
+    def test_unverified_dataset_cannot_enter_review(self):
+        from django.contrib.auth import get_user_model
+        from apps.relations.services import transition_revision
+        actor = get_user_model().objects.create_superuser(username="kes-validator", password="test")
+        with self.assertRaises(ValidationError):
+            transition_revision(self.revision.pk, RevisionRecord.Status.REVIEW, actor)
+        import_kes(revision_id=self.revision.pk, source_bytes=self.raw)
+        with self.assertRaises(ValidationError):
+            transition_revision(self.revision.pk, RevisionRecord.Status.REVIEW, actor)
+        self.revision.refresh_from_db()
+        self.assertEqual(self.revision.status, RevisionRecord.Status.DRAFT)
+
+    def test_draft_and_closed_region_not_public(self):
+        from django.http import Http404
+        from django.test import RequestFactory
+        from apps.references.views import kes_page
+        from apps.core.sections.models import Section
+        Section.objects.update_or_create(key="references", defaults={"enabled": True})
+        dataset = import_kes(revision_id=self.revision.pk, source_bytes=self.raw)
+        material = Reference.objects.get(pk=self.revision.material_id)
+        with self.assertRaises(Http404):
+            kes_page(RequestFactory().get("/references/kes/"), material)
+        self.assertFalse(dataset.region.enabled)
+
+    def test_verification_requires_permission(self):
+        from django.contrib.auth import get_user_model
+        from django.urls import reverse
+        dataset = import_kes(revision_id=self.revision.pk, source_bytes=self.raw)
+        actor = get_user_model().objects.create_user(username="kes-reader", password="test")
+        self.client.force_login(actor)
+        response = self.client.post(reverse("pulse_kes_verify"), {
+            "dataset": dataset.pk, "evidence": "Test", "source_confirmed": "on", "rights_confirmed": "on"})
+        self.assertIn(response.status_code, (302, 403))
+        dataset.refresh_from_db()
+        self.assertFalse(dataset.import_report["source_verified"])
