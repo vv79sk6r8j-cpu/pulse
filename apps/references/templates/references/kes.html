@@ -7,7 +7,7 @@
 <p>{{ material.description }}</p>
 <form method="get">
   <label for="kes-query">Код или наименование тарифа</label>
-  <input id="kes-query" name="q" type="search" maxlength="150" value="{{ query }}" placeholder="Например, нК0392">
+  <input id="kes-query" data-region="{{ dataset.region.code }}" name="q" type="search" maxlength="150" value="{{ query }}" placeholder="Например, нК0392">
   <button type="submit">Найти</button>
   <p><label for="kes-profile">Профиль</label>
   <select id="kes-profile" name="profile">
@@ -22,6 +22,8 @@
   <button type="submit" name="q" value="">Показать группу</button></p>
 </form>
 {% if query %}<p>Поиск по всем группам региона: {{ query }}. <a href="?profile={{ profile }}&amp;age={{ age }}">Сбросить поиск</a></p>{% endif %}
+<details><summary>Избранное</summary><div id="kes-favorites"></div></details>
+<details><summary>История поиска</summary><div id="kes-history"></div><button type="button" id="kes-clear-history">Очистить историю</button></details>
 <p id="kes-status" role="status" aria-live="polite"></p>
 {% for group, entries in groups %}
 <section>
@@ -33,7 +35,7 @@
 <tbody>{% for entry in entries %}
 <tr><td style="padding:8px;vertical-align:top"><button type="button" data-kes-copy="{{ entry.code }}" aria-label="Копировать {{ entry.code }}">{{ entry.code }}</button></td>
 {% if group.key == "anesthesia-adult" %}<td style="padding:8px;vertical-align:top">{% for code in entry.nomenclature_codes %}<button type="button" data-kes-copy="{{ code }}" aria-label="Копировать {{ code }}">{{ code }}</button> {% empty %}—{% endfor %}</td>{% endif %}
-<td style="padding:8px;vertical-align:top">{{ entry.title }}</td></tr>
+<td style="padding:8px;vertical-align:top">{{ entry.title }} <button type="button" data-kes-favorite="{{ group.key }}:{{ entry.code }}" data-code="{{ entry.code }}" aria-pressed="false" aria-label="В избранное: {{ entry.code }}">☆</button></td></tr>
 {% endfor %}</tbody>
 </table>
 </div>
