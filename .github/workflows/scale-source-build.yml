@@ -25,6 +25,9 @@ permissions:
 jobs:
   build:
     if: github.ref == 'refs/heads/feature/v0.5-django'
+    strategy:
+      matrix:
+        calculator: ${{ fromJSON(github.event_name == 'push' && '["RASS","GCS","FOUR","ASA","SOFA","KDIGO","IBW","Renal","Infusion"]' || format('["{0}"]', inputs.calculator)) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -37,7 +40,7 @@ jobs:
       - run: npm install --ignore-scripts
       - name: Verify source
         env:
-          CALCULATOR: ${{ inputs.calculator || 'GCS' }}
+          CALCULATOR: ${{ matrix.calculator }}
           SOURCE_B64: ${{ inputs.source_base64 }}
           SOURCE_SHA: ${{ inputs.source_sha256 }}
         run: |
@@ -70,7 +73,7 @@ jobs:
           python scripts/browser_scale_revisions.py
       - name: Candidate manifest
         env:
-          CALCULATOR: ${{ inputs.calculator || 'GCS' }}
+          CALCULATOR: ${{ matrix.calculator }}
           SOURCE_SHA: ${{ inputs.source_sha256 }}
         run: |
           python - <<'PY'
@@ -83,6 +86,6 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: scale-source-candidate
+          name: ${{ github.event_name == 'push' && format('smoke-{0}', matrix.calculator) || 'scale-source-candidate' }}
           path: calculator_build/${{ env.PULSE_SCALE }}/
           if-no-files-found: error
