@@ -77,3 +77,67 @@ class ICD10Node(models.Model):
 
     def __str__(self):
         return f"{self.code} — {self.title}"
+
+
+class KESRegion(models.Model):
+    code = models.CharField(max_length=16, unique=True)
+    title = models.CharField(max_length=150)
+    enabled = models.BooleanField(default=False)
+
+
+class KESDataset(models.Model):
+    revision = models.OneToOneField("relations.RevisionRecord", on_delete=models.PROTECT,
+                                    related_name="kes_dataset")
+    region = models.ForeignKey(KESRegion, on_delete=models.PROTECT)
+    year = models.PositiveSmallIntegerField()
+    source_url = models.URLField(max_length=1000)
+    source_edition = models.CharField(max_length=250)
+    source_sha256 = models.CharField(max_length=64)
+    imported_at = models.DateTimeField(auto_now_add=True)
+    import_report = models.JSONField(default=dict, blank=True)
+
+    def clean(self):
+        super().clean()
+        if self.revision_id and self.revision.namespace != "references":
+            raise ValidationError({"revision": "Expected a reference revision."})
+
+
+class KESGroup(models.Model):
+    dataset = models.ForeignKey(KESDataset, on_delete=models.CASCADE, related_name="groups")
+    key = models.SlugField(max_length=80)
+    title = models.CharField(max_length=250)
+    profile = models.CharField(max_length=32, choices=[
+        ("anesthesia", "Анестезиология"), ("intensive_care", "Реаниматология")])
+    age_group = models.CharField(max_length=16, choices=[
+        ("adult", "Взрослые"), ("child", "Дети")])
+    source_title = models.TextField()
+    source_url = models.URLField(max_length=1000, blank=True)
+    effective_from = models.DateField()
+    effective_to = models.DateField()
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["position", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["dataset", "key"], name="kes_unique_group"),
+            models.CheckConstraint(condition=models.Q(effective_to__gte=models.F("effective_from")),
+                                   name="kes_valid_period"),
+        ]
+
+
+class KESEntry(models.Model):
+    group = models.ForeignKey(KESGroup, on_delete=models.CASCADE, related_name="entries")
+    code = models.CharField(max_length=80)
+    normalized_code = models.CharField(max_length=80, db_index=True)
+    nomenclature_codes = models.JSONField(default=list, blank=True)
+    title = models.TextField()
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["position", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["group", "normalized_code"], name="kes_unique_group_code"),
+        ]
+
+    def __str__(self):
+        return f"{self.code} — {self.title}"
