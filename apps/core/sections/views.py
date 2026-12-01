@@ -55,6 +55,12 @@ def material_page(request, key, slug):
         if revision and "clinical_enabled" in revision.snapshot:
             from apps.clinical_content.public import render_article
             return render_article(request,revision,material)
+    if key == "pocus":
+        from apps.relations.editorial import RevisionRecord
+        revision = RevisionRecord.objects.filter(namespace=key, material_id=material.pk, status="published").first()
+        if revision and "protocol" in revision.snapshot:
+            from apps.pocus.public import render_protocol
+            return render_protocol(request, revision, material)
     if key == "references" and material.slug == "icd-10":
         from apps.references.views import icd10_page
         return icd10_page(request, material)
