@@ -7,7 +7,7 @@
 <p>{{ material.description }}</p>
 <div id="icd10" data-nodes="{% url 'icd10-nodes' %}" data-detail="{% url 'icd10-detail' %}">
 <form id="icd-search"><label for="icd-query">Код или название диагноза</label>
-<input id="icd-query" type="search" maxlength="150" placeholder="Например, A41 или сепсис"><button type="submit">Найти</button></form>
+<input id="icd-query" autocomplete="off" type="search" maxlength="150" placeholder="Например, A41 или сепсис"><button type="submit">Найти</button></form>
 <p><button type="button" id="icd-root">Все классы</button> <button type="button" id="icd-back" hidden>Назад</button></p>
 <details><summary>Избранное</summary><div id="icd-favorites"></div></details>
 <details><summary>Недавние диагнозы</summary><div id="icd-history"></div><button type="button" id="icd-clear-history">Очистить историю</button></details>
