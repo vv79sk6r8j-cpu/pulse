@@ -93,3 +93,40 @@ def icd10_page(request, material):
     return render(request, "references/icd10.html", {"material": material,
         "section": Section.objects.get(key="references"), "navigation": navigation_items(),
         "dataset": dataset})
+
+
+def kes_page(request, material):
+    from django.shortcuts import render
+    from apps.core.sections.models import Section
+    from apps.core.sections.navigation import navigation_items
+    from .models import KESDataset
+    datasets = KESDataset.objects.filter(
+        revision__namespace="references", revision__material_id=material.pk,
+        revision__status=RevisionRecord.Status.PUBLISHED, region__enabled=True,
+        import_report__source_verified=True, import_report__source_rights_verified=True
+    ).select_related("region", "revision").order_by("region__title")
+    dataset = datasets.first()
+    if not dataset:
+        raise Http404
+    profile = request.GET.get("profile", "anesthesia")
+    age = request.GET.get("age", "adult")
+    if profile not in ("anesthesia", "intensive_care"):
+        profile = "anesthesia"
+    if age not in ("adult", "child"):
+        age = "adult"
+    query = request.GET.get("q", "").strip()[:150]
+    normalized = normalize_code(query)
+    groups = []
+    for group in dataset.groups.prefetch_related("entries"):
+        if not query and (group.profile != profile or group.age_group != age):
+            continue
+        entries = [entry for entry in group.entries.all() if not query or
+                   normalized in entry.normalized_code or query.casefold() in entry.title.casefold() or
+                   any(normalized in normalize_code(code) for code in entry.nomenclature_codes)]
+        if entries:
+            groups.append((group, entries))
+    return render(request, "references/kes.html", {
+        "material": material, "section": Section.objects.get(key="references", enabled=True),
+        "navigation": navigation_items(), "dataset": dataset, "groups": groups,
+        "profile": profile, "age": age, "query": query,
+    })
