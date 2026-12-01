@@ -41,3 +41,29 @@ def validate_upload(upload):
         raise ValidationError("Некорректный DOCX или запрещённое содержимое.") from exc
     return {"name": upload.name, "sha256": hashlib.sha256(raw).hexdigest(),
             "data": base64.b64encode(raw).decode("ascii")}
+
+
+def variable_report(template, protocol):
+    """Inspect paragraph text, including placeholders split across Word runs."""
+    import re
+    required = {"conclusion"}
+    optional = {"patient_name", "study_date", "doctor_name"}
+    for window in protocol["windows"]:
+        required.add(window["id"] + "_result")
+        optional.add(window["id"] + "_notes")
+    found = set()
+    malformed = False
+    ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+    with zipfile.ZipFile(io.BytesIO(base64.b64decode(template["data"]))) as archive:
+        for name in archive.namelist():
+            if not re.fullmatch(r"word/(document|header[0-9]+|footer[0-9]+)\.xml", name):
+                continue
+            root = ElementTree.fromstring(archive.read(name))
+            for paragraph in root.iter(ns + "p"):
+                value = "".join(node.text or "" for node in paragraph.iter(ns + "t"))
+                found.update(re.findall(r"\{\{([a-z][a-z0-9_]*)\}\}", value))
+                remainder = re.sub(r"\{\{[a-z][a-z0-9_]*\}\}", "", value)
+                malformed |= "{{" in remainder or "}}" in remainder
+    return {"found": sorted(found), "missing": sorted(required - found),
+            "unknown": sorted(found - required - optional), "malformed": malformed,
+            "required": sorted(required), "optional": sorted(optional)}
