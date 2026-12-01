@@ -43,14 +43,21 @@ def validate_upload(upload):
             "data": base64.b64encode(raw).decode("ascii")}
 
 
+def variable_catalog(protocol):
+    required = {"conclusion": "Заключение врача"}
+    optional = {"patient_name": "ФИО пациента", "study_date": "Дата исследования", "doctor_name": "ФИО врача"}
+    for window in protocol.get("windows", []):
+        required[window["id"] + "_result"] = window["title"] + " — результат"
+        optional[window["id"] + "_notes"] = window["title"] + " — дополнительные находки"
+    return {"required": required, "optional": optional}
+
+
 def variable_report(template, protocol):
     """Inspect paragraph text, including placeholders split across Word runs."""
     import re
-    required = {"conclusion"}
-    optional = {"patient_name", "study_date", "doctor_name"}
-    for window in protocol["windows"]:
-        required.add(window["id"] + "_result")
-        optional.add(window["id"] + "_notes")
+    catalog = variable_catalog(protocol)
+    required = set(catalog["required"])
+    optional = set(catalog["optional"])
     found = set()
     malformed = False
     ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
