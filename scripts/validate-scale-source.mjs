@@ -12,9 +12,13 @@ function structure(path) {
     const editable = ts.isStringLiteral(node) && parent &&
       (ts.isJsxAttribute(parent) && parent.name.getText(source) === "aria-label");
     const jsx = ts.isJsxText(node);
+    // Only the fallback display string may change, never the revision key.
+    const fallback = ts.isStringLiteral(node) && parent && ts.isCallExpression(parent) &&
+      ts.isIdentifier(parent.expression) && parent.expression.text === "revisionText" &&
+      parent.arguments.length === 2 && parent.arguments[1] === node;
     const children = node.getChildren(source);
-    return [node.kind, editable || jsx ? "<text>" : children.length ? children.map(visit) : node.getText(source)];
+    return [node.kind, editable || jsx || fallback ? "<text>" : children.length ? children.map(visit) : node.getText(source)];
   }
   return visit(source);
 }
-assert.deepEqual(structure(candidate), structure(original), "Only JSX text and accessibility labels may change in this build mode");
+assert.deepEqual(structure(candidate), structure(original), "Only display text, revision fallback text and accessibility labels may change in this build mode");
