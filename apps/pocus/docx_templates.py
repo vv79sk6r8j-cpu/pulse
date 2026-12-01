@@ -25,15 +25,15 @@ def validate_upload(upload):
                 raise ValueError()
             for name in names:
                 lower = name.lower()
-                if any(part in lower for part in ("vbaproject", "activex", "embeddings/", "altchunk")) or ".." in name.split("/") or name.startswith("/"):
+                if any(part in lower for part in ("vbaproject", "activex", "embeddings/", "altchunk")) or ".." in name.split("/") or name.startswith("/") or "\\" in name or ":" in name:
                     raise ValueError()
                 if lower.endswith((".xml", ".rels")):
                     data = archive.read(name)
-                    if b"<!DOCTYPE" in data.upper() or b"<!ENTITY" in data.upper():
+                    if b"<!DOCTYPE" in data.replace(b"\x00", b"").upper() or b"<!ENTITY" in data.replace(b"\x00", b"").upper():
                         raise ValueError()
                     root = ElementTree.fromstring(data)
                     for node in root.iter():
-                        if node.attrib.get("TargetMode", "").lower() == "external" or node.tag.rsplit("}", 1)[-1] in ("altChunk", "object"):
+                        if node.attrib.get("TargetMode", "").lower() == "external" or node.tag.rsplit("}", 1)[-1] in ("altChunk", "object", "fldSimple", "instrText", "fldChar"):
                             raise ValueError()
             if archive.testzip() is not None:
                 raise ValueError()
