@@ -15,8 +15,22 @@ def render_protocol(request, revision, material):
         protocol = validate_protocol(revision.snapshot.get("protocol"))
     except ValidationError as exc:
         raise Http404 from exc
+    import base64, io, zipfile
+    from apps.pocus.docx_templates import variable_report
+    templates = revision.snapshot.get("pocus_templates", {})
+    exports = {}
+    for key in ("filled_docx", "blank_docx"):
+        template = templates.get(key)
+        if not template:
+            continue
+        if key == "filled_docx":
+            report = variable_report(template, protocol)
+            if report["missing"] or report["unknown"] or report["malformed"]:
+                continue
+        with zipfile.ZipFile(io.BytesIO(base64.b64decode(template["data"]))) as archive:
+            exports[key] = [[name, base64.b64encode(archive.read(name)).decode("ascii")] for name in archive.namelist()]
     return render(request, "pocus/protocol.html", {
         "section": Section.objects.get(key="pocus", enabled=True),
         "navigation": navigation_items(), "material": material,
-        "revision": revision, "protocol": protocol,
+        "revision": revision, "protocol": protocol, "docx_exports": exports,
     })
