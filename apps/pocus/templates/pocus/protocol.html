@@ -11,7 +11,7 @@
 <a href="#study">Изучить</a> · <a href="#perform">Выполнить</a> · <a href="#act">Оформить</a>
 </nav>
 <section id="study"><h2>Изучить</h2>
-<div style="white-space:pre-wrap">{{ protocol.study.markdown }}</div>
+{% if protocol.study.blocks %}{% for block in protocol.study.blocks %}<section><h3>{{ block.title }}</h3><div style="white-space:pre-wrap">{{ block.text }}</div></section>{% endfor %}{% else %}<div style="white-space:pre-wrap">{{ protocol.study.markdown }}</div>{% endif %}
 </section>
 <section id="perform" hidden><h2>Выполнить</h2><p id="pocus-progress" aria-live="polite"></p>
 {% for window in protocol.windows %}
