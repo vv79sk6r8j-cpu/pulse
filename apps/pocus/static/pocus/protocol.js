@@ -61,5 +61,27 @@
       status.textContent = 'Скопировано';
     } catch { status.textContent = 'Не удалось скопировать текст.'; }
   });
+  const templates = JSON.parse(document.querySelector('#pocus-docx-templates').textContent);
+  const status = document.querySelector('#pocus-copy-status');
+  document.querySelector('#pocus-docx')?.addEventListener('click', () => {
+    attempted = true; refresh();
+    if (windows.some(w => !w.querySelector('[data-result]').value)) { warning.focus(); return; }
+    const values = {
+      patient_name: document.querySelector('#pocus-patient').value,
+      study_date: document.querySelector('#pocus-date').value.split('-').reverse().join('.'),
+      doctor_name: document.querySelector('#pocus-doctor').value,
+      conclusion: document.querySelector('#pocus-conclusion').value
+    };
+    for (const w of windows) {
+      values[w.dataset.window+'_result'] = w.querySelector('[data-result]').selectedOptions[0].textContent;
+      values[w.dataset.window+'_notes'] = w.querySelector('[data-notes]').value;
+    }
+    try { window.pulseDocxDownload(templates.filled_docx, values, 'POCUS-act.docx'); status.textContent = 'Документ сформирован.'; }
+    catch { status.textContent = 'Не удалось сформировать DOCX.'; }
+  });
+  document.querySelector('#pocus-blank')?.addEventListener('click', () => {
+    try { window.pulseDocxDownload(templates.blank_docx, null, 'POCUS-blank.docx'); }
+    catch { status.textContent = 'Не удалось сформировать бланк.'; }
+  });
   show('study');
 })();
