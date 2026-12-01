@@ -1,6 +1,8 @@
 {% load wagtailimages_tags %}
+<div {% if gallery %}style="display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px" tabindex="0" aria-label="Галерея иллюстраций"{% endif %}>
 {% for figure in figures %}
 {% if figure.image %}
-<figure>{% image figure.image max-1000x800 alt=figure.alt style="max-width:100%;height:auto" %}{% if figure.caption %}<figcaption>{{ figure.caption }}</figcaption>{% endif %}</figure>
+<figure {% if gallery %}style="flex:0 0 90%;min-width:0;scroll-snap-align:start;margin:0"{% endif %}>{% image figure.image max-1000x800 alt=figure.alt style="max-width:100%;height:auto" %}{% if figure.caption %}<figcaption>{{ figure.caption }}</figcaption>{% endif %}</figure>
 {% endif %}
 {% endfor %}
+</div>
