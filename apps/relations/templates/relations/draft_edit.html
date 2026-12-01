@@ -18,7 +18,7 @@
 {% if dispatch_enabled %}<form method="post" enctype="multipart/form-data">{% csrf_token %}<p>Сборка использует только сохранённый исходник черновика.</p><button class="button button-secondary" name="action" value="dispatch_candidate">Запустить сборку</button></form>{% endif %}
 {% if candidate_enabled %}<form method="post">{% csrf_token %}<p>Запуск определяется автоматически по запросу текущего черновика.</p><button class="button button-secondary" name="action" value="candidate_status">Проверить статус</button> <button class="button button-secondary" name="action" value="candidate_import">Импортировать сборку</button></form>{% if candidate_ready %}<form method="post">{% csrf_token %}<button class="button button-secondary" name="action" value="attach_candidate">Привязать сборку</button></form>{% endif %}{% endif %}
 {% endif %}
-<form method="post">{% csrf_token %}
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
 {% if not revision %}<label for="kind">Тип изменения</label><select name="kind" id="kind" required><option value="patch">PATCH</option><option value="minor">MINOR</option><option value="major">MAJOR</option></select>{% endif %}
 {% if theory %}
 {{ form.non_field_errors }}
