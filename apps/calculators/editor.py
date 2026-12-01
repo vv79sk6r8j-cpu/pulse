@@ -114,7 +114,7 @@ class ScaleDraftForm(CalculatorDraftForm):
         key = Calculator.objects.get(pk=material_id).legacy_key
         self.text_defaults = SCALE_TEXTS.get(key, {})
         for name, value in self.text_defaults.items():
-            self.fields["text_" + name] = forms.CharField(label=PASSPORT_LABELS.get(name, name), max_length=2000, initial=self.initial.get("calculator_texts", {}).get(name, value), widget=forms.Textarea(attrs={"rows": 3}), required=False)
+            self.fields["text_" + name] = forms.CharField(label=PASSPORT_LABELS.get(name, LABELS.get(name, "Текст: " + value[:100])), max_length=2000, initial=self.initial.get("calculator_texts", {}).get(name, value), widget=forms.Textarea(attrs={"rows": 3}), required=False)
         artifacts = CalculatorArtifact.objects.filter(calculator_id=material_id).order_by("-created_at", "-pk")
         pin = self.initial.get("calculator_artifact") or {}
         self.fields["artifact"] = forms.ModelChoiceField(queryset=artifacts, required=False,
@@ -125,7 +125,7 @@ class ScaleDraftForm(CalculatorDraftForm):
             label="Изменённый исходник инструмента", required=False, strip=False,
             max_length=48000, initial=self.initial.get("calculator_source_draft", ""),
             widget=forms.Textarea(attrs={"rows": 15, "data-pulse-code-editor": ""}),
-            help_text="Вставьте полный исходник. Изменения требуют новой проверенной сборки.")
+            help_text="Для изменения подписей и интерпретаций используйте текстовые поля. Редактор исходника пока допускает только ограниченные изменения JSX-текста и aria-label; изменения требуют новой проверенной сборки.")
 
     def content_snapshot(self):
         artifact = self.cleaned_data["artifact"]
