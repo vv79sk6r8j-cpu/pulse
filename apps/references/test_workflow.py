@@ -64,6 +64,7 @@ class ICD10WorkflowTests(TestCase):
     def test_published_api_search_tree_and_detail(self):
         from apps.core.sections.models import Section
         Section.objects.update_or_create(key="references", defaults={"enabled": True})
+        self.rows[-1]["synonyms"] = ["Системная инфекция"]
         dataset = self.load()
         dataset.import_report["source_rights_verified"] = True
         dataset.save(update_fields=["import_report"])
@@ -80,6 +81,9 @@ class ICD10WorkflowTests(TestCase):
         results = self.client.get(url, {"q": "А41.9"}).json()["results"]
         self.assertEqual(results[0]["key"], "b")
         self.assertTrue(results[0]["is_codable"])
+        synonyms = self.client.get(url, {"q": "системная инфекция"}).json()["results"]
+        self.assertEqual([x["key"] for x in synonyms], ["b"])
+        self.assertEqual(synonyms[0]["title"], self.rows[-1]["title"])
         detail = self.client.get("/references/icd-10/api/detail/", {"key": "b"})
         self.assertEqual(detail.status_code, 200)
         self.assertEqual(detail.json()["parent"], "a")
