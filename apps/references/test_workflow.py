@@ -91,3 +91,40 @@ class ICD10WorkflowTests(TestCase):
         self.material.clinical_blocked = True
         self.material.save()
         self.assertEqual(self.client.get(url).status_code, 404)
+
+
+    def test_codability_approval_requires_validator_and_preserves_tree(self):
+        from django.contrib.auth import get_user_model
+        from django.urls import reverse
+        from apps.relations.editorial import RevisionEvent
+        dataset = self.load()
+        user = get_user_model().objects.create_user(username="icd-editor", password="test")
+        self.client.force_login(user)
+        url = reverse("pulse_icd10_codability")
+        payload = {"dataset": dataset.pk, "approved_ids": "a", "evidence": "Synthetic test", "confirmed": "on"}
+        self.assertIn(self.client.post(url, payload).status_code, (302, 403))
+        self.assertTrue(dataset.nodes.get(identity__key="b").is_codable)
+        user.is_staff = True
+        user.is_superuser = True
+        user.save()
+        self.client.force_login(user)
+        invalid = dict(payload, approved_ids="chapter")
+        self.assertEqual(self.client.post(url, invalid).status_code, 200)
+        self.assertTrue(dataset.nodes.get(identity__key="b").is_codable)
+        self.assertEqual(self.client.post(url, payload).status_code, 302)
+        dataset.refresh_from_db()
+        parent = dataset.nodes.get(identity__key="a")
+        child = dataset.nodes.get(identity__key="b")
+        self.assertTrue(parent.is_codable)
+        self.assertFalse(parent.is_leaf)
+        self.assertFalse(child.is_codable)
+        self.assertTrue(child.is_leaf)
+        self.assertEqual(child.parent_id, parent.pk)
+        self.assertTrue(dataset.import_report["codability_verified"])
+        self.assertEqual(dataset.import_report["codable"], 1)
+        self.assertTrue(RevisionEvent.objects.filter(revision=self.revision, actor=user).exists())
+        self.revision.status = RevisionRecord.Status.REVIEW
+        self.revision.save(update_fields=["status"])
+        self.assertEqual(self.client.post(url, dict(payload, approved_ids="b")).status_code, 200)
+        parent.refresh_from_db()
+        self.assertTrue(parent.is_codable)
