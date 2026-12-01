@@ -95,6 +95,14 @@ def publish_revision(revision_id, actor, *, unblock_reason=None, restore_reason=
         validate_calculator_revision(revision)
     elif revision.namespace == "calculators" and ("calculator_texts" in snapshot or "calculator_artifact" in snapshot):
         raise ValidationError("Версионная сборка этого калькулятора пока не поддерживается.")
+    native_icd10 = revision.namespace == "references" and material.slug == "icd-10"
+    if native_icd10:
+        from apps.references.models import ICD10Dataset
+        dataset = ICD10Dataset.objects.filter(revision=revision).first()
+        if not dataset or not dataset.nodes.exists() or dataset.import_report.get("source_rights_verified") is not True:
+            raise ValidationError("МКБ-10: требуется импорт и подтверждение прав на источник.")
+        if set(snapshot) != {"title", "description"}:
+            raise ValidationError("Неполная паспортная часть МКБ-10.")
     if constructor:
         from apps.clinical_content.blocks import TheoryBlocks, PassportSourceBlock
         from wagtail import blocks
@@ -108,7 +116,7 @@ def publish_revision(revision_id, actor, *, unblock_reason=None, restore_reason=
             stream.clean(stream.to_python(raw))
         sources = blocks.StreamBlock([("source",PassportSourceBlock())],required=False)
         sources.clean(sources.to_python(snapshot.get("sources",[])))
-    elif not versioned_calculator and (set(snapshot) != {"title","description"} or not material.legacy_key):
+    elif not versioned_calculator and not native_icd10 and (set(snapshot) != {"title","description"} or not material.legacy_key):
         raise ValidationError("Неподдерживаемый формат редакции или отсутствует компонент отображения.")
     material.title = snapshot["title"]
     material.description = snapshot["description"]
