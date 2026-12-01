@@ -22,6 +22,9 @@ def transition_revision(revision_id, target, actor, notes=""):
             raise PermissionDenied
         from apps.calculators.revision_validation import validate_calculator_revision
         validate_calculator_revision(revision)
+        if revision.namespace == "pocus":
+            from apps.pocus.schema import validate_protocol
+            validate_protocol(revision.snapshot.get("protocol"))
         if revision.namespace == "references":
             from apps.references.models import Reference
             if Reference.objects.filter(pk=revision.material_id, slug="icd-10").exists():
@@ -85,6 +88,10 @@ def publish_revision(revision_id, actor, *, unblock_reason=None, restore_reason=
     snapshot = revision.snapshot
     if not isinstance(snapshot, dict):
         raise ValidationError("Неподдерживаемый формат редакции.")
+    if revision.namespace == "pocus":
+        from apps.pocus.schema import validate_protocol
+        validate_protocol(snapshot.get("protocol"))
+        raise ValidationError("Публикация POCUS недоступна до реализации публичного интерфейса и экспорта.")
     constructor = revision.namespace == "clinical_content" and "clinical_enabled" in snapshot
     from apps.calculators.scale_registry import VERSIONED_KEYS
     versioned_calculator = revision.namespace == "calculators" and material.legacy_key in VERSIONED_KEYS and (material.legacy_key == "qSOFA" or "calculator_artifact" in snapshot or "calculator_texts" in snapshot)
