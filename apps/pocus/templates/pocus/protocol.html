@@ -5,20 +5,22 @@
 <h1>{{ material.title }}</h1>
 <p>{{ material.description }}</p>
 <p>Версия {{ revision.version }}</p>
-<nav aria-label="Режимы протокола">
+<nav aria-label="Режимы протокола" id="pocus-modes">
 <a href="#study">Изучить</a> · <a href="#perform">Выполнить</a> · <a href="#act">Оформить</a>
 </nav>
 <section id="study"><h2>Изучить</h2>
 <div style="white-space:pre-wrap">{{ protocol.study.markdown }}</div>
 </section>
-<section id="perform"><h2>Выполнить</h2>
+<section id="perform" hidden><h2>Выполнить</h2>
 {% for window in protocol.windows %}
-<article><h3>{{ window.title }}</h3>
+<article data-window="{{ window.id }}"><h3>{{ window.title }}</h3>
 <p>{{ window.method }}</p><p>{{ window.findings }}</p>
 {% if window.quality %}<p>{{ window.quality }}</p>{% endif %}
 {% if window.limitations %}<p>{{ window.limitations }}</p>{% endif %}
+<label>Результат <select data-result><option value="">Не заполнено</option><option value="not_detected">Не выявлено</option><option value="detected">Выявлено</option><option value="limited">Оценка ограничена</option><option value="not_examined">Не исследовано</option></select></label>
+<label>Дополнительные находки <textarea data-notes autocomplete="off"></textarea></label>
 </article>
 {% endfor %}
 </section>
-<section id="act"><h2>Оформить</h2><p>Интерактивный акт находится в разработке.</p></section>
+<section id="act" hidden><h2>Оформить</h2><div id="pocus-summary"></div><label>Заключение врача <textarea autocomplete="off"></textarea></label></section>
 {% endblock %}
