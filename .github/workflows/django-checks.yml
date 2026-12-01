@@ -78,6 +78,7 @@ jobs:
           python scripts/browser_roles.py
           python scripts/browser_qsofa.py
           python scripts/browser_icd10.py
+          python scripts/browser_pocus_docx.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
