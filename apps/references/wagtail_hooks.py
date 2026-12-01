@@ -149,3 +149,68 @@ def register_icd10_rights_menu():
             return request.user.has_perms(("references.change_reference", "relations.validate_revisionrecord", "relations.change_revisionrecord"))
 
     return RightsMenuItem("Права на источник МКБ-10", reverse("pulse_icd10_rights"), icon_name="lock", order=901)
+
+
+class ICD10CodabilityForm(forms.Form):
+    dataset = forms.ModelChoiceField(queryset=ICD10Dataset.objects.none(), label="Набор данных")
+    approved_ids = forms.CharField(label="Полный список разрешённых ID (по одному на строку)", widget=forms.Textarea, max_length=2000000)
+    evidence = forms.CharField(label="Основание клинической проверки", widget=forms.Textarea, max_length=4000)
+    confirmed = forms.BooleanField(label="Подтверждаю полный список допустимых кодов")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["dataset"].queryset = ICD10Dataset.objects.filter(
+            revision__status=RevisionRecord.Status.DRAFT, revision__namespace="references",
+            revision__material_id__in=Reference.objects.filter(slug="icd-10").values("pk"))
+
+
+def icd10_codability_view(request):
+    from .models import ICD10Node
+    if not request.user.has_perms(("references.change_reference", "relations.validate_revisionrecord", "relations.change_revisionrecord")):
+        raise PermissionDenied
+    form = ICD10CodabilityForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            selected = form.cleaned_data["dataset"]
+            revision = RevisionRecord.objects.select_for_update().get(pk=selected.revision_id)
+            dataset = ICD10Dataset.objects.select_for_update().get(pk=selected.pk)
+            approved = set(form.cleaned_data["approved_ids"].split())
+            eligible = dict(dataset.nodes.filter(kind__in=["category", "subcategory"]).values_list("identity__key", "pk"))
+            if revision.status != RevisionRecord.Status.DRAFT:
+                form.add_error(None, "Редакция больше не является черновиком.")
+            elif not approved or approved - eligible.keys():
+                form.add_error("approved_ids", "Список пуст или содержит неизвестные ID либо группировочные рубрики.")
+            else:
+                dataset.nodes.filter(is_codable=True).update(is_codable=False)
+                ids = [eligible[key] for key in approved]
+                for start in range(0, len(ids), 1000):
+                    ICD10Node.objects.filter(dataset=dataset, pk__in=ids[start:start+1000]).update(is_codable=True)
+                report = dict(dataset.import_report)
+                report.update(codable=len(ids), codability_verified=True,
+                    codability_evidence=form.cleaned_data["evidence"],
+                    codability_verified_by=request.user.pk,
+                    codability_verified_at=timezone.now().isoformat())
+                dataset.import_report = report
+                dataset.save(update_fields=["import_report"])
+                RevisionEvent.objects.create(revision=revision, actor=request.user,
+                    previous_status=revision.status, new_status=revision.status,
+                    comment=f"Проверка допустимости кодирования МКБ-10: {len(ids)} кодов. " + form.cleaned_data["evidence"])
+                messages.success(request, f"Подтверждено кодов: {len(ids)}.")
+                return redirect("pulse_icd10_codability")
+    return render(request, "references/icd10_import.html", {"form": form, "codability_mode": True})
+
+
+@hooks.register("register_admin_urls")
+def register_icd10_codability_url():
+    return [path("references/icd10/codability/", icd10_codability_view, name="pulse_icd10_codability")]
+
+
+@hooks.register("register_admin_menu_item")
+def register_icd10_codability_menu():
+    from wagtail.admin.menu import MenuItem
+
+    class CodabilityMenuItem(MenuItem):
+        def is_shown(self, request):
+            return request.user.has_perms(("references.change_reference", "relations.validate_revisionrecord", "relations.change_revisionrecord"))
+
+    return CodabilityMenuItem("Кодирование МКБ-10", reverse("pulse_icd10_codability"), icon_name="list-ul", order=902)
