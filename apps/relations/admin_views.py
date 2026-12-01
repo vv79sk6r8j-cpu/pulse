@@ -413,6 +413,13 @@ def draft_edit_view(request, revision_id):
             if request.POST.get("action","").startswith("transfer:"):
                 return redirect("pulse_draft_edit",revision_id=revision.pk)
             return redirect("pulse_material_card",namespace=revision.namespace,material_id=revision.material_id)
+    pocus_report = None
+    if isinstance(form, PocusDraftForm):
+        from apps.pocus.docx_templates import variable_report
+        template = revision.snapshot.get("pocus_templates", {}).get("filled_docx")
+        protocol = revision.snapshot.get("protocol")
+        if template and protocol:
+            pocus_report = variable_report(template, protocol)
     source_example = None
     verified_source = False
     candidate_enabled = False
@@ -436,7 +443,7 @@ def draft_edit_view(request, revision_id):
                 source_example = (Path(settings.BASE_DIR) / SOURCE_PATHS[Calculator.objects.get(pk=revision.material_id).legacy_key]).read_text(encoding="utf-8")
         except OSError:
             pass
-    return render(request,"relations/draft_edit.html",{"revision":revision,"form":form,"theory":isinstance(form,TheoryDraftForm),"calculator_preview":is_qsofa or is_scale,"source_example":source_example,"verified_source":verified_source,"candidate_enabled":candidate_enabled,"dispatch_enabled":dispatch_enabled,"candidate_ready":(is_qsofa or is_scale) and CandidateBuildRequest.objects.filter(revision=revision).exclude(candidate_identity="").exists()})
+    return render(request,"relations/draft_edit.html",{"revision":revision,"form":form,"theory":isinstance(form,TheoryDraftForm),"pocus_report":pocus_report,"calculator_preview":is_qsofa or is_scale,"source_example":source_example,"verified_source":verified_source,"candidate_enabled":candidate_enabled,"dispatch_enabled":dispatch_enabled,"candidate_ready":(is_qsofa or is_scale) and CandidateBuildRequest.objects.filter(revision=revision).exclude(candidate_identity="").exists()})
 
 @permission_required(("relations.view_revisionrecord","relations.add_revisionrecord"), raise_exception=True)
 @require_http_methods(["GET","POST"])
