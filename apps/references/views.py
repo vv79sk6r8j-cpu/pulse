@@ -1,5 +1,6 @@
 from django.http import JsonResponse, Http404
-from django.db.models import Q, Case, When, Value, IntegerField
+from django.db.models import Q, Case, When, Value, IntegerField, TextField
+from django.db.models.functions import Cast
 from django.views.decorators.http import require_GET
 from apps.relations.editorial import RevisionRecord
 from .models import Reference, ICD10Dataset
@@ -36,7 +37,9 @@ def icd10_nodes(request):
     parent = request.GET.get("parent", "")[:150]
     if query:
         code = normalize_code(query)
-        nodes = nodes.filter(Q(normalized_code__startswith=code) | Q(title__icontains=query))
+        nodes = nodes.alias(synonym_text=Cast("synonyms", output_field=TextField()))
+        nodes = nodes.filter(Q(normalized_code__startswith=code) | Q(title__icontains=query) |
+                             Q(synonym_text__icontains=query))
         nodes = nodes.annotate(rank=Case(
             When(normalized_code=code, then=Value(0)),
             When(is_codable=True, then=Value(1)),
