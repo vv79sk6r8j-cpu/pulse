@@ -1,5 +1,6 @@
 from urllib.request import Request, build_opener, HTTPRedirectHandler
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
+import time
 from urllib.parse import urlsplit
 
 from django.core.exceptions import ValidationError
@@ -40,8 +41,19 @@ def download_artifact(artifact_id, token):
                         or host.endswith(".actions.githubusercontent.com"))):
                 raise ValidationError("Недоверенный адрес скачивания.")
             # Never forward the GitHub token to the signed storage URL.
-            with opener.open(Request(location), timeout=30) as response:
-                payload = response.read(MAX_ARCHIVE + 1)
+            # Retry a small number of transient storage failures while preserving
+            # the signed host validation and downstream digest verification.
+            for attempt in range(3):
+                try:
+                    with opener.open(Request(location), timeout=30) as response:
+                        payload = response.read(MAX_ARCHIVE + 1)
+                    break
+                except (HTTPError, URLError, TimeoutError, ConnectionResetError) as download_exc:
+                    transient = (isinstance(download_exc, (URLError, TimeoutError, ConnectionResetError))
+                                 or isinstance(download_exc, HTTPError) and download_exc.code in (429, 500, 502, 503, 504))
+                    if not transient or attempt == 2:
+                        raise
+                    time.sleep(attempt + 1)
     except (OSError, ValueError) as exc:
         raise ValidationError("Не удалось скачать сборку.") from exc
     if not payload or len(payload) > MAX_ARCHIVE:
