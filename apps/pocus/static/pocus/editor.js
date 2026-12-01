@@ -16,6 +16,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const input=document.createElement(multi?'textarea':'input'); input.value=value ?? ''; input.style.width='100%';
     input.addEventListener('input',()=>{change(input.value);sync();}); wrapper.append(input); parent.append(wrapper);
   }
+  function media(parent, owner) {
+    owner.media ||= [];
+    const box=document.createElement('fieldset');
+    const legend=document.createElement('legend');legend.textContent='Иллюстрации';box.append(legend);
+    owner.media.forEach((item,i)=>{
+      field(box,'ID изображения в библиотеке Wagtail',item.image_id,v=>item.image_id=v);
+      field(box,'Подпись',item.caption,v=>item.caption=v);
+      field(box,'Альтернативный текст',item.alt,v=>item.alt=v);
+      box.append(button('Удалить иллюстрацию',()=>{owner.media.splice(i,1);render();}));
+    });
+    box.append(button('Добавить иллюстрацию',()=>{owner.media.push({image_id:'',caption:'',alt:''});render();}));
+    parent.append(box);
+  }
   function heading(label) { const h=document.createElement('h2');h.textContent=label;host.append(h); }
   function render() {
     host.replaceChildren();
@@ -29,6 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const title=document.createElement('summary'); title.textContent=block.title || 'Учебный блок'; panel.append(title);
       field(panel,'Название блока',block.title,v=>{block.title=v;title.textContent=v;});
       field(panel,'Текст',block.text,v=>block.text=v,true);
+      media(panel,block);
       if(i>0)panel.append(button('Выше',()=>{[protocol.study.blocks[i-1],protocol.study.blocks[i]]=[block,protocol.study.blocks[i-1]];render();}));
       if(i<protocol.study.blocks.length-1)panel.append(button('Ниже',()=>{[protocol.study.blocks[i+1],protocol.study.blocks[i]]=[block,protocol.study.blocks[i+1]];render();}));
       panel.append(button('Удалить блок',()=>{if(confirm('Удалить учебный блок?')){protocol.study.blocks.splice(i,1);render();}}));
@@ -40,6 +54,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const panel=document.createElement('details'); panel.open=true;
       const title=document.createElement('summary');title.textContent=w.title || 'Новое окно';panel.append(title);
       for(const [key,label] of Object.entries(fields)) field(panel,label,w[key],v=>{w[key]=v;if(key==='title')title.textContent=v;},!['id','title','side','probe'].includes(key));
+      media(panel,w);
       if(i>0)panel.append(button('Выше',()=>{[protocol.windows[i-1],protocol.windows[i]]=[w,protocol.windows[i-1]];sync();render();}));
       if(i<protocol.windows.length-1)panel.append(button('Ниже',()=>{[protocol.windows[i+1],protocol.windows[i]]=[w,protocol.windows[i+1]];sync();render();}));
       panel.append(button('Удалить окно',()=>{if(confirm('Удалить окно исследования?')){protocol.windows.splice(i,1);sync();render();}}));
