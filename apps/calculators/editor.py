@@ -125,7 +125,7 @@ class ScaleDraftForm(CalculatorDraftForm):
             label="Изменённый исходник инструмента", required=False, strip=False,
             max_length=48000, initial=self.initial.get("calculator_source_draft", ""),
             widget=forms.Textarea(attrs={"rows": 15, "data-pulse-code-editor": ""}),
-            help_text="Для изменения подписей и интерпретаций используйте текстовые поля. Редактор исходника пока допускает только ограниченные изменения JSX-текста и aria-label; изменения требуют новой проверенной сборки.")
+            help_text="Для изменения подписей и интерпретаций используйте текстовые поля. Редактор исходника пока допускает только изменения отображаемого текста, резервных подписей и aria-label; изменения требуют новой проверенной сборки.")
 
     def content_snapshot(self):
         artifact = self.cleaned_data["artifact"]
