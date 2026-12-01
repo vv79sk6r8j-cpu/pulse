@@ -101,3 +101,31 @@ Path("/tmp/pulse-qsofa-public.json").write_text(json.dumps({
     "bundle": str(target)}))
 
 Path("/tmp/pulse-qsofa-edit-url").write_text(reverse("pulse_draft_edit", args=[qrev.pk]))
+
+
+# Synthetic ICD-10 fixture in the disposable browser CI database only.
+from apps.references.models import Reference
+from apps.references.import_icd10 import import_icd10
+from apps.core.sections.models import Section
+Section.objects.update_or_create(key="references", defaults={"enabled": True})
+icd, _ = Reference.objects.get_or_create(slug="icd-10", defaults={"title": "МКБ-10"})
+icd.published = True
+icd.clinical_blocked = False
+icd.visibility = "normal"
+icd.save()
+RevisionRecord.objects.filter(namespace="references", material_id=icd.pk, status="published").update(status="archived")
+icd_rev = RevisionRecord.objects.create(namespace="references", material_id=icd.pk,
+    version="90.0.0", author=actor, snapshot={"title": icd.title, "description": ""},
+    changelog_internal="Synthetic browser fixture")
+icd_rows = [
+    dict(key="ci-chapter", code="I", title="Тестовый класс", kind="chapter", is_codable=False),
+    dict(key="ci-category", code="A41", title="Другой сепсис", kind="category", parent_key="ci-chapter", is_codable=False),
+    dict(key="ci-leaf", code="A41.9", title="Сепсис неуточненный", kind="subcategory", parent_key="ci-category",
+         is_codable=True, synonyms=["Системная инфекция"], notes="Тестовая заметка"),
+]
+icd_dataset = import_icd10(revision_id=icd_rev.pk, source_url="https://example.org/icd",
+    source_edition="Synthetic browser fixture", source_bytes=json.dumps(icd_rows).encode())
+icd_dataset.import_report["source_rights_verified"] = True
+icd_dataset.save(update_fields=["import_report"])
+icd_rev.status = RevisionRecord.Status.PUBLISHED
+icd_rev.save(update_fields=["status"])
