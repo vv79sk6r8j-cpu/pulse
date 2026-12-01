@@ -21,7 +21,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const box=document.createElement('fieldset');
     const legend=document.createElement('legend');legend.textContent='Иллюстрации';box.append(legend);
     owner.media.forEach((item,i)=>{
-      field(box,'ID изображения в библиотеке Wagtail',item.image_id,v=>item.image_id=v);
+      const selected=document.createElement('p');
+      selected.textContent=item.image_id ? 'Изображение № '+item.image_id : 'Изображение не выбрано';
+      box.append(selected);
+      box.append(button('Выбрать изображение',()=>{
+        window.ModalWorkflow({
+          url: window.chooserUrls.imageChooser,
+          onload: window.IMAGE_CHOOSER_MODAL_ONLOAD_HANDLERS,
+          responses: {imageChosen: image=>{
+            item.image_id=String(image.id);
+            if(!item.alt) item.alt=image.title || '';
+            sync();render();
+          }}
+        });
+      }));
       field(box,'Подпись',item.caption,v=>item.caption=v);
       field(box,'Альтернативный текст',item.alt,v=>item.alt=v);
       box.append(button('Удалить иллюстрацию',()=>{owner.media.splice(i,1);render();}));
