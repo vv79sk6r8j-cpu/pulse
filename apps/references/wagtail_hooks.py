@@ -325,3 +325,48 @@ def register_kes_import_menu():
             return request.user.has_perms(("references.change_reference", "relations.change_revisionrecord"))
 
     return ImportMenuItem("Импорт КЭС", reverse("pulse_kes_import"), icon_name="upload", order=904)
+
+
+class KESVerificationForm(forms.Form):
+    dataset = forms.ModelChoiceField(queryset=KESDataset.objects.none(), label="Набор тарифов")
+    evidence = forms.CharField(label="Официальный источник, редакция и основание использования", widget=forms.Textarea, max_length=4000)
+    source_confirmed = forms.BooleanField(label="Подтверждаю сверку тарифов с официальным источником")
+    rights_confirmed = forms.BooleanField(label="Подтверждаю проверку прав на использование")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["dataset"].queryset = KESDataset.objects.filter(
+            revision__status__in=[RevisionRecord.Status.DRAFT, RevisionRecord.Status.CHANGES],
+            revision__namespace="references",
+            revision__material_id__in=Reference.objects.filter(slug="kes").values("pk"))
+
+
+def kes_verification_view(request):
+    if not request.user.has_perms(("references.change_reference", "relations.change_revisionrecord", "relations.validate_revisionrecord")):
+        raise PermissionDenied
+    form = KESVerificationForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            selected = form.cleaned_data["dataset"]
+            revision = RevisionRecord.objects.select_for_update().get(pk=selected.revision_id)
+            dataset = KESDataset.objects.select_for_update().get(pk=selected.pk)
+            if revision.status not in (RevisionRecord.Status.DRAFT, RevisionRecord.Status.CHANGES):
+                form.add_error(None, "Редакция больше не доступна для изменения.")
+            else:
+                report = dict(dataset.import_report)
+                report.update(source_verified=True, source_rights_verified=True,
+                              verification_evidence=form.cleaned_data["evidence"],
+                              verified_by=request.user.pk, verified_at=timezone.now().isoformat())
+                dataset.import_report = report
+                dataset.save(update_fields=["import_report"])
+                RevisionEvent.objects.create(revision=revision, actor=request.user,
+                    previous_status=revision.status, new_status=revision.status,
+                    comment="Проверка источника КЭС: " + form.cleaned_data["evidence"])
+                messages.success(request, "Подтверждение сохранено.")
+                return redirect("pulse_kes_import")
+    return render(request, "references/kes_import.html", {"form": form, "verification_mode": True})
+
+
+@hooks.register("register_admin_urls")
+def register_kes_verification_url():
+    return [path("references/kes/verify/", kes_verification_view, name="pulse_kes_verify")]
