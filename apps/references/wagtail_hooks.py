@@ -75,3 +75,64 @@ def register_icd10_import_menu():
             return request.user.has_perms(("references.change_reference", "relations.change_revisionrecord"))
 
     return ImportMenuItem("Импорт МКБ-10", reverse("pulse_icd10_import"), icon_name="upload", order=900)
+
+
+from django.db import transaction
+from django.utils import timezone
+from .models import ICD10Dataset
+from apps.relations.editorial import RevisionEvent
+
+
+class ICD10RightsForm(forms.Form):
+    dataset = forms.ModelChoiceField(queryset=ICD10Dataset.objects.none(), label="Набор данных")
+    evidence = forms.CharField(label="Основание использования и распространения", widget=forms.Textarea, max_length=4000)
+    confirmed = forms.BooleanField(label="Подтверждаю проверку прав на источник")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["dataset"].queryset = ICD10Dataset.objects.filter(
+            revision__status=RevisionRecord.Status.DRAFT,
+            revision__namespace="references").select_related("revision")
+
+
+def icd10_rights_view(request):
+    if not request.user.has_perms(("references.change_reference", "relations.validate_revisionrecord", "relations.change_revisionrecord")):
+        raise PermissionDenied
+    form = ICD10RightsForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            selected = form.cleaned_data["dataset"]
+            revision = RevisionRecord.objects.select_for_update().get(pk=selected.revision_id)
+            dataset = ICD10Dataset.objects.select_for_update().get(pk=selected.pk)
+            if revision.status != RevisionRecord.Status.DRAFT:
+                form.add_error(None, "Редакция больше не является черновиком.")
+            else:
+                report = dict(dataset.import_report)
+                report.update(source_rights_verified=True,
+                    source_rights_evidence=form.cleaned_data["evidence"],
+                    source_rights_verified_by=request.user.pk,
+                    source_rights_verified_at=timezone.now().isoformat())
+                dataset.import_report = report
+                dataset.save(update_fields=["import_report"])
+                RevisionEvent.objects.create(revision=revision, actor=request.user,
+                    previous_status=revision.status, new_status=revision.status,
+                    comment="Подтверждение прав на источник МКБ-10: " + form.cleaned_data["evidence"])
+                messages.success(request, "Подтверждение сохранено.")
+                return redirect("pulse_icd10_rights")
+    return render(request, "references/icd10_import.html", {"form": form, "rights_mode": True})
+
+
+@hooks.register("register_admin_urls")
+def register_icd10_rights_url():
+    return [path("references/icd10/rights/", icd10_rights_view, name="pulse_icd10_rights")]
+
+
+@hooks.register("register_admin_menu_item")
+def register_icd10_rights_menu():
+    from wagtail.admin.menu import MenuItem
+
+    class RightsMenuItem(MenuItem):
+        def is_shown(self, request):
+            return request.user.has_perms(("references.change_reference", "relations.validate_revisionrecord", "relations.change_revisionrecord"))
+
+    return RightsMenuItem("Права на источник МКБ-10", reverse("pulse_icd10_rights"), icon_name="lock", order=901)

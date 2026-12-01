@@ -1,13 +1,17 @@
 {% extends "wagtailadmin/base.html" %}
-{% block titletag %}Импорт МКБ-10{% endblock %}
+{% block titletag %}{% if rights_mode %}Права на источник МКБ-10{% else %}Импорт МКБ-10{% endif %}{% endblock %}
 {% block content %}
+{% if rights_mode %}
+{% include "wagtailadmin/shared/header.html" with title="Права на источник МКБ-10" %}
+{% else %}
 {% include "wagtailadmin/shared/header.html" with title="Импорт МКБ-10" %}
+{% endif %}
 <div class="nice-padding">
-  <p>Загрузите нормализованный JSON в существующую черновую редакцию. Импорт не публикует справочник и не подтверждает права на источник.</p>
+  {% if rights_mode %}<p>Укажите документальное основание использования и распространения классификатора.</p>{% else %}<p>Загрузите нормализованный JSON в существующую черновую редакцию. Импорт не публикует справочник и не подтверждает права на источник.</p>{% endif %}
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     {{ form.as_p }}
-    <button type="submit" class="button">Импортировать</button>
+    <button type="submit" class="button">{% if rights_mode %}Подтвердить{% else %}Импортировать{% endif %}</button>
   </form>
 </div>
 {% endblock %}
