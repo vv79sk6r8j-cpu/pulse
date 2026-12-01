@@ -128,3 +128,41 @@ class ICD10WorkflowTests(TestCase):
         self.assertEqual(self.client.post(url, dict(payload, approved_ids="b")).status_code, 200)
         parent.refresh_from_db()
         self.assertTrue(parent.is_codable)
+
+
+    def test_quality_report_counts_permissions_and_no_mutation(self):
+        from django.contrib.auth import get_user_model
+        from django.urls import reverse
+        dataset = self.load()
+        original_report = dict(dataset.import_report)
+        user = get_user_model().objects.create_user(username="report-reader", password="test")
+        self.client.force_login(user)
+        url = reverse("pulse_icd10_report")
+        self.assertIn(self.client.get(url, {"dataset": dataset.pk}).status_code, (302, 403))
+        user.is_staff = True
+        user.is_superuser = True
+        user.save()
+        self.client.force_login(user)
+        response = self.client.get(url, {"dataset": dataset.pk})
+        self.assertEqual(response.status_code, 200)
+        report = dict(response.context["report"])
+        self.assertEqual(report["Всего записей"], 3)
+        self.assertEqual(report["Классы"], 1)
+        self.assertEqual(report["Блоки"], 0)
+        self.assertEqual(report["Рубрики"], 1)
+        self.assertEqual(report["Подрубрики"], 1)
+        self.assertEqual(report["Конечные записи"], 1)
+        self.assertEqual(report["Допустимые коды"], 1)
+        self.assertEqual(report["Количество совпадает с отчётом импорта"], "Да")
+        self.assertEqual(report["Права проверены"], "Нет")
+        self.assertEqual(report["Допустимость кодирования проверена"], "Нет")
+        self.assertEqual(report["Полнота относительно официального источника"], "Не подтверждена автоматически")
+        dataset.refresh_from_db()
+        self.assertEqual(dataset.import_report, original_report)
+        self.assertEqual(dataset.nodes.count(), 3)
+        dataset.import_report = dict(original_report, nodes=4)
+        dataset.save(update_fields=["import_report"])
+        response = self.client.get(url, {"dataset": dataset.pk})
+        self.assertEqual(dict(response.context["report"])["Количество совпадает с отчётом импорта"], "Нет")
+        response = self.client.get(url, {"dataset": dataset.pk + 100000})
+        self.assertIsNone(response.context["report"])
