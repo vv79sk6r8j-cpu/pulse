@@ -15,6 +15,7 @@
         let offset = 0, inserted = false;
         for (const node of nodes) {
           const s = node.textContent, end = offset + s.length;
+          if (offset >= m.index + m[0].length) break;
           if (offset < m.index + m[0].length && end > m.index) {
             const start = Math.max(0,m.index-offset), stop = Math.min(s.length,m.index+m[0].length-offset);
             const replacement = inserted ? '' : String(values[m[1]] ?? '');
