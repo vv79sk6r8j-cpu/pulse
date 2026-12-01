@@ -24,6 +24,15 @@ def material_availability(namespace, material_id):
             add("section","Раздел отключён в Core","Включить раздел в Core","Администратор")
         from .editorial import RevisionRecord
         constructor = namespace == "clinical_content" and RevisionRecord.objects.filter(namespace=namespace,material_id=material_id,status="published",snapshot__has_key="clinical_enabled").exists()
-        if not material.legacy_key and not constructor:
+        native_kes = namespace == "references" and material.slug == "kes"
+        if native_kes:
+            from apps.references.models import KESDataset
+            if not KESDataset.objects.filter(revision__namespace=namespace,
+                    revision__material_id=material_id, revision__status="published",
+                    region__enabled=True, import_report__source_verified=True,
+                    import_report__source_rights_verified=True).exists():
+                add("kes_dataset", "Нет доступного проверенного набора КЭС",
+                    "Проверить редакцию и доступность региона", "Администратор")
+        if not material.legacy_key and not constructor and not native_kes:
             add("renderer","Нет поддерживаемого компонента отображения","Подключить компонент отображения","Разработчик")
     return {"available":not reasons,"reasons":reasons,"title":material.title if material else ""}
