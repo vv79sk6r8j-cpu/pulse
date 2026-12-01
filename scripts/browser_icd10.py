@@ -13,7 +13,7 @@ with sync_playwright() as p:
             assert response.status == 200
             results = page.locator("#icd-results")
             detail = page.locator("#icd-detail")
-            chapter = results.get_by_role("button", name="I — Тестовый класс", exact=True)
+            chapter = results.get_by_role("button", name="A00–B99 — Тестовый класс", exact=True)
             expect(chapter).to_be_visible()
             expect(results.get_by_role("button", name="Копировать код", exact=True)).to_have_count(0)
             chapter.click()
