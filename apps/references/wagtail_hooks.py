@@ -214,3 +214,60 @@ def register_icd10_codability_menu():
             return request.user.has_perms(("references.change_reference", "relations.validate_revisionrecord", "relations.change_revisionrecord"))
 
     return CodabilityMenuItem("Кодирование МКБ-10", reverse("pulse_icd10_codability"), icon_name="list-ul", order=902)
+
+
+class ICD10ReportForm(forms.Form):
+    dataset = forms.ModelChoiceField(queryset=ICD10Dataset.objects.none(), label="Набор данных")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["dataset"].queryset = ICD10Dataset.objects.filter(
+            revision__namespace="references",
+            revision__material_id__in=Reference.objects.filter(slug="icd-10").values("pk")).select_related("revision")
+
+
+def icd10_report_view(request):
+    from django.db.models import Count, Q
+    if not request.user.has_perms(("references.change_reference", "relations.change_revisionrecord")):
+        raise PermissionDenied
+    form = ICD10ReportForm(request.GET or None)
+    report = None
+    if form.is_valid():
+        dataset = form.cleaned_data["dataset"]
+        counts = dataset.nodes.aggregate(total=Count("pk"),
+            chapters=Count("pk", filter=Q(kind="chapter")),
+            blocks=Count("pk", filter=Q(kind="block")),
+            categories=Count("pk", filter=Q(kind="category")),
+            subcategories=Count("pk", filter=Q(kind="subcategory")),
+            leaves=Count("pk", filter=Q(is_leaf=True)),
+            codable=Count("pk", filter=Q(is_codable=True)))
+        report = [
+            ("Редакция источника", dataset.source_edition),
+            ("Источник", dataset.source_url),
+            ("SHA-256 импортированных данных", dataset.source_sha256),
+            ("Всего записей", counts["total"]),
+            ("Классы", counts["chapters"]), ("Блоки", counts["blocks"]),
+            ("Рубрики", counts["categories"]), ("Подрубрики", counts["subcategories"]),
+            ("Конечные записи", counts["leaves"]), ("Допустимые коды", counts["codable"]),
+            ("Количество совпадает с отчётом импорта", "Да" if counts["total"] == dataset.import_report.get("nodes") else "Нет"),
+            ("Права проверены", "Да" if dataset.import_report.get("source_rights_verified") else "Нет"),
+            ("Допустимость кодирования проверена", "Да" if dataset.import_report.get("codability_verified") else "Нет"),
+            ("Полнота относительно официального источника", "Не подтверждена автоматически"),
+        ]
+    return render(request, "references/icd10_import.html", {"form": form, "report_mode": True, "report": report})
+
+
+@hooks.register("register_admin_urls")
+def register_icd10_report_url():
+    return [path("references/icd10/report/", icd10_report_view, name="pulse_icd10_report")]
+
+
+@hooks.register("register_admin_menu_item")
+def register_icd10_report_menu():
+    from wagtail.admin.menu import MenuItem
+
+    class ReportMenuItem(MenuItem):
+        def is_shown(self, request):
+            return request.user.has_perms(("references.change_reference", "relations.change_revisionrecord"))
+
+    return ReportMenuItem("Отчёт МКБ-10", reverse("pulse_icd10_report"), icon_name="list-ul", order=903)
