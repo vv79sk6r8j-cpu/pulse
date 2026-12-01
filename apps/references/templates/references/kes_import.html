@@ -1,0 +1,30 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}Импорт КЭС{% endblock %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title="Импорт КЭС" icon="upload" %}
+<div class="nice-padding">
+  <p>Загрузите JSON в существующую черновую редакцию справочника КЭС. Импорт не публикует данные.</p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="button" type="submit">Импортировать</button>
+  </form>
+  <h2>Импортированные редакции</h2>
+  {% for dataset in datasets %}
+    <section>
+      <h3>{{ dataset.region.title }} — {{ dataset.year }} / {{ dataset.revision.version }}</h3>
+      <p>{{ dataset.revision.get_status_display }} · {{ dataset.source_edition }}</p>
+      <p>Источник: {{ dataset.source_url }}</p>
+      <p>SHA-256: {{ dataset.source_sha256 }}</p>
+      <p>Дата импорта: {{ dataset.imported_at }} · Тарифов: {{ dataset.import_report.entries }}</p>
+      <p>Источник проверен: {{ dataset.import_report.source_verified|yesno:"Да,Нет" }} · Права проверены: {{ dataset.import_report.source_rights_verified|yesno:"Да,Нет" }}</p>
+      <table class="listing">
+        <thead><tr><th>Группа</th><th>Источник</th><th>Период действия</th></tr></thead>
+        <tbody>{% for group in dataset.groups.all %}
+          <tr><td>{{ group.title }}</td><td>{{ group.source_title }}</td><td>{{ group.effective_from|date:"d.m.Y" }} — {{ group.effective_to|date:"d.m.Y" }}</td></tr>
+        {% endfor %}</tbody>
+      </table>
+    </section>
+  {% empty %}<p>Наборы данных ещё не импортированы.</p>{% endfor %}
+</div>
+{% endblock %}
