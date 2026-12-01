@@ -30,4 +30,13 @@ test("KDIGO ratio and urine threshold edges",()=>{
  assert.equal(aki(NaN,NaN,NaN,0.29,23.9),2);assert.equal(aki(NaN,NaN,NaN,0.5,24),0);
 });
 
-test("SOFA conditional fields",()=>{assert.equal(calculateSofa({...normal,map:"",pressor:"ne_high",urine:""})[3],4);assert.equal(calculateSofa({...normal,urine:""})[5],0);assert.equal(calculateSofa({...normal,map:"",pressor:"none"}),null);assert.equal(calculateSofa({...normal,creatinine:"",urine:"500"}),null);});
+test("SOFA conditional fields",()=>{assert.equal(calculateSofa({...normal,map:"",pressor:"ne_high",urine:""})[3],4);assert.equal(calculateSofa({...normal,urine:""})[5],0);assert.equal(calculateSofa({...normal,map:"",pressor:"none"}),null);assert.equal(calculateSofa({...normal,creatinine:"",urine:"500"})[5],0);});
+
+test("SOFA renal criteria independently and together",()=>{
+ for(const [urine,expected] of [["0",4],["199",4],["200",3],["499",3],["500",0]])assert.equal(calculateSofa({...normal,creatinine:"",urine})[5],expected);
+ for(const [creatinine,expected] of [["109",0],["110",1],["171",2],["300",3],["440",3],["441",4]])assert.equal(calculateSofa({...normal,creatinine,urine:""})[5],expected);
+ assert.equal(calculateSofa({...normal,creatinine:"441",urine:"500"})[5],4);
+ assert.equal(calculateSofa({...normal,creatinine:"110",urine:"199"})[5],4);
+ assert.equal(calculateSofa({...normal,creatinine:"5",urine:""},{creatinine:"alt"})[5],4);
+ for(const patch of [{creatinine:"",urine:""},{creatinine:" ",urine:" "},{creatinine:"abc"},{urine:"-1"},{creatinine:"0"}])assert.equal(calculateSofa({...normal,...patch}),null);
+});
