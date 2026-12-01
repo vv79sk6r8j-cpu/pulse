@@ -21,6 +21,9 @@ from django.urls import path
 from wagtail import hooks
 from apps.relations.editorial import RevisionRecord
 from .import_icd10 import import_icd10
+from .frnsi import normalize_frnsi
+import io
+import zipfile
 
 
 class ICD10ImportForm(forms.Form):
@@ -28,7 +31,8 @@ class ICD10ImportForm(forms.Form):
     source_url = forms.URLField(label="Источник", max_length=1000)
     source_edition = forms.CharField(label="Редакция источника", max_length=250)
     effective_date = forms.DateField(label="Дата актуальности", required=False)
-    source = forms.FileField(label="Классификатор JSON")
+    source_format = forms.ChoiceField(label="Формат", choices=[("frnsi", "ФРНСИ (JSON или ZIP)"), ("normalized", "Нормализованный JSON")])
+    source = forms.FileField(label="Классификатор JSON / ZIP")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -50,10 +54,19 @@ def icd10_import_view(request):
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         try:
+            payload = data["source"].read()
+            if data["source_format"] == "frnsi":
+                if zipfile.is_zipfile(io.BytesIO(payload)):
+                    with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+                        members = [item for item in archive.infolist() if not item.is_dir() and item.filename.lower().endswith(".json")]
+                        if len(members) != 1 or members[0].file_size > 50 * 1024 * 1024:
+                            raise ValueError("ZIP должен содержать один JSON размером до 50 МБ.")
+                        payload = archive.read(members[0])
+                payload = normalize_frnsi(payload, approved_codable_ids=[])
             dataset = import_icd10(revision_id=data["revision"].pk,
                 source_url=data["source_url"], source_edition=data["source_edition"],
-                effective_date=data["effective_date"], source_bytes=data["source"].read())
-        except (ValidationError, ValueError, TypeError, KeyError, AttributeError) as exc:
+                effective_date=data["effective_date"], source_bytes=payload)
+        except (ValidationError, ValueError, TypeError, KeyError, AttributeError, zipfile.BadZipFile, RuntimeError) as exc:
             form.add_error(None, str(exc))
         else:
             messages.success(request, f"Импортировано записей: {dataset.import_report['nodes']}.")
