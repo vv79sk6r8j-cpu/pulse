@@ -12,6 +12,8 @@ jobs:
       matrix:
         browser: [chromium, firefox, webkit]
     runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright/python:v1.51.0-noble
     services:
       postgres:
         image: postgres:16
@@ -19,8 +21,6 @@ jobs:
           POSTGRES_DB: pulse
           POSTGRES_USER: pulse
           POSTGRES_PASSWORD: ci-only-password
-        ports:
-          - 5432:5432
         options: >-
           --health-cmd "pg_isready -U pulse -d pulse"
           --health-interval 5s --health-timeout 5s --health-retries 12
@@ -31,7 +31,8 @@ jobs:
       POSTGRES_DB: pulse
       POSTGRES_USER: pulse
       POSTGRES_PASSWORD: ci-only-password
-      POSTGRES_HOST: localhost
+      POSTGRES_HOST: postgres
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -51,7 +52,15 @@ jobs:
       - run: python manage.py sync_editorial_roles
       - run: python manage.py test apps
       - run: pip install playwright==1.51.0
-      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Verify preinstalled browser
+        run: |
+          python - <<'PY'
+          import os
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              browser = getattr(p, os.environ['PULSE_BROWSER']).launch()
+              browser.close()
+          PY
       - name: Browser smoke tests
         env:
           DJANGO_SETTINGS_MODULE: config.settings.development
