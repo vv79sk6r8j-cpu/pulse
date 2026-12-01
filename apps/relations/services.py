@@ -180,6 +180,11 @@ def restore_revision(revision_id, change_kind, actor, changelog_internal, change
     revision = create_revision(source.namespace, source.material_id, change_kind, actor, deepcopy(source.snapshot), f"Восстановление версии {source.version}. "+changelog_internal, changelog_public)
     revision.restored_from = source
     revision.save(update_fields=["restored_from"])
+    if source.namespace == "references":
+        from apps.references.models import ICD10Dataset
+        if ICD10Dataset.objects.filter(revision=source).exists():
+            from apps.references.restore import clone_dataset
+            clone_dataset(source, revision)
     return revision
 
 @transaction.atomic
