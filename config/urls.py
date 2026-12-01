@@ -5,7 +5,10 @@ from wagtail.documents import urls as wagtaildocs_urls
 from wagtail import urls as wagtail_urls
 from apps.home.views import health
 from apps.core.sections.views import section_page, material_page
+from apps.references.views import icd10_nodes, icd10_detail
 urlpatterns = [
+    path("references/icd-10/api/nodes/", icd10_nodes, name="icd10-nodes"),
+    path("references/icd-10/api/detail/", icd10_detail, name="icd10-detail"),
     path("health/", health),
     path("twix/system/", admin.site.urls),
     path("twix/", include(wagtailadmin_urls)),

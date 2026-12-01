@@ -1,0 +1,65 @@
+from django.http import JsonResponse, Http404
+from django.db.models import Q, Case, When, Value, IntegerField
+from django.views.decorators.http import require_GET
+from apps.relations.editorial import RevisionRecord
+from .models import Reference, ICD10Dataset
+from .icd10 import normalize_code
+
+
+def published_dataset():
+    material = Reference.objects.filter(slug="icd-10", published=True,
+        visibility="normal", clinical_blocked=False).first()
+    if not material:
+        raise Http404
+    dataset = ICD10Dataset.objects.filter(revision__namespace="references",
+        revision__material_id=material.pk,
+        revision__status=RevisionRecord.Status.PUBLISHED,
+        import_report__source_rights_verified=True).first()
+    if not dataset:
+        raise Http404
+    return dataset
+
+
+def serialize_node(node):
+    return {"key": node.identity.key, "code": node.code, "title": node.title,
+            "kind": node.kind, "is_leaf": node.is_leaf, "is_codable": node.is_codable}
+
+
+@require_GET
+def icd10_nodes(request):
+    dataset = published_dataset()
+    nodes = dataset.nodes.select_related("identity")
+    query = request.GET.get("q", "").strip()[:150]
+    parent = request.GET.get("parent", "")[:150]
+    if query:
+        code = normalize_code(query)
+        nodes = nodes.filter(Q(normalized_code__startswith=code) | Q(title__icontains=query))
+        nodes = nodes.annotate(rank=Case(
+            When(normalized_code=code, then=Value(0)),
+            When(is_codable=True, then=Value(1)),
+            default=Value(2), output_field=IntegerField())).order_by("rank", "position", "pk")
+    elif parent:
+        nodes = nodes.filter(parent__identity__key=parent)
+    else:
+        nodes = nodes.filter(parent__isnull=True)
+    try:
+        offset = max(0, min(int(request.GET.get("offset", "0")), 100000))
+    except ValueError:
+        offset = 0
+    results = list(nodes[offset:offset+101])
+    return JsonResponse({"version": dataset.revision.version,
+        "results": [serialize_node(node) for node in results[:100]],
+        "next_offset": offset+100 if len(results)>100 else None})
+
+
+@require_GET
+def icd10_detail(request):
+    dataset = published_dataset()
+    node = dataset.nodes.select_related("identity", "parent__identity").filter(
+        identity__key=request.GET.get("key", "")[:150]).first()
+    if not node:
+        raise Http404
+    data = serialize_node(node)
+    data.update(notes=node.notes, inclusions=node.inclusions, exclusions=node.exclusions,
+        cross_references=node.cross_references, parent=node.parent.identity.key if node.parent_id else None)
+    return JsonResponse(data)
