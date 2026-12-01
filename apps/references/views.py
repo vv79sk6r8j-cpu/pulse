@@ -68,6 +68,13 @@ def icd10_detail(request):
     data = serialize_node(node)
     data.update(notes=node.notes, inclusions=node.inclusions, exclusions=node.exclusions,
         cross_references=node.cross_references, parent=node.parent.identity.key if node.parent_id else None)
+    ancestors = []
+    current = node.parent
+    while current is not None:
+        ancestors.append(serialize_node(current))
+        current = current.parent
+    data['ancestors'] = list(reversed(ancestors))
+    data['children'] = [serialize_node(child) for child in dataset.nodes.filter(parent=node).select_related('identity')]
     return JsonResponse(data)
 
 
