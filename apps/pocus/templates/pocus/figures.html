@@ -1,0 +1,6 @@
+{% load wagtailimages_tags %}
+{% for figure in figures %}
+{% if figure.image %}
+<figure>{% image figure.image max-1000x800 alt=figure.alt style="max-width:100%;height:auto" %}{% if figure.caption %}<figcaption>{{ figure.caption }}</figcaption>{% endif %}</figure>
+{% endif %}
+{% endfor %}
