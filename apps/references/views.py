@@ -115,18 +115,23 @@ def kes_page(request, material):
     if age not in ("adult", "child"):
         age = "adult"
     query = request.GET.get("q", "").strip()[:150]
+    groups = kes_groups(dataset, profile, age, query)
+    return render(request, "references/kes.html", {
+        "material": material, "section": Section.objects.get(key="references", enabled=True),
+        "navigation": navigation_items(), "dataset": dataset, "groups": groups,
+        "profile": profile, "age": age, "query": query,
+    })
+
+
+def kes_groups(dataset, profile, age, query):
     normalized = normalize_code(query)
     groups = []
     for group in dataset.groups.prefetch_related("entries"):
         if not query and (group.profile != profile or group.age_group != age):
             continue
         entries = [entry for entry in group.entries.all() if not query or
-                   normalized in entry.normalized_code or query.casefold() in entry.title.casefold() or
-                   any(normalized in normalize_code(code) for code in entry.nomenclature_codes)]
+                   (normalized and normalized in entry.normalized_code) or query.casefold() in entry.title.casefold() or
+                   any(normalized and normalized in normalize_code(code) for code in entry.nomenclature_codes)]
         if entries:
             groups.append((group, entries))
-    return render(request, "references/kes.html", {
-        "material": material, "section": Section.objects.get(key="references", enabled=True),
-        "navigation": navigation_items(), "dataset": dataset, "groups": groups,
-        "profile": profile, "age": age, "query": query,
-    })
+    return groups
