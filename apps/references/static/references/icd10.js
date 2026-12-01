@@ -19,5 +19,5 @@
  el('icd-clear-history').onclick=()=>{write('history',[]);renderSaved();};
  more.onclick=()=>load(true);renderSaved();
  const openFromUrl=async()=>{const params=new URLSearchParams(new URL(location.href).search);parent=params.get('parent')||'';q=params.get('q')||'';query.value=q;stack=[];const key=params.get('key');await load(false,false);if(key&&new URL(location.href).searchParams.get('key')===key)await show({key},false);};
- window.addEventListener('popstate',()=>{setTimeout(openFromUrl,0);});openFromUrl();
+ window.addEventListener('popstate',()=>{setTimeout(openFromUrl,0);});window.addEventListener('pageshow',event=>{if(event.persisted)setTimeout(openFromUrl,0);});openFromUrl();
 })();
