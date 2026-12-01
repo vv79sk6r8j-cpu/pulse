@@ -1,0 +1,43 @@
+{% extends "public/base.html" %}
+{% load static %}
+{% block title %}КЭС — PULSE{% endblock %}
+{% block content %}
+<h1>{{ material.title }}</h1>
+<p class="muted">{{ dataset.region.title }} · {{ dataset.year }} · Версия {{ dataset.revision.version }}</p>
+<p>{{ material.description }}</p>
+<form method="get">
+  <label for="kes-query">Код или наименование тарифа</label>
+  <input id="kes-query" name="q" type="search" maxlength="150" value="{{ query }}" placeholder="Например, нК0392">
+  <button type="submit">Найти</button>
+  <p><label for="kes-profile">Профиль</label>
+  <select id="kes-profile" name="profile">
+    <option value="anesthesia" {% if profile == "anesthesia" %}selected{% endif %}>Анестезиология</option>
+    <option value="intensive_care" {% if profile == "intensive_care" %}selected{% endif %}>Реаниматология</option>
+  </select>
+  <label for="kes-age">Возрастная группа</label>
+  <select id="kes-age" name="age">
+    <option value="adult" {% if age == "adult" %}selected{% endif %}>Взрослые</option>
+    <option value="child" {% if age == "child" %}selected{% endif %}>Дети</option>
+  </select>
+  <button type="submit" name="q" value="">Показать группу</button></p>
+</form>
+{% if query %}<p>Поиск по всем группам региона: {{ query }}. <a href="?profile={{ profile }}&amp;age={{ age }}">Сбросить поиск</a></p>{% endif %}
+<p id="kes-status" role="status" aria-live="polite"></p>
+{% for group, entries in groups %}
+<section>
+<h2>{{ group.title }}</h2>
+<p class="muted">{{ group.source_title }} · {{ group.effective_from|date:"d.m.Y" }} — {{ group.effective_to|date:"d.m.Y" }}</p>
+<div style="overflow-x:auto">
+<table style="width:100%;border-collapse:collapse;text-align:left">
+<thead><tr><th>Код тарифа</th>{% if group.key == "anesthesia-adult" %}<th>Код номенклатуры</th>{% endif %}<th>Наименование</th></tr></thead>
+<tbody>{% for entry in entries %}
+<tr><td style="padding:8px;vertical-align:top"><button type="button" data-kes-copy="{{ entry.code }}" aria-label="Копировать {{ entry.code }}">{{ entry.code }}</button></td>
+{% if group.key == "anesthesia-adult" %}<td style="padding:8px;vertical-align:top">{% for code in entry.nomenclature_codes %}<button type="button" data-kes-copy="{{ code }}" aria-label="Копировать {{ code }}">{{ code }}</button> {% empty %}—{% endfor %}</td>{% endif %}
+<td style="padding:8px;vertical-align:top">{{ entry.title }}</td></tr>
+{% endfor %}</tbody>
+</table>
+</div>
+</section>
+{% empty %}<p>Тарифы не найдены.</p>{% endfor %}
+<script src="{% static 'references/kes.js' %}" defer></script>
+{% endblock %}
