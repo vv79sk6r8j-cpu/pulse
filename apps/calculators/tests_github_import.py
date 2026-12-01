@@ -40,6 +40,41 @@ class GithubImportTests(SimpleTestCase):
                     download_artifact(123, "secret")
                 self.assertEqual(opener.open.call_count, 1)
 
+
+    def test_signed_download_retries_temporary_503_without_token(self):
+        with patch("apps.calculators.github_import.build_opener") as factory, patch(
+            "apps.calculators.github_import.time.sleep"
+        ) as sleep:
+            opener = factory.return_value
+            response = MagicMock()
+            response.__enter__.return_value.read.return_value = b"zip"
+            transient = HTTPError("https://example.blob.core.windows.net", 503, "Over limit", Message(), io.BytesIO())
+            opener.open.side_effect = [
+                self.redirect("https://example.blob.core.windows.net/container/file?sig=test"),
+                transient, response,
+            ]
+            self.assertEqual(download_artifact(123, "secret"), b"zip")
+            sleep.assert_called_once_with(1)
+            calls = [call.args[0] for call in opener.open.call_args_list]
+            self.assertEqual(len(calls), 3)
+            self.assertIsNone(calls[1].get_header("Authorization"))
+            self.assertIsNone(calls[2].get_header("Authorization"))
+
+    def test_signed_download_rejects_nontransient_http_error_without_retry(self):
+        with patch("apps.calculators.github_import.build_opener") as factory, patch(
+            "apps.calculators.github_import.time.sleep"
+        ) as sleep:
+            opener = factory.return_value
+            bad = HTTPError("https://example.blob.core.windows.net", 403, "Forbidden", Message(), io.BytesIO())
+            opener.open.side_effect = [
+                self.redirect("https://example.blob.core.windows.net/container/file?sig=test"),
+                bad,
+            ]
+            with self.assertRaises(ValidationError):
+                download_artifact(123, "secret")
+            sleep.assert_not_called()
+            self.assertEqual(opener.open.call_count, 2)
+
     def test_import_uses_verified_artifact_id(self):
         with patch("apps.calculators.github_import.verify_ci_run", return_value=456) as verify, patch(
             "apps.calculators.github_import.download_artifact", return_value=b"zip"
