@@ -84,3 +84,16 @@ class DocxTemplateTests(SimpleTestCase):
         self.assertEqual(catalog["required"]["lung_result"], "Лёгкое — результат")
         self.assertIn("lung_notes", catalog["optional"])
         self.assertNotIn("cardiac_result", catalog["required"])
+
+
+    def test_page_number_fields_are_supported(self):
+        ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        footer = f'<w:ftr xmlns:w="{ns}"><w:p><w:fldSimple w:instr="PAGE"/><w:fldSimple w:instr="NUMPAGES"/><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText> SECTION</w:instrText></w:r><w:r><w:instrText>PAGES </w:instrText></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>'
+        raw = sample_docx({"word/footer1.xml": footer})
+        self.assertEqual(base64.b64decode(validate_upload(SimpleUploadedFile("act.docx", raw))["data"]), raw)
+
+    def test_unsupported_field_is_rejected(self):
+        ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        raw = sample_docx({"word/footer1.xml": f'<w:ftr xmlns:w="{ns}"><w:p><w:fldSimple w:instr="UNSUPPORTED"/></w:p></w:ftr>'})
+        with self.assertRaises(ValidationError):
+            validate_upload(SimpleUploadedFile("act.docx", raw))
