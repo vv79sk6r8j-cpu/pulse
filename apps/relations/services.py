@@ -22,6 +22,15 @@ def transition_revision(revision_id, target, actor, notes=""):
             raise PermissionDenied
         from apps.calculators.revision_validation import validate_calculator_revision
         validate_calculator_revision(revision)
+        if revision.namespace == "references":
+            from apps.references.models import Reference
+            if Reference.objects.filter(pk=revision.material_id, slug="icd-10").exists():
+                from apps.references.models import ICD10Dataset
+                dataset = ICD10Dataset.objects.filter(revision=revision).first()
+                if not dataset or not dataset.nodes.exists():
+                    raise ValidationError("Сначала импортируйте классификатор МКБ-10.")
+                if not dataset.import_report.get("source_rights_verified"):
+                    raise ValidationError("Не подтверждены права на источник МКБ-10.")
     if target == S.CHANGES and not notes.strip():
         raise ValidationError("Укажите причину возврата на доработку.")
     if revision.status == S.VALIDATED and target == S.CHANGES:
