@@ -25,8 +25,8 @@ def normalize_frnsi(source_bytes, *, approved_codable_ids):
         additional = row.get("ADDL_CODE")
         result.append(dict(key=key, code=code, title=row["MKB_NAME"], kind=kind,
             parent_key=str(parent) if parent else None, is_codable=key in approved,
-            cross_references=[str(additional)] if additional is not None else []))
+            source_additional_code=additional))
     if approved - {row["key"] for row in result}:
         raise ValueError("Approved codability list contains unknown or inactive IDs")
-    validate_tree(ICDEntry(**{k: v for k, v in row.items() if k != "cross_references"}) for row in result)
+    validate_tree(ICDEntry(**{k: v for k, v in row.items() if k != "source_additional_code"}) for row in result)
     return json.dumps(result, ensure_ascii=False).encode("utf-8")

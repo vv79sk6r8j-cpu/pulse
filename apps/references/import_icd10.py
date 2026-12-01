@@ -42,7 +42,9 @@ def import_icd10(*, revision_id, source_url, source_edition, source_bytes,
                            effective_date=effective_date,
                            import_report={"nodes": len(entries), "leaves": len(leaves),
                                           "codable": sum(e.is_codable for e in entries),
-                                          "source_rights_verified": False})
+                                          "source_rights_verified": False,
+                                          "source_additional_codes": {row["key"]: row["source_additional_code"]
+                                              for row in rows if row.get("source_additional_code") is not None}})
     dataset.full_clean()
     dataset.save()
     ICD10Identity.objects.bulk_create(
