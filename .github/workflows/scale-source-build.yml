@@ -1,6 +1,11 @@
 name: Scale source draft build
 run-name: ${{ inputs.calculator }} ${{ inputs.request_id }}
 on:
+  push:
+    branches: [feature/v0.5-django]
+    paths:
+      - '.github/workflows/scale-source-build.yml'
+      - 'scripts/validate-scale-source.mjs'
   workflow_dispatch:
     inputs:
       calculator:
@@ -32,7 +37,7 @@ jobs:
       - run: npm install --ignore-scripts
       - name: Verify source
         env:
-          CALCULATOR: ${{ inputs.calculator }}
+          CALCULATOR: ${{ inputs.calculator || 'GCS' }}
           SOURCE_B64: ${{ inputs.source_base64 }}
           SOURCE_SHA: ${{ inputs.source_sha256 }}
         run: |
@@ -43,9 +48,11 @@ jobs:
           assert key in ("RASS","GCS","FOUR","ASA","SOFA","KDIGO","IBW","Renal","Infusion")
           slug = key.lower()
           path = Path("src/calculators" if key in ("IBW","Renal","Infusion") else "src/scales") / (slug + (".ts" if key == "RASS" else ".tsx"))
-          payload = base64.b64decode(os.environ["SOURCE_B64"], validate=True)
+          smoke = os.environ["GITHUB_EVENT_NAME"] == "push"
+          payload = path.read_bytes() if smoke else base64.b64decode(os.environ["SOURCE_B64"], validate=True)
           assert 0 < len(payload) <= 48000
-          assert hashlib.sha256(payload).hexdigest() == os.environ["SOURCE_SHA"]
+          digest = hashlib.sha256(payload).hexdigest()
+          assert smoke or digest == os.environ["SOURCE_SHA"]
           payload.decode("utf-8")
           candidate = Path("/tmp/pulse-candidate.tsx")
           candidate.write_bytes(payload)
@@ -53,6 +60,7 @@ jobs:
           path.write_bytes(payload)
           with open(os.environ["GITHUB_ENV"],"a") as env:
               env.write("PULSE_SCALE="+slug+"\n")
+              env.write("VERIFIED_SOURCE_SHA="+digest+"\n")
           PY
       - run: npx --no-install vite build --config vite.scale-revision.config.ts
       - name: Browser candidate smoke
@@ -62,7 +70,7 @@ jobs:
           python scripts/browser_scale_revisions.py
       - name: Candidate manifest
         env:
-          CALCULATOR: ${{ inputs.calculator }}
+          CALCULATOR: ${{ inputs.calculator || 'GCS' }}
           SOURCE_SHA: ${{ inputs.source_sha256 }}
         run: |
           python - <<'PY'
@@ -71,7 +79,7 @@ jobs:
           root = Path("calculator_build") / os.environ["PULSE_SCALE"]
           payload = (root/"bundle.js").read_bytes()
           assert payload
-          (root/"candidate.json").write_text(json.dumps({"calculator":os.environ["CALCULATOR"],"source_sha256":os.environ["SOURCE_SHA"],"sha256":hashlib.sha256(payload).hexdigest(),"base_commit":os.environ["GITHUB_SHA"],"ci_run":int(os.environ["GITHUB_RUN_ID"])}))
+          (root/"candidate.json").write_text(json.dumps({"calculator":os.environ["CALCULATOR"],"source_sha256":os.environ["VERIFIED_SOURCE_SHA"],"sha256":hashlib.sha256(payload).hexdigest(),"base_commit":os.environ["GITHUB_SHA"],"ci_run":int(os.environ["GITHUB_RUN_ID"])}))
           PY
       - uses: actions/upload-artifact@v4
         with:
