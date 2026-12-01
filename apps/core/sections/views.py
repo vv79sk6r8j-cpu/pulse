@@ -61,6 +61,9 @@ def material_page(request, key, slug):
         if revision and "protocol" in revision.snapshot:
             from apps.pocus.public import render_protocol
             return render_protocol(request, revision, material)
+    if key == "references" and material.slug == "kes":
+        from apps.references.views import kes_page
+        return kes_page(request, material)
     if key == "references" and material.slug == "icd-10":
         from apps.references.views import icd10_page
         return icd10_page(request, material)
