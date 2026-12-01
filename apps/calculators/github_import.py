@@ -49,8 +49,9 @@ def download_artifact(artifact_id, token):
                         payload = response.read(MAX_ARCHIVE + 1)
                     break
                 except (HTTPError, URLError, TimeoutError, ConnectionResetError) as download_exc:
-                    transient = (isinstance(download_exc, (URLError, TimeoutError, ConnectionResetError))
-                                 or isinstance(download_exc, HTTPError) and download_exc.code in (429, 500, 502, 503, 504))
+                    transient = (download_exc.code in (429, 500, 502, 503, 504)
+                                 if isinstance(download_exc, HTTPError)
+                                 else isinstance(download_exc, (URLError, TimeoutError, ConnectionResetError)))
                     if not transient or attempt == 2:
                         raise
                     time.sleep(attempt + 1)
