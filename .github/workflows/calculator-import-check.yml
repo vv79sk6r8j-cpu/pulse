@@ -2,6 +2,18 @@ name: Calculator artifact import check
 on:
   push:
     branches: [feature/v0.5-django]
+    paths:
+      - 'apps/calculators/**'
+      - 'apps/relations/**'
+      - 'apps/core/**'
+      - 'config/**'
+      - 'requirements*.txt'
+      - 'manage.py'
+      - '**/migrations/**'
+      - '.github/workflows/calculator-import-check.yml'
+      - '.github/workflows/django-checks.yml'
+      - '.github/workflows/scale-revision-builds.yml'
+  workflow_dispatch:
 permissions:
   contents: read
   actions: read
