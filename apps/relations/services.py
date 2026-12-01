@@ -47,6 +47,13 @@ def transition_revision(revision_id, target, actor, notes=""):
                     raise ValidationError("Сначала импортируйте классификатор МКБ-10.")
                 if not dataset.import_report.get("source_rights_verified"):
                     raise ValidationError("Не подтверждены права на источник МКБ-10.")
+            if Reference.objects.filter(pk=revision.material_id, slug="kes").exists():
+                from apps.references.models import KESDataset
+                dataset = KESDataset.objects.filter(revision=revision).first()
+                if not dataset or not dataset.groups.filter(entries__isnull=False).exists():
+                    raise ValidationError("Сначала импортируйте КЭС.")
+                if not all(dataset.import_report.get(k) is True for k in ("source_verified", "source_rights_verified")):
+                    raise ValidationError("Подтвердите источник и права на использование КЭС.")
     if target == S.CHANGES and not notes.strip():
         raise ValidationError("Укажите причину возврата на доработку.")
     if revision.status == S.VALIDATED and target == S.CHANGES:
@@ -115,6 +122,8 @@ def publish_revision(revision_id, actor, *, unblock_reason=None, restore_reason=
         validate_calculator_revision(revision)
     elif revision.namespace == "calculators" and ("calculator_texts" in snapshot or "calculator_artifact" in snapshot):
         raise ValidationError("Версионная сборка этого калькулятора пока не поддерживается.")
+    if revision.namespace == "references" and material.slug == "kes":
+        raise ValidationError("Публикация КЭС недоступна до завершения публичного интерфейса.")
     native_icd10 = revision.namespace == "references" and material.slug == "icd-10"
     if native_icd10:
         from apps.references.models import ICD10Dataset
