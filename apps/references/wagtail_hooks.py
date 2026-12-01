@@ -271,3 +271,57 @@ def register_icd10_report_menu():
             return request.user.has_perms(("references.change_reference", "relations.change_revisionrecord"))
 
     return ReportMenuItem("Отчёт МКБ-10", reverse("pulse_icd10_report"), icon_name="list-ul", order=903)
+
+
+from .import_kes import import_kes
+from .models import KESDataset
+
+
+class KESImportForm(forms.Form):
+    revision = forms.ModelChoiceField(queryset=RevisionRecord.objects.none(), label="Черновик КЭС")
+    source = forms.FileField(label="Набор тарифов JSON")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["revision"].queryset = RevisionRecord.objects.filter(
+            namespace="references", status=RevisionRecord.Status.DRAFT,
+            material_id__in=Reference.objects.filter(slug="kes").values("pk"))
+
+    def clean_source(self):
+        source = self.cleaned_data["source"]
+        if source.size > 5 * 1024 * 1024:
+            raise forms.ValidationError("Максимальный размер файла — 5 МБ.")
+        return source
+
+
+def kes_import_view(request):
+    if not request.user.has_perms(("references.change_reference", "relations.change_revisionrecord")):
+        raise PermissionDenied
+    form = KESImportForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            dataset = import_kes(revision_id=form.cleaned_data["revision"].pk,
+                                 source_bytes=form.cleaned_data["source"].read())
+        except (ValidationError, ValueError, TypeError, KeyError, AttributeError) as exc:
+            form.add_error(None, str(exc))
+        else:
+            messages.success(request, f"Импортировано тарифов: {dataset.import_report['entries']}.")
+            return redirect("pulse_kes_import")
+    datasets = KESDataset.objects.select_related("region", "revision").prefetch_related("groups")
+    return render(request, "references/kes_import.html", {"form": form, "datasets": datasets})
+
+
+@hooks.register("register_admin_urls")
+def register_kes_import_url():
+    return [path("references/kes/import/", kes_import_view, name="pulse_kes_import")]
+
+
+@hooks.register("register_admin_menu_item")
+def register_kes_import_menu():
+    from wagtail.admin.menu import MenuItem
+
+    class ImportMenuItem(MenuItem):
+        def is_shown(self, request):
+            return request.user.has_perms(("references.change_reference", "relations.change_revisionrecord"))
+
+    return ImportMenuItem("Импорт КЭС", reverse("pulse_kes_import"), icon_name="upload", order=904)
