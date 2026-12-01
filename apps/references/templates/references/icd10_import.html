@@ -1,7 +1,9 @@
 {% extends "wagtailadmin/base.html" %}
-{% block titletag %}{% if codability_mode %}Кодирование МКБ-10{% elif rights_mode %}Права на источник МКБ-10{% else %}Импорт МКБ-10{% endif %}{% endblock %}
+{% block titletag %}{% if report_mode %}Отчёт МКБ-10{% elif codability_mode %}Кодирование МКБ-10{% elif rights_mode %}Права на источник МКБ-10{% else %}Импорт МКБ-10{% endif %}{% endblock %}
 {% block content %}
-{% if codability_mode %}
+{% if report_mode %}
+{% include "wagtailadmin/shared/header.html" with title="Отчёт МКБ-10" %}
+{% elif codability_mode %}
 {% include "wagtailadmin/shared/header.html" with title="Кодирование МКБ-10" %}
 {% elif rights_mode %}
 {% include "wagtailadmin/shared/header.html" with title="Права на источник МКБ-10" %}
@@ -9,11 +11,12 @@
 {% include "wagtailadmin/shared/header.html" with title="Импорт МКБ-10" %}
 {% endif %}
 <div class="nice-padding">
-  {% if codability_mode %}<p>Укажите полный проверенный список ID. Сохранение заменяет предыдущий список разрешённых кодов, не меняя иерархию и не публикуя справочник.</p>{% elif rights_mode %}<p>Укажите документальное основание использования и распространения классификатора.</p>{% else %}<p>Загрузите нормализованный JSON в существующую черновую редакцию. Импорт не публикует справочник и не подтверждает права на источник.</p>{% endif %}
-  <form method="post" enctype="multipart/form-data">
-    {% csrf_token %}
+  {% if report_mode %}<p>Статистика выбранной редакции. Совпадение числа записей не доказывает полноту официального классификатора.</p>{% elif codability_mode %}<p>Укажите полный проверенный список ID. Сохранение заменяет предыдущий список разрешённых кодов, не меняя иерархию и не публикуя справочник.</p>{% elif rights_mode %}<p>Укажите документальное основание использования и распространения классификатора.</p>{% else %}<p>Загрузите нормализованный JSON в существующую черновую редакцию. Импорт не публикует справочник и не подтверждает права на источник.</p>{% endif %}
+  <form method="{% if report_mode %}get{% else %}post{% endif %}" {% if not report_mode %}enctype="multipart/form-data"{% endif %}>
+    {% if not report_mode %}{% csrf_token %}{% endif %}
     {{ form.as_p }}
-    <button type="submit" class="button">{% if codability_mode or rights_mode %}Подтвердить{% else %}Импортировать{% endif %}</button>
+    <button type="submit" class="button">{% if report_mode %}Показать отчёт{% elif codability_mode or rights_mode %}Подтвердить{% else %}Импортировать{% endif %}</button>
   </form>
+  {% if report %}<table class="listing"><thead><tr><th>Показатель</th><th>Значение</th></tr></thead><tbody>{% for label, value in report %}<tr><td>{{ label }}</td><td>{{ value }}</td></tr>{% endfor %}</tbody></table>{% endif %}
 </div>
 {% endblock %}
