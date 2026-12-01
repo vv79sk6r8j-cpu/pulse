@@ -1,0 +1,24 @@
+{% extends "public/base.html" %}
+{% block title %}{{ material.title }} — PULSE{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'section-pocus' %}">POCUS</a> / <span aria-current="page">{{ material.title }}</span>{% endblock %}
+{% block content %}
+<h1>{{ material.title }}</h1>
+<p>{{ material.description }}</p>
+<p>Версия {{ revision.version }}</p>
+<nav aria-label="Режимы протокола">
+<a href="#study">Изучить</a> · <a href="#perform">Выполнить</a> · <a href="#act">Оформить</a>
+</nav>
+<section id="study"><h2>Изучить</h2>
+<div style="white-space:pre-wrap">{{ protocol.study.markdown }}</div>
+</section>
+<section id="perform"><h2>Выполнить</h2>
+{% for window in protocol.windows %}
+<article><h3>{{ window.title }}</h3>
+<p>{{ window.method }}</p><p>{{ window.findings }}</p>
+{% if window.quality %}<p>{{ window.quality }}</p>{% endif %}
+{% if window.limitations %}<p>{{ window.limitations }}</p>{% endif %}
+</article>
+{% endfor %}
+</section>
+<section id="act"><h2>Оформить</h2><p>Интерактивный акт находится в разработке.</p></section>
+{% endblock %}
