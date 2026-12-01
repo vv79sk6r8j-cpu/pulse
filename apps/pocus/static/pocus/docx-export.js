@@ -26,6 +26,20 @@
         }
       }
     }
+    // Word requires explicit line-break elements rather than newlines in w:t.
+    for (const node of [...doc.getElementsByTagNameNS(ns, 't')]) {
+      const lines = node.textContent.split(/\r\n|\r|\n/);
+      if (lines.length < 2) continue;
+      node.textContent = lines[0];
+      let previous = node;
+      for (const line of lines.slice(1)) {
+        const br = doc.createElementNS(ns, 'w:br');
+        const next = node.cloneNode(false);
+        next.textContent = line;
+        previous.after(br, next);
+        previous = next;
+      }
+    }
     return enc.encode(new XMLSerializer().serializeToString(doc));
   }
   function crc(bytes) {
