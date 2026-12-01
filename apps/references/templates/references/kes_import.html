@@ -3,13 +3,18 @@
 {% block content %}
 {% include "wagtailadmin/shared/header.html" with title="Импорт КЭС" icon="upload" %}
 <div class="nice-padding">
+  {% if verification_mode %}
+  <h2>Проверка источника КЭС</h2>
+  {% else %}
   <p>Загрузите JSON в существующую черновую редакцию справочника КЭС. Импорт не публикует данные.</p>
+  {% if perms.relations.validate_revisionrecord %}<p><a href="{% url 'pulse_kes_verify' %}">Подтвердить источник и права</a></p>{% endif %}
+  {% endif %}
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     {{ form.as_p }}
-    <button class="button" type="submit">Импортировать</button>
+    <button class="button" type="submit">{% if verification_mode %}Подтвердить{% else %}Импортировать{% endif %}</button>
   </form>
-  <h2>Импортированные редакции</h2>
+  {% if not verification_mode %}<h2>Импортированные редакции</h2>
   {% for dataset in datasets %}
     <section>
       <h3>{{ dataset.region.title }} — {{ dataset.year }} / {{ dataset.revision.version }}</h3>
@@ -26,5 +31,6 @@
       </table>
     </section>
   {% empty %}<p>Наборы данных ещё не импортированы.</p>{% endfor %}
+{% endif %}
 </div>
 {% endblock %}
