@@ -1,4 +1,5 @@
 import os
+from urllib.parse import parse_qs, urlsplit
 from playwright.sync_api import sync_playwright, expect
 
 with sync_playwright() as p:
@@ -34,17 +35,17 @@ with sync_playwright() as p:
                 page.locator("#icd-query").fill(query)
                 page.locator("#icd-search button").click()
                 expect(leaf).to_be_visible()
-            page.reload()
-            expect(page.locator('#icd-query')).to_have_value('сепсис')
-            expect(leaf).to_be_visible()
             page.go_back()
-            print('ICD history back:', page.url, page.evaluate('history.length'), page.locator('#icd-query').input_value(), flush=True)
-            expect(page).to_have_url(__import__('re').compile(r'[?&]q=' + __import__('re').escape(__import__('urllib.parse', fromlist=['quote_plus']).quote_plus('системная инфекция')) + r'(?:&|$)'), timeout=5000)
+            page.wait_for_function("new URL(location.href).searchParams.get('q') === 'системная инфекция'")
             expect(page.locator('#icd-query')).to_have_value('системная инфекция')
             expect(leaf).to_be_visible()
             page.go_forward()
             expect(page.locator('#icd-query')).to_have_value('сепсис')
             expect(leaf).to_be_visible()
+            page.reload()
+            expect(page.locator('#icd-query')).to_have_value('сепсис')
+            expect(leaf).to_be_visible()
+            assert parse_qs(urlsplit(page.url).query)['q'] == ['сепсис']
             leaf.click()
             expect(detail.get_by_role("heading", name="A41.9 — Сепсис неуточненный")).to_be_visible()
             expect(detail.get_by_text("Тестовая заметка")).to_be_visible()
