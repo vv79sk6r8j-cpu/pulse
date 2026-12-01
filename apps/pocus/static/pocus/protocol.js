@@ -6,6 +6,12 @@
   const warning = document.querySelector('#pocus-warning');
   const progress = document.querySelector('#pocus-progress');
   let active = 0, attempted = false;
+  for (const field of document.querySelectorAll("textarea[maxlength]")) {
+    const counter = field.nextElementSibling;
+    const update = () => { if (counter?.hasAttribute("data-counter")) counter.textContent = field.value.length + " / " + field.maxLength; };
+    field.addEventListener("input", update);
+    update();
+  }
   function show(mode) {
     for (const id of ['study', 'perform', 'act']) document.getElementById(id).hidden = id !== mode;
     for (const link of modes.querySelectorAll('a')) link.setAttribute('aria-current', link.hash === '#' + mode ? 'true' : 'false');
