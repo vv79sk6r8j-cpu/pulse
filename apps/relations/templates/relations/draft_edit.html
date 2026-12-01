@@ -2,7 +2,7 @@
 {% block titletag %}Редактор черновика{% endblock %}
 {% block extra_css %}{{ block.super }}{{ form.media.css }}{% endblock %}
 {% load static %}
-{% block extra_js %}{{ block.super }}{% if pocus_preview %}<script defer src="{% static 'pocus/docx-export.js' %}"></script><script defer src="{% static 'pocus/docx-preview.js' %}"></script>{% endif %}{{ form.media.js }}{% if theory %}<script defer src="{% static 'relations/mode-transfer.js' %}"></script>{% endif %}{% if calculator_preview %}<script type="module" src="{% static 'pulse/frontend/twix-code-editor.js' %}"></script>{% endif %}{% endblock %}
+{% block extra_js %}{{ block.super }}{% if form.protocol %}<script defer src="{% static 'pocus/editor.js' %}"></script>{% endif %}{% if pocus_preview %}<script defer src="{% static 'pocus/docx-export.js' %}"></script><script defer src="{% static 'pocus/docx-preview.js' %}"></script>{% endif %}{{ form.media.js }}{% if theory %}<script defer src="{% static 'relations/mode-transfer.js' %}"></script>{% endif %}{% if calculator_preview %}<script type="module" src="{% static 'pulse/frontend/twix-code-editor.js' %}"></script>{% endif %}{% endblock %}
 {% block content %}
 {% include "wagtailadmin/shared/header.html" with title="Редактор черновика" %}
 <div class="nice-padding">
