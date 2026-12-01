@@ -21,6 +21,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const box=document.createElement('fieldset');
     const legend=document.createElement('legend');legend.textContent='Иллюстрации';box.append(legend);
     owner.media.forEach((item,i)=>{
+      const type=document.createElement('select');
+      const types={general:'Общая иллюстрация',compact:'Клинический коллаж',position:'Положение датчика',orientation:'Ориентация датчика',anatomy:'Анатомическая реконструкция',normal:'Норма',pathology:'Патология'};
+      for(const [key,label] of Object.entries(types)){const opt=document.createElement('option');opt.value=key;opt.textContent=label;type.append(opt);}
+      type.value=item.kind || 'general';
+      type.setAttribute('aria-label','Тип иллюстрации');
+      type.onchange=()=>{item.kind=type.value;sync();};
+      box.append(type);
+      const origin=document.createElement('select');
+      for(const [key,label] of Object.entries({unspecified:'Тип изображения не указан',schematic:'Учебная схема',clinical:'Клинический пример'})){const opt=document.createElement('option');opt.value=key;opt.textContent=label;origin.append(opt);}
+      origin.value=item.origin || 'unspecified';
+      origin.setAttribute('aria-label','Происхождение изображения');
+      origin.onchange=()=>{item.origin=origin.value;sync();};
+      box.append(origin);
       const selected=document.createElement('p');
       selected.textContent=item.image_id ? 'Изображение № '+item.image_id : 'Изображение не выбрано';
       box.append(selected);
@@ -39,7 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
       field(box,'Альтернативный текст',item.alt,v=>item.alt=v);
       box.append(button('Удалить иллюстрацию',()=>{owner.media.splice(i,1);render();}));
     });
-    box.append(button('Добавить иллюстрацию',()=>{owner.media.push({image_id:'',caption:'',alt:''});render();}));
+    box.append(button('Добавить иллюстрацию',()=>{owner.media.push({image_id:'',caption:'',alt:'',kind:'general',origin:'unspecified'});render();}));
     parent.append(box);
   }
   function heading(label) { const h=document.createElement('h2');h.textContent=label;host.append(h); }
