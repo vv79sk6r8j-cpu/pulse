@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const host = document.createElement('section');
   raw.after(host);
   const fields = {id:'Идентификатор (для DOCX)',title:'Название',side:'Сторона',probe:'Датчик',position:'Положение',marker:'Маркер',plane:'Плоскость',method:'Методика',quality:'Критерии качества',findings:'Находки',limitations:'Ограничения'};
-  const sync = () => { raw.value = JSON.stringify(protocol); };
+  const sync = () => { if(Array.isArray(protocol.study?.blocks)) protocol.study.markdown=protocol.study.blocks.map(b=>b.title+'\n\n'+b.text).join('\n\n'); raw.value = JSON.stringify(protocol); };
   function button(label, fn) {
     const b = document.createElement('button'); b.type='button'; b.className='button button-secondary'; b.textContent=label; b.onclick=fn; return b;
   }
@@ -21,7 +21,20 @@ document.addEventListener('DOMContentLoaded', () => {
     host.replaceChildren();
     heading('Изучить');
     protocol.study ||= {};
-    field(host,'Учебный текст',protocol.study.markdown,v=>protocol.study.markdown=v,true);
+    if (!Array.isArray(protocol.study.blocks)) {
+      protocol.study.blocks = protocol.study.markdown ? [{title:'О протоколе',text:protocol.study.markdown}] : [];
+    }
+    protocol.study.blocks.forEach((block,i)=>{
+      const panel=document.createElement('details'); panel.open=true;
+      const title=document.createElement('summary'); title.textContent=block.title || 'Учебный блок'; panel.append(title);
+      field(panel,'Название блока',block.title,v=>{block.title=v;title.textContent=v;});
+      field(panel,'Текст',block.text,v=>block.text=v,true);
+      if(i>0)panel.append(button('Выше',()=>{[protocol.study.blocks[i-1],protocol.study.blocks[i]]=[block,protocol.study.blocks[i-1]];render();}));
+      if(i<protocol.study.blocks.length-1)panel.append(button('Ниже',()=>{[protocol.study.blocks[i+1],protocol.study.blocks[i]]=[block,protocol.study.blocks[i+1]];render();}));
+      panel.append(button('Удалить блок',()=>{if(confirm('Удалить учебный блок?')){protocol.study.blocks.splice(i,1);render();}}));
+      host.append(panel);
+    });
+    host.append(button('Добавить учебный блок',()=>{protocol.study.blocks.push({title:'Новый блок',text:''});render();}));
     heading('УЗ-окна');
     protocol.windows.forEach((w,i)=>{
       const panel=document.createElement('details'); panel.open=true;
