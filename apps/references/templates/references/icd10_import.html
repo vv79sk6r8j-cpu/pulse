@@ -1,0 +1,13 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}Импорт МКБ-10{% endblock %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title="Импорт МКБ-10" %}
+<div class="nice-padding">
+  <p>Загрузите нормализованный JSON в существующую черновую редакцию. Импорт не публикует справочник и не подтверждает права на источник.</p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="button">Импортировать</button>
+  </form>
+</div>
+{% endblock %}
