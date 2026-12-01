@@ -103,3 +103,27 @@ class KESImportTests(TestCase):
         self.assertIn(response.status_code, (302, 403))
         dataset.refresh_from_db()
         self.assertFalse(dataset.import_report["source_verified"])
+
+
+    def test_profile_and_age_filters(self):
+        from apps.references.views import kes_groups
+        dataset = import_kes(revision_id=self.revision.pk, source_bytes=self.raw)
+        for profile, age, expected in [
+            ("anesthesia", "adult", 24), ("anesthesia", "child", 27),
+            ("intensive_care", "adult", 11), ("intensive_care", "child", 9),
+        ]:
+            with self.subTest(profile=profile, age=age):
+                groups = kes_groups(dataset, profile, age, "")
+                self.assertEqual(sum(len(entries) for _, entries in groups), expected)
+                self.assertTrue(all(g.profile == profile and g.age_group == age for g, _ in groups))
+
+    def test_search_across_groups_and_normalization(self):
+        from apps.references.views import kes_groups
+        dataset = import_kes(revision_id=self.revision.pk, source_bytes=self.raw)
+        def search(query):
+            return [entry for _, entries in kes_groups(dataset, "anesthesia", "child", query) for entry in entries]
+        self.assertTrue(any(e.code == "нК0392" for e in search("нk0392")))
+        self.assertTrue(any(e.code == "211184" for e in search("211184")))
+        self.assertTrue(any(e.code == "211184" for e in search("СЕПСИС")))
+        self.assertTrue(any("B01.003.004.002" in [code.replace("В", "B") for code in e.nomenclature_codes] for e in search("В01.003.004.002")))
+        self.assertEqual(search("zzzz-no-such-tariff"), [])
