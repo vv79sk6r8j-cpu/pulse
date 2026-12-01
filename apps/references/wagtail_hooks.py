@@ -370,3 +370,19 @@ def kes_verification_view(request):
 @hooks.register("register_admin_urls")
 def register_kes_verification_url():
     return [path("references/kes/verify/", kes_verification_view, name="pulse_kes_verify")]
+
+
+from .models import KESRegion
+
+
+class KESRegionViewSet(SnippetViewSet):
+    model = KESRegion
+    panels = [FieldPanel("code", read_only=True), FieldPanel("title", read_only=True), FieldPanel("enabled")]
+    list_display = ["code", "title", "enabled"]
+    icon = "site"
+    add_to_admin_menu = True
+    menu_label = "Регионы КЭС"
+    menu_order = 905
+
+
+register_snippet(KESRegionViewSet)
