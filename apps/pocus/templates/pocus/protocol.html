@@ -1,4 +1,6 @@
 {% extends "public/base.html" %}
+{% load static %}
+{% block extra_head %}<script defer src="{% static 'pocus/protocol.js' %}"></script><style>.pocus-missing{outline:2px solid #d64545;outline-offset:2px}[data-error]{color:#e35b5b}#pocus-summary,#pocus-warning{display:flex;flex-wrap:wrap;gap:12px}#pocus-warning[hidden]{display:none}</style>{% endblock %}
 {% block title %}{{ material.title }} — PULSE{% endblock %}
 {% block breadcrumbs %}<a href="{% url 'section-pocus' %}">POCUS</a> / <span aria-current="page">{{ material.title }}</span>{% endblock %}
 {% block content %}
@@ -11,7 +13,7 @@
 <section id="study"><h2>Изучить</h2>
 <div style="white-space:pre-wrap">{{ protocol.study.markdown }}</div>
 </section>
-<section id="perform" hidden><h2>Выполнить</h2>
+<section id="perform" hidden><h2>Выполнить</h2><p id="pocus-progress" aria-live="polite"></p>
 {% for window in protocol.windows %}
 <article data-window="{{ window.id }}"><h3>{{ window.title }}</h3>
 <p>{{ window.method }}</p><p>{{ window.findings }}</p>
@@ -19,8 +21,9 @@
 {% if window.limitations %}<p>{{ window.limitations }}</p>{% endif %}
 <label>Результат <select data-result><option value="">Не заполнено</option><option value="not_detected">Не выявлено</option><option value="detected">Выявлено</option><option value="limited">Оценка ограничена</option><option value="not_examined">Не исследовано</option></select></label>
 <label>Дополнительные находки <textarea data-notes autocomplete="off"></textarea></label>
-</article>
+<p data-error hidden>Укажите результат исследования.</p></article>
 {% endfor %}
+<button type="button" id="pocus-prev">Назад</button> <button type="button" id="pocus-next">Следующее окно</button>
 </section>
-<section id="act" hidden><h2>Оформить</h2><div id="pocus-summary"></div><label>Заключение врача <textarea autocomplete="off"></textarea></label></section>
+<section id="act" hidden><h2>Оформить</h2><div id="pocus-warning" role="alert" tabindex="-1" hidden></div><div id="pocus-summary"></div><label>Заключение врача <textarea id="pocus-conclusion" autocomplete="off"></textarea></label><button type="button" id="pocus-copy">Копировать для МИС</button><p id="pocus-copy-status" role="status"></p></section>
 {% endblock %}
