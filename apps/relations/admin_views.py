@@ -241,12 +241,28 @@ class DraftForm(forms.Form):
 class PocusDraftForm(DraftForm):
     protocol = forms.JSONField(label="Структура протокола POCUS", widget=forms.Textarea(attrs={"rows": 24}))
 
+    filled_docx = forms.FileField(label="Шаблон заполненного акта (DOCX)", required=False)
+    blank_docx = forms.FileField(label="Пустой бланк (DOCX)", required=False)
+
+    def clean(self):
+        data = super().clean()
+        from apps.pocus.docx_templates import validate_upload
+        templates = dict(self.initial.get("pocus_templates", {}))
+        for field in ("filled_docx", "blank_docx"):
+            if data.get(field):
+                try:
+                    templates[field] = validate_upload(data[field])
+                except ValidationError as exc:
+                    self.add_error(field, exc)
+        data["pocus_templates"] = templates
+        return data
+
     def clean_protocol(self):
         from apps.pocus.schema import validate_protocol
         return validate_protocol(self.cleaned_data["protocol"])
 
     def content_snapshot(self):
-        return {"protocol": self.cleaned_data["protocol"]}
+        return {"protocol": self.cleaned_data["protocol"], "pocus_templates": self.cleaned_data["pocus_templates"]}
 
 
 from wagtail.blocks import BlockField
@@ -371,7 +387,7 @@ def draft_edit_view(request, revision_id):
             messages.error(request, "; ".join(exc.messages))
         return redirect("pulse_draft_edit", revision_id=revision.pk)
     form_class = TheoryDraftForm if revision.namespace == "clinical_content" else PocusDraftForm if revision.namespace == "pocus" else QsofaDraftForm if is_qsofa else ScaleDraftForm if is_scale else DraftForm
-    form = form_class(request.POST if request.method == "POST" else None,initial={**revision.snapshot,"changelog_internal":revision.changelog_internal,"changelog_public":revision.changelog_public}, **({"material_id": revision.material_id} if is_qsofa or is_scale else {}))
+    form = form_class(request.POST if request.method == "POST" else None,files=request.FILES if request.method == "POST" else None,initial={**revision.snapshot,"changelog_internal":revision.changelog_internal,"changelog_public":revision.changelog_public}, **({"material_id": revision.material_id} if is_qsofa or is_scale else {}))
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         try:
