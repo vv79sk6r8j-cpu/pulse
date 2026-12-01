@@ -23,7 +23,8 @@ def verify_candidate_run(run_id, commit, token):
     if jobs.get("total_count") != 1 or len(jobs.get("jobs", [])) != 1:
         raise ValidationError("Неоднозначный список задач сборки.")
     job = jobs["jobs"][0]
-    if job.get("name") != "build" or job.get("status") != "completed" or job.get("conclusion") != "success":
+    allowed_jobs = {"build"} if run.get("path").endswith("/qsofa-source-build.yml") else {"build (" + key + ")" for key in ("RASS","GCS","FOUR","ASA","SOFA","KDIGO","IBW","Renal","Infusion")}
+    if job.get("name") not in allowed_jobs or job.get("status") != "completed" or job.get("conclusion") != "success":
         raise ValidationError("Сборка кандидата не завершена успешно.")
     artifacts = _get(f"/actions/runs/{run_id}/artifacts?per_page=100", token)
     if artifacts.get("total_count") != 1 or len(artifacts.get("artifacts", [])) != 1:
