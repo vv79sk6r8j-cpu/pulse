@@ -54,6 +54,9 @@ def material_page(request, key, slug):
         if revision and "clinical_enabled" in revision.snapshot:
             from apps.clinical_content.public import render_article
             return render_article(request,revision,material)
+    if key == "references" and material.slug == "icd-10":
+        from apps.references.views import icd10_page
+        return icd10_page(request, material)
     if not material.legacy_key:
         raise Http404("Material renderer not yet available")
     related = []

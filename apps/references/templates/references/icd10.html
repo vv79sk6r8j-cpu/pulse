@@ -1,0 +1,17 @@
+{% extends "public/base.html" %}
+{% load static %}
+{% block title %}МКБ-10 — PULSE{% endblock %}
+{% block content %}
+<h1>{{ material.title }}</h1>
+<p class="muted">Версия {{ dataset.revision.version }} · {{ dataset.source_edition }}</p>
+<p>{{ material.description }}</p>
+<div id="icd10" data-nodes="{% url 'icd10-nodes' %}" data-detail="{% url 'icd10-detail' %}">
+<form id="icd-search"><label for="icd-query">Код или название диагноза</label>
+<input id="icd-query" type="search" maxlength="150" placeholder="Например, A41 или сепсис"><button type="submit">Найти</button></form>
+<p><button type="button" id="icd-root">Все классы</button> <button type="button" id="icd-back" hidden>Назад</button></p>
+<p id="icd-status" role="status" aria-live="polite"></p>
+<div id="icd-detail"></div><div id="icd-results" class="cards"></div>
+<button type="button" id="icd-more" hidden>Показать ещё</button>
+</div>
+<script src="{% static 'references/icd10.js' %}" defer></script>
+{% endblock %}

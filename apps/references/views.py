@@ -7,6 +7,9 @@ from .icd10 import normalize_code
 
 
 def published_dataset():
+    from apps.core.sections.models import Section
+    if not Section.objects.filter(key="references", enabled=True).exists():
+        raise Http404
     material = Reference.objects.filter(slug="icd-10", published=True,
         visibility="normal", clinical_blocked=False).first()
     if not material:
@@ -63,3 +66,13 @@ def icd10_detail(request):
     data.update(notes=node.notes, inclusions=node.inclusions, exclusions=node.exclusions,
         cross_references=node.cross_references, parent=node.parent.identity.key if node.parent_id else None)
     return JsonResponse(data)
+
+
+def icd10_page(request, material):
+    from django.shortcuts import render
+    from apps.core.sections.models import Section
+    from apps.core.sections.navigation import navigation_items
+    dataset = published_dataset()
+    return render(request, "references/icd10.html", {"material": material,
+        "section": Section.objects.get(key="references"), "navigation": navigation_items(),
+        "dataset": dataset})
