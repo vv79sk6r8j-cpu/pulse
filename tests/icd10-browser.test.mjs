@@ -31,7 +31,8 @@ test('ICD-10 navigation, search and codable-only clipboard controls', async () =
   const settle=()=>new Promise(resolve=>setImmediate(resolve));
   await settle();
   const results=get('icd-results');
-  assert.equal(results.children[0].children.length,1);
+  assert.equal(results.children[0].children.length,2);
+  assert.equal(results.children[0].children[1].textContent,'Карточка');
   results.children[0].children[0].onclick();
   await settle();
   assert.equal(requests.at(-1).searchParams.get('parent'),'g');
@@ -42,7 +43,8 @@ test('ICD-10 navigation, search and codable-only clipboard controls', async () =
   assert.equal(get('icd-detail').children[0].textContent,'A00.0 — Leaf');
   get('icd-back').onclick();
   await settle();
-  assert.equal(results.children[0].children.length,1);
+  assert.equal(results.children[0].children.length,2);
+  assert.equal(results.children[0].children[1].textContent,'Карточка');
   get('icd-query').value=' а00 ';
   get('icd-search').onsubmit({preventDefault(){}});
   await settle();
