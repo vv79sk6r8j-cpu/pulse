@@ -24,7 +24,20 @@ def transition_revision(revision_id, target, actor, notes=""):
         validate_calculator_revision(revision)
         if revision.namespace == "pocus":
             from apps.pocus.schema import validate_protocol
-            validate_protocol(revision.snapshot.get("protocol"))
+            protocol = validate_protocol(revision.snapshot.get("protocol"))
+            from apps.pocus.docx_templates import variable_report
+            template = revision.snapshot.get("pocus_templates", {}).get("filled_docx")
+            if template:
+                report = variable_report(template, protocol)
+                errors = []
+                if report["missing"]:
+                    errors.append("Отсутствуют переменные: " + ", ".join(report["missing"]))
+                if report["unknown"]:
+                    errors.append("Неизвестные переменные: " + ", ".join(report["unknown"]))
+                if report["malformed"]:
+                    errors.append("Некорректный синтаксис переменных DOCX.")
+                if errors:
+                    raise ValidationError(errors)
         if revision.namespace == "references":
             from apps.references.models import Reference
             if Reference.objects.filter(pk=revision.material_id, slug="icd-10").exists():
