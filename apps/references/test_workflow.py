@@ -59,3 +59,31 @@ class ICD10WorkflowTests(TestCase):
     def test_public_api_hides_draft(self):
         self.load()
         self.assertEqual(self.client.get("/references/icd-10/api/nodes/").status_code, 404)
+
+
+    def test_published_api_search_tree_and_detail(self):
+        from apps.core.sections.models import Section
+        Section.objects.update_or_create(key="references", defaults={"enabled": True})
+        dataset = self.load()
+        dataset.import_report["source_rights_verified"] = True
+        dataset.save(update_fields=["import_report"])
+        self.revision.status = RevisionRecord.Status.PUBLISHED
+        self.revision.save(update_fields=["status"])
+        self.material.published = True
+        self.material.save()
+        url = "/references/icd-10/api/nodes/"
+        root = self.client.get(url)
+        self.assertEqual(root.status_code, 200)
+        self.assertEqual([x["key"] for x in root.json()["results"]], ["chapter"])
+        children = self.client.get(url, {"parent": "a"}).json()["results"]
+        self.assertEqual([x["key"] for x in children], ["b"])
+        results = self.client.get(url, {"q": "А41.9"}).json()["results"]
+        self.assertEqual(results[0]["key"], "b")
+        self.assertTrue(results[0]["is_codable"])
+        detail = self.client.get("/references/icd-10/api/detail/", {"key": "b"})
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(detail.json()["parent"], "a")
+        self.assertEqual(self.client.get("/references/icd-10/api/detail/", {"key": "unknown"}).status_code, 404)
+        self.material.clinical_blocked = True
+        self.material.save()
+        self.assertEqual(self.client.get(url).status_code, 404)
