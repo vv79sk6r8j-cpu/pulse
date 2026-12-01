@@ -238,6 +238,17 @@ class DraftForm(forms.Form):
     changelog_internal = forms.CharField(label="Техническое описание изменений",widget=forms.Textarea)
     changelog_public = forms.CharField(label="Публичное описание изменений",required=False,widget=forms.Textarea)
 
+class PocusDraftForm(DraftForm):
+    protocol = forms.JSONField(label="Структура протокола POCUS", widget=forms.Textarea(attrs={"rows": 24}))
+
+    def clean_protocol(self):
+        from apps.pocus.schema import validate_protocol
+        return validate_protocol(self.cleaned_data["protocol"])
+
+    def content_snapshot(self):
+        return {"protocol": self.cleaned_data["protocol"]}
+
+
 from wagtail.blocks import BlockField
 from apps.clinical_content.blocks import TheoryBlocks, PassportSourceBlock
 from wagtail import blocks
@@ -359,14 +370,14 @@ def draft_edit_view(request, revision_id):
             from django.contrib import messages
             messages.error(request, "; ".join(exc.messages))
         return redirect("pulse_draft_edit", revision_id=revision.pk)
-    form_class = TheoryDraftForm if revision.namespace == "clinical_content" else QsofaDraftForm if is_qsofa else ScaleDraftForm if is_scale else DraftForm
+    form_class = TheoryDraftForm if revision.namespace == "clinical_content" else PocusDraftForm if revision.namespace == "pocus" else QsofaDraftForm if is_qsofa else ScaleDraftForm if is_scale else DraftForm
     form = form_class(request.POST if request.method == "POST" else None,initial={**revision.snapshot,"changelog_internal":revision.changelog_internal,"changelog_public":revision.changelog_public}, **({"material_id": revision.material_id} if is_qsofa or is_scale else {}))
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         try:
             from django.db import transaction
             with transaction.atomic():
-                snapshot = {**revision.snapshot,"title":data["title"],"description":data["description"],**(form.content_snapshot() if isinstance(form,(TheoryDraftForm,QsofaDraftForm,ScaleDraftForm)) else {})}
+                snapshot = {**revision.snapshot,"title":data["title"],"description":data["description"],**(form.content_snapshot() if isinstance(form,(TheoryDraftForm,PocusDraftForm,QsofaDraftForm,ScaleDraftForm)) else {})}
                 action = request.POST.get("action","save")
                 if action.startswith("transfer:"):
                     from apps.clinical_content.mode_copy import transfer_blocks
