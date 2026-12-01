@@ -2,6 +2,15 @@ name: Scale revision builds
 on:
   push:
     branches: [feature/v0.5-django]
+    paths:
+      - 'src/**'
+      - 'package*.json'
+      - 'vite*.ts'
+      - 'tsconfig*.json'
+      - 'scripts/browser_scale_revisions.py'
+      - 'scripts/scale_manifests.py'
+      - '.github/workflows/scale-revision-builds.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
