@@ -58,3 +58,29 @@ class DocxTemplateTests(SimpleTestCase):
         self.assertEqual(result["filled_docx"]["name"], "new.docx")
         self.assertEqual(result["blank_docx"], saved["blank_docx"])
         self.assertNotEqual(result, saved)
+
+
+    def test_variable_report_split_runs_and_header(self):
+        from apps.pocus.docx_templates import variable_report
+        stream = io.BytesIO()
+        ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+        with zipfile.ZipFile(stream, "w") as archive:
+            archive.writestr("[Content_Types].xml", "<Types/>")
+            archive.writestr("_rels/.rels", "<Relationships/>")
+            archive.writestr("word/document.xml", f'<w:document xmlns:w="{ns}"><w:body><w:tbl><w:tr><w:tc><w:p><w:r><w:t>{{{{cardiac_</w:t></w:r><w:r><w:t>result}}}}</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>')
+            archive.writestr("word/header1.xml", f'<w:hdr xmlns:w="{ns}"><w:p><w:r><w:t>{{{{conclusion}}}} {{{{unknown}}}} {{{{bad-name}}}}</w:t></w:r></w:p></w:hdr>')
+        template = validate_upload(SimpleUploadedFile("act.docx", stream.getvalue()))
+        protocol = {"windows": [{"id": "cardiac", "title": "Сердце"}, {"id": "lung", "title": "Лёгкое"}]}
+        report = variable_report(template, protocol)
+        self.assertEqual(report["missing"], ["lung_result"])
+        self.assertEqual(report["unknown"], ["unknown"])
+        self.assertTrue(report["malformed"])
+        self.assertIn("cardiac_result", report["found"])
+        self.assertIn("conclusion", report["found"])
+
+    def test_catalog_matches_protocol(self):
+        from apps.pocus.docx_templates import variable_catalog
+        catalog = variable_catalog({"windows": [{"id": "lung", "title": "Лёгкое"}]})
+        self.assertEqual(catalog["required"]["lung_result"], "Лёгкое — результат")
+        self.assertIn("lung_notes", catalog["optional"])
+        self.assertNotIn("cardiac_result", catalog["required"])
