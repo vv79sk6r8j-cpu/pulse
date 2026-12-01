@@ -24,8 +24,15 @@ def published_dataset():
     return dataset
 
 
+CHAPTER_RANGES = dict(zip(
+    ('I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII'),
+    ('A00–B99', 'C00–D48', 'D50–D89', 'E00–E90', 'F00–F99', 'G00–G99', 'H00–H59', 'H60–H95', 'I00–I99', 'J00–J99', 'K00–K93', 'L00–L99', 'M00–M99', 'N00–N99', 'O00–O99', 'P00–P96', 'Q00–Q99', 'R00–R99', 'S00–T98', 'V01–Y98', 'Z00–Z99', 'U00–U99'),
+))
+
+
 def serialize_node(node):
-    return {"key": node.identity.key, "code": node.code, "title": node.title,
+    code = CHAPTER_RANGES.get(node.code.strip().upper(), node.code) if node.kind == 'chapter' else node.code
+    return {"key": node.identity.key, "code": code, "source_code": node.code, "title": node.title,
             "kind": node.kind, "is_leaf": node.is_leaf, "is_codable": node.is_codable}
 
 
