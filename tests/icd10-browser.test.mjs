@@ -16,7 +16,10 @@ test('ICD-10 navigation, search and codable-only clipboard controls', async () =
   get('icd10').dataset = {nodes: '/nodes', detail: '/detail'};
   const group = {key:'g',code:'A00-A09',title:'Group',is_leaf:false,is_codable:false};
   const leaf = {key:'l',code:'A00.0',title:'Leaf',is_leaf:true,is_codable:true};
+  const location = {href:'https://test.invalid/references/icd-10/'};
   vm.runInNewContext(script, {
+    URL, location, window:{addEventListener(){}},
+    history:{pushState:(_state,_title,url)=>{location.href=url.href;}},
     document:{getElementById:get,createElement:()=>new Element()},
     URLSearchParams,
     localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},
@@ -41,6 +44,7 @@ test('ICD-10 navigation, search and codable-only clipboard controls', async () =
   results.children[0].children[0].onclick();
   await settle();
   assert.equal(get('icd-detail').children[0].textContent,'A00.0 — Leaf');
+  assert.equal(new URL(location.href).searchParams.get('key'),'l');
   get('icd-back').onclick();
   await settle();
   assert.equal(results.children[0].children.length,2);
