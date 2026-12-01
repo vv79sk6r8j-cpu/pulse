@@ -3,6 +3,7 @@ import base64
 import hashlib
 import io
 import zipfile
+import re
 from xml.etree import ElementTree
 from django.core.exceptions import ValidationError
 
@@ -33,8 +34,25 @@ def validate_upload(upload):
                         raise ValueError()
                     root = ElementTree.fromstring(data)
                     for node in root.iter():
-                        if node.attrib.get("TargetMode", "").lower() == "external" or node.tag.rsplit("}", 1)[-1] in ("altChunk", "object", "fldSimple", "instrText", "fldChar"):
+                        if node.attrib.get("TargetMode", "").lower() == "external" or node.tag.rsplit("}", 1)[-1] in ("altChunk", "object"):
                             raise ValueError()
+                    ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+                    # Permit ordinary page numbering, but not external or executable field instructions.
+                    instructions = [node.get(ns + "instr", "") for node in root.iter(ns + "fldSimple")]
+                    pending = []
+                    for node in root.iter():
+                        if node.tag == ns + "fldChar":
+                            kind = node.get(ns + "fldCharType")
+                            if kind == "begin":
+                                pending.append([])
+                            elif kind == "end" and pending:
+                                instructions.append("".join(pending.pop()))
+                        elif node.tag == ns + "instrText":
+                            if not pending:
+                                raise ValueError()
+                            pending[-1].append(node.text or "")
+                    if pending or any(not re.fullmatch(r"\s*(?:PAGE|NUMPAGES|SECTIONPAGES)(?:\s+\\\*\s+(?:MERGEFORMAT|Arabic|ROMAN|roman))?\s*", instruction, re.IGNORECASE) for instruction in instructions):
+                        raise ValueError()
             if archive.testzip() is not None:
                 raise ValueError()
     except (ValueError, RuntimeError, NotImplementedError, zipfile.BadZipFile, ElementTree.ParseError, OSError) as exc:
