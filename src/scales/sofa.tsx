@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ArrowLeft, Check, Copy } from "lucide-react";
 
 export const sofaMeta={
- validation:{pf:{required:true,min:Number.MIN_VALUE},platelets:{required:true,min:0,warnMin:1,warnMax:999},bilirubin:{required:true,min:0,warnMin:1.7,warnMax:800},map:{required:false,min:0,warnMin:15,warnMax:199},gcs:{required:true,min:3,max:15,integer:true},creatinine:{required:true,min:Number.MIN_VALUE,warnMin:8.8,warnMax:999},urine:{required:false,min:0}},
+ validation:{pf:{required:true,min:Number.MIN_VALUE},platelets:{required:true,min:0,warnMin:1,warnMax:999},bilirubin:{required:true,min:0,warnMin:1.7,warnMax:800},map:{required:false,min:0,warnMin:15,warnMax:199},gcs:{required:true,min:3,max:15,integer:true},creatinine:{required:false,min:Number.MIN_VALUE,warnMin:8.8,warnMax:999},urine:{required:false,min:0}},
  validationSource:"SOFA-2 JAMA 2025 supplementary eTable 2 (joi250090supp2); research plausibility ranges, provisional nonblocking warnings",
  category: revisionText("category", "КЛИНИЧЕСКАЯ ШКАЛА"),
  title: revisionText("title", "SOFA — оценка органной дисфункции"),
@@ -29,7 +29,7 @@ const inputs=[
  {id:"creatinine",label:"Креатинин, мкмоль/л",type:"number"},
  {id:"urine",label:"Диурез за 24 часа, мл",type:"number"}
 ] as const;
-const requiredFor=(id:string,v:Values)=>id==="map"?v.pressor==="none":id==="urine"?false:true;
+const requiredFor=(id:string,v:Values)=>id==="map"?v.pressor==="none":id==="creatinine"?!v.urine?.trim():id==="urine"?!v.creatinine?.trim():true;
 const numeric=(v:string)=>v.trim()===""?null:parseDecimal(v);
 export function calculateSofa(v:Values,units:Values={}):number[]|null{
  const pf=numeric(v.pf??""),pl=numeric(v.platelets??""),bil=numeric(v.bilirubin??""),map=numeric(v.map??""),gcs=numeric(v.gcs??""),cr=numeric(v.creatinine??""),ur=numeric(v.urine??"");
@@ -39,8 +39,10 @@ export function calculateSofa(v:Values,units:Values={}):number[]|null{
  const liver=units.bilirubin==='alt'?(bil!>=12?4:bil!>=6?3:bil!>=2?2:bil!>=1.2?1:0):(bil!>204?4:bil!>=102?3:bil!>=33?2:bil!>=20?1:0);
  const cv=v.pressor==="ne_high"||v.pressor==="dopamine_high"?4:v.pressor==="ne_low"||v.pressor==="dopamine_mid"?3:v.pressor==="dobutamine"||v.pressor==="dopamine_low"?2:map!<70?1:0;
  const neuro=gcs!<6?4:gcs!<10?3:gcs!<13?2:gcs!<15?1:0;
- const renalCr=units.creatinine==='alt'?(cr!>=5?4:cr!>=3.5?3:cr!>=2?2:cr!>=1.2?1:0):(cr!>440?4:cr!>=300?3:cr!>=171?2:cr!>=110?1:0);
- const renal=Math.max(renalCr,ur===null?0:ur<200?4:ur<500?3:0);
+ const renalCr=cr===null?null:units.creatinine==='alt'?(cr!>=5?4:cr!>=3.5?3:cr!>=2?2:cr!>=1.2?1:0):(cr!>440?4:cr!>=300?3:cr!>=171?2:cr!>=110?1:0);
+ const renalUr=ur===null?null:ur<200?4:ur<500?3:0;
+ if(renalCr===null&&renalUr===null)return null;
+ const renal=Math.max(renalCr??-1,renalUr??-1);
  return [respiratory,coag,liver,cv,neuro,renal];
 }
 export default function SofaTool({onBack}:{onBack:()=>void}){
@@ -51,11 +53,13 @@ export default function SofaTool({onBack}:{onBack:()=>void}){
  const normalized={...values};
  for(const [id,factor] of Object.entries({pf:7.50062,map:7.50062})){if(units[id]==="alt"&&values[id]?.trim())normalized[id]=String(parseDecimal(values[id])*factor);}
  const scores=calculateSofa(normalized,units),total=scores?.reduce((a,b)=>a+b,0)??null;
- const note=total===null?"":`SOFA: ${total}/24 ${total%100>=11&&total%100<=14?"баллов":total%10===1?"балл":total%10>=2&&total%10<=4?"балла":"баллов"} (дыхание ${scores![0]}, коагуляция ${scores![1]}, печень ${scores![2]}, ССС ${scores![3]}, ЦНС ${scores![4]}, почки ${scores![5]}).`;
+ const note=total===null?"":`SOFA: ${total}/24 ${total%100>=11&&total%100<=14?"баллов":total%10===1?"балл":total%10>=2&&total%10<=4?"балла":"баллов"} (дыхание ${scores![0]}, коагуляция ${scores![1]}, печень ${scores![2]}, ССС ${scores![3]}, ЦНС ${scores![4]}, почки ${scores![5]}).${!values.creatinine?.trim()||!values.urine?.trim()?" Почечный компонент по одному показателю; возможна недооценка.":""}`;
  const copy=async()=>{try{await navigator.clipboard.writeText(note);setCopied(true);setError(false);}catch{setError(true);}};
  return <><button className="back" onClick={onBack}><ArrowLeft size={17}/> {revisionText("backLabel", "Все шкалы")}</button><div className="page-heading"><span className="overline">{sofaMeta.category}</span><h1>{sofaMeta.title}</h1><p className="muted">{sofaMeta.subtitle}</p></div><section className="calculator">
  <div className="calchead"><div><span className="overline">{sofaMeta.shortTitle}</span><h2>{sofaMeta.cardTitle}</h2></div><div className="score">{total??"—"}<small>/24</small></div></div><p className="disclaimer">{sofaMeta.instruction}</p>
  <div className="gcsgrid">{inputs.map(field=><label key={field.id}><span>{field.type==="number"?field.label.split(",")[0]:field.label}</span>{field.type==="select"?<select aria-invalid={issueFor(field.id,field.type)?.kind==="error"} style={issueFor(field.id,field.type)?{borderColor:"#dc2626"}:undefined} value={values[field.id]??""} onChange={e=>{setValues(prev=>({...prev,[field.id]:e.target.value}));setCopied(false);}}><option value="">{revisionText("placeholder", "Выберите")}</option>{field.options?.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select>:<UnitFieldFrame issue={issueFor(field.id,field.type)}><input aria-invalid={issueFor(field.id,field.type)?.kind==="error"} type="text" style={numericInputStyle} min="0" step="any" inputMode="decimal" value={values[field.id]??""} onChange={e=>{setValues(prev=>({...prev,[field.id]:e.target.value}));setCopied(false);}} placeholder="Введите значение"/>{["pf","map","bilirubin","creatinine"].includes(field.id)?<select aria-label={field.label+" — единицы"} style={unitSelectStyle} value={units[field.id]??"base"} onChange={e=>{setUnits(p=>({...p,[field.id]:e.target.value}));setValues(p=>({...p,[field.id]:""}));setCopied(false);}}><option value="base">{field.id==="pf"||field.id==="map"?"мм рт. ст.":"мкмоль/л"}</option><option value="alt">{field.id==="pf"||field.id==="map"?"кПа":"мг/дл"}</option></select>:<UnitSuffix>{field.id==="platelets"?"×10⁹/л":field.id==="gcs"?"баллы":"мл"}</UnitSuffix>}</UnitFieldFrame>}<FieldFeedback issue={issueFor(field.id,field.type)}/></label>)}</div>
+ <p className="muted">Укажите креатинин и/или диурез за 24 часа.</p>
+ {scores&&(!values.creatinine?.trim()||!values.urine?.trim())&&<p role="status" className="disclaimer">Почечный компонент рассчитан по одному доступному показателю; возможна недооценка SOFA.</p>}
  {scores&&<><div className="result"><span>{revisionText("resultLabel", "Результат")}</span><strong>{note}</strong></div><button className="copy-button" onClick={copy}>{copied?<Check size={18}/>:<Copy size={18}/>} {copied?revisionText("copiedLabel", "Скопировано"):revisionText("copyLabel", "Копировать результат")}</button></>}
  <button type="button" className="copy-button" onClick={()=>setAttempted(true)}>{revisionText("calculateLabel", "Рассчитать")}</button><button type="button" className="back reset-fields" onClick={()=>{setAttempted(false);setValues({});setUnits({});setCopied(false);setError(false);}}>{revisionText("resetLabel", "Сбросить поля")}</button>
  {error&&<p role="alert" className="copy-error">{revisionText("uiText1", "Не удалось скопировать результат.")}</p>}
