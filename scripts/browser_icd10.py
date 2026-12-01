@@ -38,6 +38,8 @@ with sync_playwright() as p:
             expect(page.locator('#icd-query')).to_have_value('сепсис')
             expect(leaf).to_be_visible()
             page.go_back()
+            print('ICD history back:', page.url, page.evaluate('history.length'), page.locator('#icd-query').input_value(), flush=True)
+            expect(page).to_have_url(__import__('re').compile(r'[?&]q=' + __import__('re').escape(__import__('urllib.parse', fromlist=['quote_plus']).quote_plus('системная инфекция')) + r'(?:&|$)'), timeout=5000)
             expect(page.locator('#icd-query')).to_have_value('системная инфекция')
             expect(leaf).to_be_visible()
             page.go_forward()
