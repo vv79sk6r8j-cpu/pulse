@@ -7,6 +7,7 @@ const script = readFileSync(new URL('../apps/references/static/references/icd10.
 test('ICD-10 navigation, search and codable-only clipboard controls', async () => {
   class Element {
     constructor() { this.children = []; this.value = ''; this.dataset = {}; }
+    setAttribute(name,value) { this[name]=value; }
     append(...nodes) { this.children.push(...nodes); }
     replaceChildren(...nodes) { this.children = nodes; }
     get childElementCount() { return this.children.length; }
