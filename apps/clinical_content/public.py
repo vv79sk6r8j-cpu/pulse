@@ -15,4 +15,4 @@ def render_article(request,revision,material):
     content=TheoryBlocks(required=False).to_python(snapshot.get(mode,[]))
     from apps.core.sections.models import Section
     from apps.core.sections.navigation import navigation_items
-    return render(request,"clinical_content/article.html",{"revision":revision,"snapshot":snapshot,"modes":modes,"mode":mode,"content":content,"public":True,"section":Section.objects.get(key="clinical_content"),"navigation":navigation_items(),"related":related})
+    return render(request,"clinical_content/article.html",{"material":material,"revision":revision,"snapshot":snapshot,"modes":modes,"mode":mode,"content":content,"public":True,"section":Section.objects.get(key="clinical_content"),"navigation":navigation_items(),"related":related})
