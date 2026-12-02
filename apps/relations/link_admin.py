@@ -31,7 +31,7 @@ def link_editor(request, namespace, material_id, link_id=None):
         raise Http404
     model, field = (Article, "article") if namespace == "clinical_content" else (Calculator, "calculator")
     material = get_object_or_404(model, pk=material_id)
-    if not request.user.has_perm(f"{namespace}.change_{model._meta.model_name}"):
+    if not request.user.has_perms((f"{namespace}.change_{model._meta.model_name}", "relations.validate_revisionrecord")):
         raise PermissionDenied
     links = ArticleCalculatorLink.objects.filter(**{field: material}).select_related("article", "calculator")
     instance = get_object_or_404(links, pk=link_id) if link_id is not None else None
