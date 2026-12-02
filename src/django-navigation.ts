@@ -3,7 +3,7 @@ export const routes: Record<string,string> = {"Главная":"/","Теория
 export const initialPage = document.getElementById("root")?.dataset.page || "Главная";
 export const enabledSections = new Set(JSON.parse(document.getElementById("pulse-enabled")?.textContent || "[]") as string[]);
 
-export type CatalogItem = {key:string;title:string;description:string;url:string};
+export type CatalogItem = {id:number;namespace:string;key:string;title:string;description:string;url:string};
 export const catalog: Record<string,CatalogItem[]> = JSON.parse(document.getElementById("pulse-catalog")?.textContent || "{}");
 export const related: {title:string;url:string;description?:string}[] = JSON.parse(document.getElementById("pulse-related")?.textContent || "[]");
 if(djangoShell) for(const items of Object.values(catalog)) for(const item of items) routes[item.key]=item.url;
