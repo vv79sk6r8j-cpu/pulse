@@ -108,7 +108,7 @@ export default function App(){
      {page!=="Шкалы и расчёты"&&page!=="GCS"&&page!=="RASS"&&page!=="qSOFA"&&page!=="ASA"&&page!=="FOUR"&&page!=="SOFA"&&page!=="IBW"&&page!=="Renal"&&page!=="Infusion"&&page!=="KDIGO"&&page!=="preoperative-questionnaire"&&page!=="preoperative-examination"&&page!=="anesthesia-preparation"&&page!=="Документы"&&page!=="Теория"&&<div className="coming"><div className="card-icon"><BookOpen size={20}/></div><div><strong>Материалы готовятся</strong><p>В этом разделе появятся проверенные материалы с источниками и датой актуализации.</p></div></div>}
     </>}
     {page==="PE"&&<><button className="back" onClick={()=>go("Теория")}><ArrowLeft size={17}/> Все статьи</button><PeArticle/></>}
-    {djangoShell&&related.length>0&&<section className="tool-list"><h2>Связанные материалы</h2>{related.map(m=><a className="tool-row" key={m.url} href={m.url}>{m.title}</a>)}</section>}
+    {djangoShell&&related.length>0&&<section className="tool-list"><h2>{page==="PE"?"Клинические инструменты":"Связанные материалы"}</h2>{related.map(m=><a className="tool-row" key={m.url} href={m.url}><span>{m.title}{m.description&&<small style={{display:"block"}}>{m.description}</small>}</span></a>)}</section>}
     <footer><div>© PULSE · Справочный инструмент для медицинских специалистов. Не заменяет клиническое решение.</div><div className="footer-links">{!djangoShell&&<button onClick={()=>go("Feedback")}>Сообщить об ошибке</button>}<a href="https://t.me/a_alenchyk" target="_blank" rel="noopener noreferrer">Контакты · Telegram</a></div></footer>
    </main>
   </div>
