@@ -235,6 +235,7 @@ from django import forms
 class DraftForm(forms.Form):
     title = forms.CharField(label="Название",max_length=250)
     description = forms.CharField(label="Описание",required=False,widget=forms.Textarea)
+    search_keywords = forms.CharField(label="Поисковые ключевые слова и синонимы", required=False, max_length=2000, help_text="Через запятую: сокращения, альтернативные названия и клинические ситуации.")
     changelog_internal = forms.CharField(label="Техническое описание изменений",widget=forms.Textarea)
     changelog_public = forms.CharField(label="Публичное описание изменений",required=False,widget=forms.Textarea)
 
@@ -393,7 +394,7 @@ def draft_edit_view(request, revision_id):
         try:
             from django.db import transaction
             with transaction.atomic():
-                snapshot = {**revision.snapshot,"title":data["title"],"description":data["description"],**(form.content_snapshot() if isinstance(form,(TheoryDraftForm,PocusDraftForm,QsofaDraftForm,ScaleDraftForm)) else {})}
+                snapshot = {**revision.snapshot,"title":data["title"],"description":data["description"],"search_keywords":data["search_keywords"],**(form.content_snapshot() if isinstance(form,(TheoryDraftForm,PocusDraftForm,QsofaDraftForm,ScaleDraftForm)) else {})}
                 action = request.POST.get("action","save")
                 if action.startswith("transfer:"):
                     from apps.clinical_content.mode_copy import transfer_blocks
@@ -464,12 +465,13 @@ def draft_create_view(request, namespace, material_id):
     material = get_object_or_404(apps.get_model(namespace,MATERIAL_TYPES[namespace][0]),pk=material_id)
     if material.visibility == "archived":
         return HttpResponseForbidden()
-    form = DraftForm(request.POST if request.method == "POST" else None,initial={"title":material.title,"description":material.description})
+    previous = RevisionRecord.objects.filter(namespace=namespace,material_id=material_id,status="published").first()
+    form = DraftForm(request.POST if request.method == "POST" else None,initial={"title":material.title,"description":material.description,"search_keywords":previous.snapshot.get("search_keywords", "") if previous else ""})
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         try:
             previous = RevisionRecord.objects.filter(namespace=namespace,material_id=material_id,status="published").first()
-            snapshot = {**(previous.snapshot if previous else {}),"title":data["title"],"description":data["description"]}
+            snapshot = {**(previous.snapshot if previous else {}),"title":data["title"],"description":data["description"],"search_keywords":data["search_keywords"]}
             revision = create_revision(namespace,material_id,request.POST.get("kind"),request.user,snapshot,data["changelog_internal"],data["changelog_public"])
         except ValidationError as exc:
             form.add_error(None,exc)
@@ -516,11 +518,11 @@ def material_create_view(request):
         return HttpResponseForbidden()
     form = NewMaterialForm(request.POST if request.method == "POST" else None,initial={"namespace":request.GET.get("namespace"),"changelog_internal":"Первичная редакция"})
     form.fields["namespace"].choices = choices
-    form.order_fields(["namespace","title","slug","description","changelog_internal","changelog_public"])
+    form.order_fields(["namespace","title","slug","description","search_keywords","changelog_internal","changelog_public"])
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         try:
-            material,revision = create_material(data["namespace"],data["slug"],request.user,{"title":data["title"],"description":data["description"]},data["changelog_internal"],data["changelog_public"])
+            material,revision = create_material(data["namespace"],data["slug"],request.user,{"title":data["title"],"description":data["description"],"search_keywords":data["search_keywords"]},data["changelog_internal"],data["changelog_public"])
         except ValidationError as exc:
             form.add_error(None,ValidationError(exc.messages))
         else:
