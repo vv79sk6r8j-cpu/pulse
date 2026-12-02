@@ -1,0 +1,13 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}Связь материалов{% endblock %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title="Связь материалов" %}
+<div class="nice-padding">
+<p>{{ material.title }}</p>
+<form method="post">{% csrf_token %}{{ form.as_p }}
+<button class="button" type="submit">Сохранить</button>
+{% if link and perms.relations.delete_articlecalculatorlink %}<button class="button button-secondary" type="submit" name="action" value="delete" formnovalidate>Удалить связь</button>{% endif %}
+<a href="{% url 'pulse_material_card' namespace material.pk %}">Отмена</a>
+</form>
+</div>
+{% endblock %}
