@@ -1,0 +1,6 @@
+{% if perms.relations.add_articlecalculatorlink %}<a class="button button-secondary" href="{% url 'pulse_link_add' namespace material.pk %}">Добавить связь</a>{% endif %}
+{% for link in links %}
+<p>{% if namespace == "clinical_content" %}{{ link.calculator.title }}{% else %}{{ link.article.title }}{% endif %} — {% if link.visible %}Видима{% else %}Скрыта{% endif %} · {{ link.position }}
+{% if link.description %} — {{ link.description }}{% endif %}
+{% if perms.relations.change_articlecalculatorlink %}<a href="{% url 'pulse_link_edit' namespace material.pk link.pk %}">Редактировать</a>{% endif %}</p>
+{% empty %}<p>Связей пока нет.</p>{% endfor %}
