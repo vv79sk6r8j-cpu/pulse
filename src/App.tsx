@@ -13,7 +13,7 @@ import RenalTool, { renalMeta } from "./calculators/renal";
 import InfusionTool, { infusionMeta } from "./calculators/infusion";
 import DocumentViewer, { documentTemplates, type DocumentId } from "./documents/DocumentViewer";
 import PeArticle from "./PeArticle";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { BookOpen, Calculator, ClipboardList, FileText, Search, House, ArrowUpRight, Menu, X, ChevronRight, ShieldCheck, Copy, Check, ArrowLeft, MessageSquareWarning, Lightbulb, Send, ExternalLink } from "lucide-react";
 
 type Section = "Главная" | "Теория" | "Шкалы и расчёты" | "POCUS" | "Документы" | "Справочники";
@@ -34,6 +34,34 @@ function Mark({size=36}:{size?:number}){return <svg width={size} height={size} v
 function countLabel(count:number, forms:readonly [string,string,string]){
  const lastTwo=count%100, last=count%10;
  return `${count} ${forms[lastTwo>=11&&lastTwo<=14?2:last===1?0:last>=2&&last<=4?1:2]}`;
+}
+
+type SearchResult = {title:string;description:string;section:string;url:string};
+function GlobalSearch({compact=false}:{compact?:boolean}){
+ const [query,setQuery]=useState("");
+ const [results,setResults]=useState<SearchResult[]>([]);
+ const [status,setStatus]=useState("idle");
+ useEffect(()=>{
+  if(!query.trim()){setResults([]);setStatus("idle");return;}
+  const controller=new AbortController();
+  setStatus("loading");setResults([]);
+  const timer=window.setTimeout(async()=>{
+   try{
+    const response=await fetch("/search/?"+new URLSearchParams({q:query.trim()}),{signal:controller.signal});
+    if(!response.ok)throw Error("Search unavailable");
+    const data=await response.json();
+    if(!controller.signal.aborted){setResults(data.results);setStatus("ready");}
+   }catch{if(!controller.signal.aborted)setStatus("error");}
+  },300);
+  return ()=>{window.clearTimeout(timer);controller.abort();};
+ },[query]);
+ return <div style={{position:"relative",minWidth:0,width:compact?"min(240px,35vw)":"100%"}}>
+  <label className="search" style={{margin:0}}><Search size={19}/><input maxLength={200} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Поиск по PULSE" aria-label={compact?"Глобальный поиск в шапке":"Глобальный поиск"}/>{query&&<button type="button" aria-label="Очистить поиск" onClick={()=>setQuery("")}><X size={17}/></button>}</label>
+  {query.trim()&&<div className="tool-list" style={compact?{position:"absolute",right:0,top:"100%",width:"min(360px,85vw)",maxHeight:"60vh",overflowY:"auto",zIndex:30,background:"#102c38",padding:8,borderRadius:12}:{marginTop:12}}>
+   <div role="status">{status==="loading"?"Поиск…":status==="error"?"Поиск временно недоступен":status==="ready"?results.length?"Найдено: "+results.length:"Ничего не найдено":""}</div>
+   {results.map(item=><a className="tool-row" href={item.url} key={item.url}><span className="tool-copy"><strong>{item.title}</strong><small>{item.section} · {item.description}</small></span><ChevronRight size={20}/></a>)}
+  </div>}
+ </div>;
 }
 
 export default function App(){
@@ -77,12 +105,13 @@ export default function App(){
    <div className="sidebar-bottom">{!djangoShell&&<><button className={"nav-link "+(page==="Feedback"?"selected":"")} onClick={()=>go("Feedback")}><MessageSquareWarning size={18}/> Сообщить об ошибке</button><button className={"nav-link "+(idea?"selected":"")} onClick={()=>go("Idea")}><Lightbulb size={18}/> Предложить идею</button></>}<a href="https://t.me/a_alenchyk" target="_blank" rel="noopener noreferrer" className="sidebar-contact"><Send size={17}/> Контакты · Telegram <ExternalLink size={14}/></a><div className="sidebar-note"><ShieldCheck size={16}/> Для медицинских специалистов</div></div>
   </aside>
   <div className="workspace">
-   <div className="topbar"><button className="menu-toggle" aria-label="Открыть меню" onClick={()=>setMenuOpen(true)}><Menu size={22}/></button><button className="top-mark" aria-label="На главную" onClick={()=>go("Главная")}><Mark size={30}/></button><div className="breadcrumbs"><button onClick={()=>go("Главная")}>Главная</button>{page!=="Главная"&&<><ChevronRight size={14}/>{page==="Feedback"||idea?<span aria-current="page">{idea?"Предложить идею":"Сообщить об ошибке"}</span>:<button onClick={()=>go(section)}>{section}</button>}</>}{(page==="GCS"||page==="RASS"||page==="qSOFA"||page==="ASA"||page==="FOUR"||page==="SOFA"||page==="IBW"||page==="Renal"||page==="Infusion"||page==="KDIGO")&&<><ChevronRight size={14}/><span>{{GCS:gcsMeta,RASS:rassMeta,qSOFA:qsofaMeta,ASA:asaMeta,FOUR:fourMeta,SOFA:sofaMeta,IBW:ibwMeta,Renal:renalMeta,Infusion:infusionMeta,KDIGO:kdigoMeta}[page].shortTitle}</span></>}{page==="PE"&&<><ChevronRight size={14}/><span>ТЭЛА</span></>}{(page==="preoperative-questionnaire"||page==="preoperative-examination"||page==="anesthesia-preparation")&&<><ChevronRight size={14}/><span>{documentTemplates.find(d=>d.id===page)?.title}</span></>}</div><span className="version">{djangoShell?"v0.5 · dev":"v0.4"}</span></div>
+   <div className="topbar"><button className="menu-toggle" aria-label="Открыть меню" onClick={()=>setMenuOpen(true)}><Menu size={22}/></button><button className="top-mark" aria-label="На главную" onClick={()=>go("Главная")}><Mark size={30}/></button><div className="breadcrumbs"><button onClick={()=>go("Главная")}>Главная</button>{page!=="Главная"&&<><ChevronRight size={14}/>{page==="Feedback"||idea?<span aria-current="page">{idea?"Предложить идею":"Сообщить об ошибке"}</span>:<button onClick={()=>go(section)}>{section}</button>}</>}{(page==="GCS"||page==="RASS"||page==="qSOFA"||page==="ASA"||page==="FOUR"||page==="SOFA"||page==="IBW"||page==="Renal"||page==="Infusion"||page==="KDIGO")&&<><ChevronRight size={14}/><span>{{GCS:gcsMeta,RASS:rassMeta,qSOFA:qsofaMeta,ASA:asaMeta,FOUR:fourMeta,SOFA:sofaMeta,IBW:ibwMeta,Renal:renalMeta,Infusion:infusionMeta,KDIGO:kdigoMeta}[page].shortTitle}</span></>}{page==="PE"&&<><ChevronRight size={14}/><span>ТЭЛА</span></>}{(page==="preoperative-questionnaire"||page==="preoperative-examination"||page==="anesthesia-preparation")&&<><ChevronRight size={14}/><span>{documentTemplates.find(d=>d.id===page)?.title}</span></>}</div>{djangoShell&&page!=="Главная"&&<GlobalSearch compact/>}<span className="version">{djangoShell?"v0.5 · dev":"v0.4"}</span></div>
    <main>
     {page==="Главная"&&<>
      <section className="hero"><div><div className="hero-kicker"><span className="status-dot"/> КЛИНИЧЕСКАЯ ПЛАТФОРМА</div><h1>PULSE — знания и инструменты под рукой</h1><p>Рабочее пространство для анестезиологии и интенсивной терапии.</p></div><div className="hero-visual"><Mark size={72}/><span>PULSE</span></div></section>
+     {djangoShell&&<GlobalSearch/>}
      <div className="section-heading"><div><span className="overline">НАВИГАЦИЯ</span><h2>Разделы платформы</h2></div><span className="muted-label">{countLabel(sections.length,["направление","направления","направлений"])}</span></div>
-     <label className="search"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Поиск по разделам..." aria-label="Поиск по разделам"/>{query&&<button aria-label="Очистить поиск" onClick={()=>setQuery("")}><X size={17}/></button>}</label>
+     {!djangoShell&&<label className="search"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Поиск по разделам..." aria-label="Поиск по разделам"/>{query&&<button aria-label="Очистить поиск" onClick={()=>setQuery("")}><X size={17}/></button>}</label>}
      <div className="cards">{filtered.map(s=>{const catalog=catalogs[s.title];const ready=catalog.items.length>0;return <button key={s.title} className={"sectioncard "+(ready?"sectioncard-ready":"sectioncard-soon")} onClick={()=>go(s.title)}><div className="card-top"><span className="card-icon"><s.icon size={23}/></span><ArrowUpRight size={19}/></div><strong>{s.title}</strong><p>{s.description}</p><span className={"card-status "+(ready?"card-status-ready":"card-status-soon")}><span className="status-indicator"/>{ready?`Доступно · ${countLabel(catalog.items.length,catalog.forms)}`:"Скоро"}</span></button>})}</div>
      {filtered.length===0&&<div className="empty">По запросу ничего не найдено.</div>}
     </>}
