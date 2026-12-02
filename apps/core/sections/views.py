@@ -70,16 +70,8 @@ def material_page(request, key, slug):
         return icd10_page(request, material)
     if not material.legacy_key:
         raise Http404("Material renderer not yet available")
-    related = []
-    if key in ("clinical_content", "calculators"):
-        other = "calculators" if key == "clinical_content" else "clinical_content"
-        links = material.calculator_links.all() if key == "clinical_content" else material.article_links.all()
-        if Section.objects.filter(key=other, enabled=True).exists():
-            for link in links:
-                target = link.calculator if key == "clinical_content" else link.article
-                from apps.relations.availability import material_availability
-                if material_availability(other,target.pk)["available"]:
-                    related.append({"title": target.title, "url": reverse("material-" + other, kwargs={"slug": target.slug})})
+    from apps.relations.public_links import related_materials
+    related = related_materials(key, material)
     texts = {}
     if key == "calculators" and material.legacy_key == "qSOFA":
         from apps.relations.editorial import RevisionRecord
