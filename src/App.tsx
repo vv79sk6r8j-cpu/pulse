@@ -1,3 +1,4 @@
+import { useFavorites, favoriteKey } from "./favorites";
 import { djangoShell, routes, initialPage, enabledSections, catalog, related, calculatorTexts } from "./django-navigation";
 import KdigoTool, { kdigoMeta } from "./scales/kdigo";
 import EarlyScaleTool from "./scales/ScaleTool";
@@ -14,7 +15,7 @@ import InfusionTool, { infusionMeta } from "./calculators/infusion";
 import DocumentViewer, { documentTemplates, type DocumentId } from "./documents/DocumentViewer";
 import PeArticle from "./PeArticle";
 import { useState, useEffect } from "react";
-import { BookOpen, Calculator, ClipboardList, FileText, Search, House, ArrowUpRight, Menu, X, ChevronRight, ShieldCheck, Copy, Check, ArrowLeft, MessageSquareWarning, Lightbulb, Send, ExternalLink } from "lucide-react";
+import { BookOpen, Calculator, ClipboardList, FileText, Search, House, ArrowUpRight, Menu, X, ChevronRight, ShieldCheck, Copy, Check, ArrowLeft, MessageSquareWarning, Lightbulb, Send, ExternalLink, Star } from "lucide-react";
 
 type Section = "Главная" | "Теория" | "Шкалы и расчёты" | "POCUS" | "Документы" | "Справочники";
 type Page = Section | "GCS" | "RASS" | "qSOFA" | "ASA" | "FOUR" | "SOFA" | "IBW" | "Renal" | "Infusion" | "KDIGO" | DocumentId | "Feedback" | "Idea" | "PE";
@@ -70,6 +71,10 @@ function GlobalSearch({compact=false}:{compact?:boolean}){
 }
 
 export default function App(){
+ const favorites=useFavorites();
+ const materials=Object.values(catalog).flat();
+ const currentMaterial=materials.find(m=>m.url===window.location.pathname);
+ const savedMaterials=materials.filter(m=>favorites.keys.includes(favoriteKey(m)));
  const [page,setPage]=useState<Page>(djangoShell ? initialPage as Page : "Главная");
  const [query,setQuery]=useState("");
  const [menuOpen,setMenuOpen]=useState(false);
@@ -110,11 +115,12 @@ export default function App(){
    <div className="sidebar-bottom">{!djangoShell&&<><button className={"nav-link "+(page==="Feedback"?"selected":"")} onClick={()=>go("Feedback")}><MessageSquareWarning size={18}/> Сообщить об ошибке</button><button className={"nav-link "+(idea?"selected":"")} onClick={()=>go("Idea")}><Lightbulb size={18}/> Предложить идею</button></>}<a href="https://t.me/a_alenchyk" target="_blank" rel="noopener noreferrer" className="sidebar-contact"><Send size={17}/> Контакты · Telegram <ExternalLink size={14}/></a><div className="sidebar-note"><ShieldCheck size={16}/> Для медицинских специалистов</div></div>
   </aside>
   <div className="workspace">
-   <div className="topbar"><button className="menu-toggle" aria-label="Открыть меню" onClick={()=>setMenuOpen(true)}><Menu size={22}/></button><button className="top-mark" aria-label="На главную" onClick={()=>go("Главная")}><Mark size={30}/></button><div className="breadcrumbs"><button onClick={()=>go("Главная")}>Главная</button>{page!=="Главная"&&<><ChevronRight size={14}/>{page==="Feedback"||idea?<span aria-current="page">{idea?"Предложить идею":"Сообщить об ошибке"}</span>:<button onClick={()=>go(section)}>{section}</button>}</>}{(page==="GCS"||page==="RASS"||page==="qSOFA"||page==="ASA"||page==="FOUR"||page==="SOFA"||page==="IBW"||page==="Renal"||page==="Infusion"||page==="KDIGO")&&<><ChevronRight size={14}/><span>{{GCS:gcsMeta,RASS:rassMeta,qSOFA:qsofaMeta,ASA:asaMeta,FOUR:fourMeta,SOFA:sofaMeta,IBW:ibwMeta,Renal:renalMeta,Infusion:infusionMeta,KDIGO:kdigoMeta}[page].shortTitle}</span></>}{page==="PE"&&<><ChevronRight size={14}/><span>ТЭЛА</span></>}{(page==="preoperative-questionnaire"||page==="preoperative-examination"||page==="anesthesia-preparation")&&<><ChevronRight size={14}/><span>{documentTemplates.find(d=>d.id===page)?.title}</span></>}</div>{djangoShell&&page!=="Главная"&&<GlobalSearch compact/>}<span className="version">{djangoShell?"v0.5 · dev":"v0.4"}</span></div>
+   <div className="topbar"><button className="menu-toggle" aria-label="Открыть меню" onClick={()=>setMenuOpen(true)}><Menu size={22}/></button><button className="top-mark" aria-label="На главную" onClick={()=>go("Главная")}><Mark size={30}/></button><div className="breadcrumbs"><button onClick={()=>go("Главная")}>Главная</button>{page!=="Главная"&&<><ChevronRight size={14}/>{page==="Feedback"||idea?<span aria-current="page">{idea?"Предложить идею":"Сообщить об ошибке"}</span>:<button onClick={()=>go(section)}>{section}</button>}</>}{(page==="GCS"||page==="RASS"||page==="qSOFA"||page==="ASA"||page==="FOUR"||page==="SOFA"||page==="IBW"||page==="Renal"||page==="Infusion"||page==="KDIGO")&&<><ChevronRight size={14}/><span>{{GCS:gcsMeta,RASS:rassMeta,qSOFA:qsofaMeta,ASA:asaMeta,FOUR:fourMeta,SOFA:sofaMeta,IBW:ibwMeta,Renal:renalMeta,Infusion:infusionMeta,KDIGO:kdigoMeta}[page].shortTitle}</span></>}{page==="PE"&&<><ChevronRight size={14}/><span>ТЭЛА</span></>}{(page==="preoperative-questionnaire"||page==="preoperative-examination"||page==="anesthesia-preparation")&&<><ChevronRight size={14}/><span>{documentTemplates.find(d=>d.id===page)?.title}</span></>}</div>{djangoShell&&currentMaterial&&<button type="button" className="favorite-toggle" aria-label={favorites.keys.includes(favoriteKey(currentMaterial))?"Удалить из избранного":"Добавить в избранное"} aria-pressed={favorites.keys.includes(favoriteKey(currentMaterial))} onClick={()=>favorites.toggle(currentMaterial)}><Star size={20} fill={favorites.keys.includes(favoriteKey(currentMaterial))?"currentColor":"none"}/></button>}{djangoShell&&page!=="Главная"&&<GlobalSearch compact/>}<span className="version">{djangoShell?"v0.5 · dev":"v0.4"}</span></div>
    <main>
     {page==="Главная"&&<>
      <section className="hero"><div><div className="hero-kicker"><span className="status-dot"/> КЛИНИЧЕСКАЯ ПЛАТФОРМА</div><h1>PULSE — знания и инструменты под рукой</h1><p>Рабочее пространство для анестезиологии и интенсивной терапии.</p></div><div className="hero-visual"><Mark size={72}/><span>PULSE</span></div></section>
      {djangoShell&&<GlobalSearch/>}
+     {djangoShell&&savedMaterials.length>0&&<section className="favorites-list"><h2>Избранное</h2>{savedMaterials.map(m=><div className="favorite-row" key={favoriteKey(m)}><a className="tool-row" href={m.url}><span className="tool-copy"><strong>{m.title}</strong><small>{m.description}</small></span><ChevronRight size={20}/></a><button type="button" className="favorite-toggle" aria-label={"Удалить из избранного: "+m.title} aria-pressed={true} onClick={()=>favorites.toggle(m)}><Star size={20} fill="currentColor"/></button></div>)}</section>}
      <div className="section-heading"><div><span className="overline">НАВИГАЦИЯ</span><h2>Разделы платформы</h2></div><span className="muted-label">{countLabel(sections.length,["направление","направления","направлений"])}</span></div>
      {!djangoShell&&<label className="search"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Поиск по разделам..." aria-label="Поиск по разделам"/>{query&&<button aria-label="Очистить поиск" onClick={()=>setQuery("")}><X size={17}/></button>}</label>}
      <div className="cards">{filtered.map(s=>{const catalog=catalogs[s.title];const ready=catalog.items.length>0;return <button key={s.title} className={"sectioncard "+(ready?"sectioncard-ready":"sectioncard-soon")} onClick={()=>go(s.title)}><div className="card-top"><span className="card-icon"><s.icon size={23}/></span><ArrowUpRight size={19}/></div><strong>{s.title}</strong><p>{s.description}</p><span className={"card-status "+(ready?"card-status-ready":"card-status-soon")}><span className="status-indicator"/>{ready?`Доступно · ${countLabel(catalog.items.length,catalog.forms)}`:"Скоро"}</span></button>})}</div>
