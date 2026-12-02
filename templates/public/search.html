@@ -1,0 +1,22 @@
+{% extends "public/base.html" %}
+{% block title %}Поиск — PULSE{% endblock %}
+{% block content %}
+<h1>Поиск</h1>
+<form method="get" action="{% url 'public-search' %}" role="search">
+<label for="search-query">Название, термин или сокращение</label>
+<input id="search-query" type="search" name="q" value="{{ query }}" maxlength="200" style="width:100%;box-sizing:border-box">
+<label for="search-section">Раздел</label>
+<select id="search-section" name="section">
+<option value="">Все разделы</option>
+{% for item in search_sections %}<option value="{{ item.key }}"{% if item.key == selected_section %} selected{% endif %}>{{ item.title }}</option>{% endfor %}
+</select>
+<button type="submit">Найти</button>
+{% if query %}<a href="{% url 'public-search' %}">Сбросить</a>{% endif %}
+</form>
+{% if query %}
+<p role="status">Найдено: {{ results|length }}{% if results|length == 100 %} (первые 100 результатов){% endif %}</p>
+{% for item in results %}
+<article><h2><a href="{{ item.url }}">{{ item.title }}</a></h2><p>{{ item.section }}</p>{% if item.description %}<p>{{ item.description|striptags|truncatechars:240 }}</p>{% endif %}</article>
+{% empty %}<p>Ничего не найдено. Попробуйте другое название или сокращение.</p>{% endfor %}
+{% else %}<p>Введите поисковый запрос.</p>{% endif %}
+{% endblock %}
