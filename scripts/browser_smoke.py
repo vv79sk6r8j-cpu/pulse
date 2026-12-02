@@ -80,6 +80,21 @@ with sync_playwright() as p:
             expect(star).to_have_attribute("aria-pressed", "false")
 
 
+            page.goto("http://127.0.0.1:8000/theory/")
+            row = page.locator(".favorite-row").filter(has=page.get_by_role("link", name="Browser test article", exact=False))
+            toggle = row.get_by_role("button")
+            expect(toggle).to_have_attribute("aria-pressed", "false")
+            toggle.click()
+            expect(toggle).to_have_attribute("aria-pressed", "true")
+            expect(page).to_have_url("http://127.0.0.1:8000/theory/")
+            row.get_by_role("link").click()
+            expect(star).to_have_attribute("aria-pressed", "true")
+            star.click()
+            expect(star).to_have_attribute("aria-pressed", "false")
+            page.evaluate("localStorage.setItem('pulse.favorites.v1', JSON.stringify(['clinical_content:2147483647']))")
+            page.goto("http://127.0.0.1:8000/")
+            expect(saved).to_have_count(0)
+
         finally:
             page.screenshot(path=str(out/f"{name}.png"),full_page=True)
             page.close()
