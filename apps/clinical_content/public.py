@@ -3,9 +3,8 @@ from django.http import Http404
 from .blocks import TheoryBlocks
 
 def render_article(request,revision,material):
-    from apps.relations.availability import material_availability
-    from django.urls import reverse
-    related=[{"title":link.calculator.title,"url":reverse("material-calculators",kwargs={"slug":link.calculator.slug})} for link in material.calculator_links.select_related("calculator") if material_availability("calculators",link.calculator_id)["available"]]
+    from apps.relations.public_links import related_materials
+    related = related_materials('clinical_content', material)
     snapshot=revision.snapshot
     modes=[mode for mode in ("clinical","study") if snapshot.get(mode+"_enabled",False)]
     if not modes:
