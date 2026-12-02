@@ -8,3 +8,11 @@
 .native-search-results a:hover{background:#1b4451}
 .native-search-results small{color:#9bb6c0}
 @media(max-width:760px){.native-global-search{width:auto;flex-shrink:0}.native-search-toggle{display:grid;place-items:center;width:36px;height:36px;border:0;background:transparent;color:#71ded1;cursor:pointer}.native-search-panel{display:none}.native-global-search.expanded .native-search-panel{display:block;position:absolute;right:0;top:calc(100% + 8px);width:min(340px,calc(100vw - 32px));background:#102c38;padding:8px;border-radius:12px;z-index:40}.native-search-results{position:static;width:100%}}
+
+.topbar>nav{min-width:0;overflow-wrap:anywhere;flex:1}
+.topbar>.version{flex-shrink:0}
+@media(max-width:760px){
+ .topbar{position:relative}
+ .native-global-search{position:static}
+ .native-global-search.expanded .native-search-panel{left:16px;right:16px;width:auto;top:100%}
+}
