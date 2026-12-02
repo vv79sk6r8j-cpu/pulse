@@ -32,6 +32,31 @@ with sync_playwright() as p:
             page.go_back()
             expect(page.get_by_text("Clinical browser marker",exact=True)).to_be_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Horizontal page overflow"
+
+            search = page.locator("[data-global-search]")
+            field = search.locator("input")
+            if name == "mobile":
+                search.locator("button").click()
+            field.fill("Browser test article")
+            result = search.locator("[data-search-items]").get_by_role("link", name="Browser test article", exact=False)
+            expect(result).to_be_visible()
+            search.locator("select").select_option("calculators")
+            expect(search.locator("[data-search-items]")).to_contain_text("Ничего не найдено")
+            search.locator("select").select_option("clinical_content")
+            expect(result).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Search causes horizontal overflow"
+            result.click()
+            expect(page.get_by_role("heading", name="Browser test article", exact=True)).to_be_visible()
+            page.goto("http://127.0.0.1:8000/")
+            home = page.locator(".global-search-home")
+            home.locator("input").fill("Browser test article")
+            expect(home.get_by_role("link", name="Browser test article", exact=False)).to_be_visible()
+            home.locator("select").select_option("calculators")
+            expect(home.get_by_role("status")).to_have_text("Ничего не найдено")
+            home.locator("input").press("Escape")
+            expect(home.locator("input")).to_have_value("")
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Home search causes horizontal overflow"
+
         finally:
             page.screenshot(path=str(out/f"{name}.png"),full_page=True)
             page.close()
