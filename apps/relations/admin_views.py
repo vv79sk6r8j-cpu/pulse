@@ -471,7 +471,10 @@ def draft_create_view(request, namespace, material_id):
         data = form.cleaned_data
         try:
             previous = RevisionRecord.objects.filter(namespace=namespace,material_id=material_id,status="published").first()
-            snapshot = {**(previous.snapshot if previous else {}),"title":data["title"],"description":data["description"],"search_keywords":data["search_keywords"]}
+            snapshot = {**(previous.snapshot if previous else {}),"title":data["title"],"description":data["description"]}
+            if "search_keywords" in request.POST:
+                if data["search_keywords"] or "search_keywords" in snapshot:
+                    snapshot["search_keywords"] = data["search_keywords"]
             revision = create_revision(namespace,material_id,request.POST.get("kind"),request.user,snapshot,data["changelog_internal"],data["changelog_public"])
         except ValidationError as exc:
             form.add_error(None,exc)
