@@ -42,3 +42,20 @@ class SearchTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["results"][0]["title"], "SOFA")
         self.assertEqual(self.client.post(url).status_code, 405)
+
+    def test_only_published_keywords(self):
+        from apps.relations.editorial import RevisionRecord
+        revisions = RevisionRecord.objects.filter(namespace="calculators", material_id=self.material.pk)
+        revisions.filter(status="published").update(status="archived")
+        for version, status, keyword in [
+            ("search-test-1", "published", "синонимпубличный"),
+            ("search-test-2", "draft", "синонимчерновой"),
+            ("search-test-3", "archived", "синонимархивный"),
+            ("search-test-4", "validated", "синонимвалидированный"),
+        ]:
+            RevisionRecord.objects.create(namespace="calculators", material_id=self.material.pk,
+                version=version, status=status, snapshot={"search_keywords": keyword},
+                changelog_internal="Search test")
+        self.assertEqual([item["title"] for item in search_materials("СИНОНИМПУБЛИЧНЫЙ", "calculators")], ["SOFA"])
+        for keyword in ["синонимчерновой", "синонимархивный", "синонимвалидированный"]:
+            self.assertEqual(search_materials(keyword), [])
