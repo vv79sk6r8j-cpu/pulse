@@ -35,3 +35,13 @@ from django.utils.html import format_html
 @hooks.register("insert_global_admin_js")
 def material_chooser_js():
     return format_html('<script src="{}" data-search-url="{}" defer></script>', static("relations/material-chooser.js"), reverse("pulse_material_search"))
+
+
+from .link_admin import link_editor
+
+@hooks.register("register_admin_urls")
+def link_urls():
+    return [
+        path("materials/<str:namespace>/<int:material_id>/links/add/", link_editor, name="pulse_link_add"),
+        path("materials/<str:namespace>/<int:material_id>/links/<int:link_id>/", link_editor, name="pulse_link_edit"),
+    ]
