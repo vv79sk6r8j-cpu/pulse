@@ -39,6 +39,7 @@ function countLabel(count:number, forms:readonly [string,string,string]){
 type SearchResult = {title:string;description:string;section:string;url:string};
 function GlobalSearch({compact=false}:{compact?:boolean}){
  const [query,setQuery]=useState("");
+ const [namespace,setNamespace]=useState("");
  const [results,setResults]=useState<SearchResult[]>([]);
  const [status,setStatus]=useState("idle");
  const [expanded,setExpanded]=useState(false);
@@ -48,19 +49,20 @@ function GlobalSearch({compact=false}:{compact?:boolean}){
   setStatus("loading");setResults([]);
   const timer=window.setTimeout(async()=>{
    try{
-    const response=await fetch("/search/?"+new URLSearchParams({q:query.trim()}),{signal:controller.signal});
+    const response=await fetch("/search/?"+new URLSearchParams({q:query.trim(),section:namespace}),{signal:controller.signal});
     if(!response.ok)throw Error("Search unavailable");
     const data=await response.json();
     if(!controller.signal.aborted){setResults(data.results);setStatus("ready");}
    }catch{if(!controller.signal.aborted)setStatus("error");}
   },300);
   return ()=>{window.clearTimeout(timer);controller.abort();};
- },[query]);
+ },[query,namespace]);
  return <div className={compact?"global-search-header"+(expanded?" expanded":""):"global-search-home"} onKeyDown={e=>{if(e.key==="Escape"){setExpanded(false);setQuery("");}}}>
   {compact&&<button type="button" className="global-search-toggle" aria-label={expanded?"Закрыть глобальный поиск":"Открыть глобальный поиск"} aria-expanded={expanded} onClick={()=>{setExpanded(!expanded);if(expanded)setQuery("");}}>{expanded?<X size={20}/>:<Search size={20}/>}</button>}
   <div className="global-search-panel">
   <label className="search" style={{margin:0}}><Search size={19}/><input maxLength={200} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Поиск по PULSE" aria-label={compact?"Глобальный поиск в шапке":"Глобальный поиск"}/>{query&&<button type="button" aria-label="Очистить поиск" onClick={()=>setQuery("")}><X size={17}/></button>}</label>
   {query.trim()&&<div className="tool-list" style={compact?{position:"absolute",right:0,top:"100%",width:"min(360px,85vw)",maxHeight:"60vh",overflowY:"auto",zIndex:30,background:"#102c38",padding:8,borderRadius:12}:{marginTop:12}}>
+   <select className="global-search-filter" aria-label="Раздел поиска" value={namespace} onChange={e=>setNamespace(e.target.value)}><option value="">Все разделы</option>{[["clinical_content","Теория"],["calculators","Шкалы и расчёты"],["pocus","POCUS"],["documents","Документы"],["references","Справочники"]].filter(([,label])=>enabledSections.has(label)).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select>
    <div role="status">{status==="loading"?"Поиск…":status==="error"?"Поиск временно недоступен":status==="ready"?results.length?"Найдено: "+results.length:"Ничего не найдено":""}</div>
    {results.map(item=><a className="tool-row" href={item.url} key={item.url}><span className="tool-copy"><strong>{item.title}</strong><small>{item.section} · {item.description}</small></span><ChevronRight size={20}/></a>)}
   </div>}
