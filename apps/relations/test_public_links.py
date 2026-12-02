@@ -64,3 +64,24 @@ class PublicLinkTests(TestCase):
         with self.assertRaises(PermissionDenied):
             link_editor(request, "clinical_content", self.article.pk, self.link.pk)
         self.assertTrue(ArticleCalculatorLink.objects.filter(pk=self.link.pk).exists())
+
+
+    def test_twix_roundtrip(self):
+        actor = get_user_model().objects.create_superuser(username="link-admin", password="test")
+        self.client.force_login(actor)
+        self.link.delete()
+        add = reverse("pulse_link_add", args=["clinical_content", self.article.pk])
+        self.assertEqual(self.client.get(add).status_code, 200)
+        response = self.client.post(add, {"calculator": self.sofa.pk, "position": 5, "visible": "on", "description": "Roundtrip"})
+        self.assertRedirects(response, reverse("pulse_material_card", args=["clinical_content", self.article.pk]))
+        link = ArticleCalculatorLink.objects.get(article=self.article, calculator=self.sofa)
+        card = reverse("pulse_material_card", args=["calculators", self.sofa.pk])
+        self.assertContains(self.client.get(card), "Roundtrip")
+        edit = reverse("pulse_link_edit", args=["calculators", self.sofa.pk, link.pk])
+        self.assertRedirects(self.client.post(edit, {"article": self.article.pk, "position": 7, "description": "Updated"}), card)
+        link.refresh_from_db()
+        self.assertFalse(link.visible)
+        self.assertEqual(link.position, 7)
+        self.assertEqual(link.description, "Updated")
+        self.assertRedirects(self.client.post(edit, {"action": "delete"}), card)
+        self.assertFalse(ArticleCalculatorLink.objects.filter(pk=link.pk).exists())
