@@ -15,10 +15,12 @@ def catalog_data():
     constructor_ids = RevisionRecord.objects.filter(namespace="clinical_content",status="published",snapshot__has_key="clinical_enabled").values("material_id")
     icd_ids = RevisionRecord.objects.filter(namespace="references", status="published", icd10_dataset__import_report__source_rights_verified=True).values("material_id")
     kes_ids = RevisionRecord.objects.filter(namespace="references", status="published", kes_dataset__region__enabled=True, kes_dataset__import_report__source_verified=True, kes_dataset__import_report__source_rights_verified=True).values("material_id")
+    pocus_ids = RevisionRecord.objects.filter(namespace="pocus", status="published", snapshot__has_key="protocol").values("material_id")
+    legacy = Q(legacy_key__isnull=False) & ~Q(legacy_key="")
     return {key: [
-        {"id": m.pk, "namespace": key, "key": ("theory-"+str(m.pk)) if key == "clinical_content" and not m.legacy_key else ("icd-10" if key == "references" and m.slug == "icd-10" else ("kes" if key == "references" and m.slug == "kes" else m.legacy_key)), "title": m.title, "description": m.description,
+        {"id": m.pk, "namespace": key, "key": (key+"-"+str(m.pk)) if key in ("clinical_content", "pocus") and not m.legacy_key else ("icd-10" if key == "references" and m.slug == "icd-10" else ("kes" if key == "references" and m.slug == "kes" else m.legacy_key)), "title": m.title, "description": m.description,
          "url": reverse("material-" + key, kwargs={"slug": m.slug})}
-        for m in apps.get_model(key, model).objects.filter(published=True, visibility='normal', clinical_blocked=False).filter((Q(legacy_key__isnull=False) & ~Q(legacy_key="")) | (Q(pk__in=constructor_ids) if key == "clinical_content" else ((Q(pk__in=icd_ids, slug="icd-10") | Q(pk__in=kes_ids, slug="kes")) if key == "references" else Q(pk__in=[])))).order_by("position", "id")
+        for m in apps.get_model(key, model).objects.filter(published=True, visibility='normal', clinical_blocked=False).filter((legacy & ~Q(slug__in=["icd-10", "kes"]) if key == "references" else legacy) | (Q(pk__in=pocus_ids) if key == "pocus" else Q(pk__in=[])) | (Q(pk__in=constructor_ids) if key == "clinical_content" else ((Q(pk__in=icd_ids, slug="icd-10") | Q(pk__in=kes_ids, slug="kes")) if key == "references" else Q(pk__in=[])))).order_by("position", "id")
     ] for key, model in MATERIAL_MODELS.items() if key in enabled}
 
 def section_page(request, key, page=None, related=None, calculator_texts=None):
