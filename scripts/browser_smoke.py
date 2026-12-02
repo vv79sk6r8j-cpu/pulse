@@ -57,6 +57,29 @@ with sync_playwright() as p:
             expect(home.locator("input")).to_have_value("")
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Home search causes horizontal overflow"
 
+            page.goto("http://127.0.0.1:8000/theory/browser-ci-article/")
+            star = page.locator("[data-favorite-key]")
+            expect(star).to_be_visible()
+            expect(star).to_have_attribute("aria-pressed", "false")
+            star.click()
+            expect(star).to_have_attribute("aria-pressed", "true")
+            page.reload()
+            expect(star).to_have_attribute("aria-pressed", "true")
+            page.goto("http://127.0.0.1:8000/")
+            saved = page.locator(".favorites-list")
+            expect(saved.get_by_role("link", name="Browser test article", exact=False)).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "Favorites cause horizontal overflow"
+            saved.get_by_role("link", name="Browser test article", exact=False).click()
+            expect(star).to_have_attribute("aria-pressed", "true")
+            page.goto("http://127.0.0.1:8000/")
+            saved.get_by_role("button", name="Удалить из избранного: Browser test article").click()
+            expect(saved).to_have_count(0)
+            page.reload()
+            expect(saved).to_have_count(0)
+            page.goto("http://127.0.0.1:8000/theory/browser-ci-article/")
+            expect(star).to_have_attribute("aria-pressed", "false")
+
+
         finally:
             page.screenshot(path=str(out/f"{name}.png"),full_page=True)
             page.close()
