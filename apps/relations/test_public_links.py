@@ -3,6 +3,9 @@ from django.db import IntegrityError, transaction
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.urls import reverse
+from django.test import RequestFactory
+from django.core.exceptions import PermissionDenied
+from .link_admin import link_editor
 from apps.calculators.models import Calculator
 from apps.clinical_content.models import Article
 from apps.core.sections.models import Section
@@ -53,7 +56,11 @@ class PublicLinkTests(TestCase):
     def test_validator_required(self):
         user = get_user_model().objects.create_user(username="link-editor", password="test-password", is_staff=True)
         user.user_permissions.add(*Permission.objects.filter(codename__in=["access_admin", "view_revisionrecord", "change_article", "change_articlecalculatorlink"]))
-        self.client.force_login(user)
-        url = reverse("pulse_link_edit", args=[ "clinical_content", self.article.pk, self.link.pk])
-        self.assertEqual(self.client.post(url, {"action": "delete"}).status_code, 403)
+        request = RequestFactory().post("/", {"action": "delete"})
+        request.user = user
+        self.assertTrue(user.has_perm("relations.view_revisionrecord"))
+        self.assertTrue(user.has_perm("clinical_content.change_article"))
+        self.assertFalse(user.has_perm("relations.validate_revisionrecord"))
+        with self.assertRaises(PermissionDenied):
+            link_editor(request, "clinical_content", self.article.pk, self.link.pk)
         self.assertTrue(ArticleCalculatorLink.objects.filter(pk=self.link.pk).exists())
