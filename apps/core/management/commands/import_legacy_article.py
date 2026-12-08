@@ -9,7 +9,7 @@ from django.db import transaction
 from apps.clinical_content.models import Article
 from apps.clinical_content.blocks import TheoryBlocks
 from apps.relations.editorial import RevisionRecord
-from apps.relations.services import create_revision
+from apps.relations.services import create_revision, edit_revision
 
 
 def convert(source):
@@ -65,14 +65,19 @@ class Command(BaseCommand):
         if not actor.has_perm("relations.add_revisionrecord"):
             raise CommandError("Missing editorial permission")
         article = Article.objects.select_for_update().get(legacy_key="PE")
-        if RevisionRecord.objects.filter(namespace="clinical_content", material_id=article.pk).exists():
-            self.stdout.write("SKIP PE: existing revision")
+        history = RevisionRecord.objects.filter(namespace="clinical_content", material_id=article.pk)
+        existing = history.filter(status="draft").first()
+        if history.exists() and (not existing or existing.snapshot.get("study") or existing.snapshot.get("clinical")):
+            self.stdout.write("SKIP PE: existing nonempty or protected revision")
             return
         title, study = convert((Path(settings.BASE_DIR)/"src/articles/tela.md").read_text(encoding="utf-8"))
         snapshot = {"title": title, "description": article.description, "clinical_enabled": False,
                     "study_enabled": True, "clinical": [], "study": study, "sources": []}
         self.stdout.write(f"PLAN PE: {len(study)} blocks, initial draft")
-        if options["apply"]:
+        if options["apply"] and existing:
+            revision = edit_revision(existing.pk, actor, {**existing.snapshot, **snapshot}, existing.changelog_internal + "\nПеренос исходной статьи ТЭЛА.", existing.changelog_public)
+            self.stdout.write(f"UPDATED PE: {existing.version}")
+        elif options["apply"]:
             revision = create_revision("clinical_content", article.pk, "patch", actor, snapshot,
                                        "Первичный перенос статьи из src/articles/tela.md; клиническая сверка не проводилась.")
             self.stdout.write(f"CREATED PE: {revision.version} / {revision.status}")
