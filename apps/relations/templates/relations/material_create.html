@@ -1,7 +1,23 @@
 {% extends "wagtailadmin/base.html" %}
 {% block titletag %}Создание материала{% endblock %}
+{% block extra_css %}{{ block.super }}<style>
+.pulse-editor {max-width: 1200px; margin-inline:auto;}
+.pulse-editor form > p, .pulse-editor .w-field {margin-block: 0 1.15rem;}
+.pulse-editor form > p > label, .pulse-editor .w-field > label {display:block;font-weight:600;margin-bottom:.35rem;}
+.pulse-editor textarea:not([data-pulse-code-editor]) {min-height: 6rem;}
+.pulse-editor textarea[name="description"] {height: 8rem;min-height: 5rem;}
+.pulse-editor details {border:1px solid var(--w-color-border-furniture, #aaa);border-radius:8px;padding:1rem;margin-block:1rem;}
+.pulse-editor summary {cursor:pointer;font-weight:600;}
+.pulse-editor summary h2 {display:inline;}
+.pulse-editor .button {margin-block:.35rem;}
+.pulse-filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, 300px),1fr));gap:1rem;margin-bottom:1.5rem;}
+.pulse-filters fieldset {border:1px solid var(--w-color-border-furniture,#aaa);border-radius:8px;padding:.75rem;display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-content:start;}
+.pulse-filters label {display:inline-flex;align-items:center;gap:.35rem;}
+.pulse-filters legend {font-weight:600;}
+.pulse-filter-actions {grid-column:1/-1;}
+</style>{% endblock %}
 {% block content %}
 {% include "wagtailadmin/shared/header.html" with title="Создание материала" %}
-<div class="nice-padding"><p>Первая редакция: <strong>1.0.0 — Черновик</strong>. Материал не будет доступен пользователям.</p>
+<div class="nice-padding pulse-editor"><p>Первая редакция: <strong>1.0.0 — Черновик</strong>. Материал не будет доступен пользователям.</p>
 <form method="post">{% csrf_token %}{{ form.as_p }}<button class="button">Создать материал и черновик</button></form></div>
 {% endblock %}
