@@ -1,14 +1,55 @@
 from django.apps import apps
 from django.contrib import admin
-from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.admin import UserAdmin, GroupAdmin
+from django.contrib.auth.models import Group, Permission
 from .models import User, Section
 
-admin.site.register(User, UserAdmin)
+class SuperuserOnlyMixin:
+    def has_module_permission(self, request):
+        return request.user.is_superuser
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_add_permission(self, request):
+        return request.user.is_superuser
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+
+@admin.register(User)
+class SystemUserAdmin(SuperuserOnlyMixin, UserAdmin):
+    list_display = ("username", "email", "first_name", "last_name", "is_active", "is_staff", "is_superuser", "last_login")
+    list_filter = ("is_active", "is_staff", "is_superuser", "groups")
+    list_select_related = False
+
+
+admin.site.unregister(Group)
+
+
+@admin.register(Group)
+class SystemGroupAdmin(SuperuserOnlyMixin, GroupAdmin):
+    list_display = ("name",)
+    search_fields = ("name",)
+
 
 @admin.register(Section)
-class SectionAdmin(admin.ModelAdmin):
+class SectionAdmin(SuperuserOnlyMixin, admin.ModelAdmin):
     list_display = ("title", "key", "enabled", "show_in_navigation", "position")
     list_editable = ("enabled", "show_in_navigation", "position")
+    search_fields = ("title", "key")
+    list_filter = ("enabled", "show_in_navigation")
+    readonly_fields = ("key",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 class SystemReadOnlyAdmin(admin.ModelAdmin):
@@ -46,9 +87,18 @@ class MaterialInspectionAdmin(SystemReadOnlyAdmin):
     list_filter = ("published", "visibility", "clinical_blocked")
 
 
+@admin.register(Permission)
+class PermissionInspectionAdmin(SystemReadOnlyAdmin):
+    list_display = ("name", "codename", "content_type")
+    search_fields = ("name", "codename", "content_type__app_label", "content_type__model")
+    list_filter = ("content_type__app_label",)
+    list_select_related = ("content_type",)
+
+
 # Localize the admin index without changing model metadata or migrations.
 APP_LABELS = {"core":"Ядро","clinical_content":"Клинические материалы","calculators":"Калькуляторы","documents":"Документы","pocus":"POCUS","references":"Справочники","relations":"Связи и редакции","banners":"Баннеры","stories":"Stories","surveys":"Опросы","feedback":"Обратная связь","billing":"Оплаты и подписки"}
-MODEL_LABELS = {}
+MODEL_LABELS = {("core", "User"): "Пользователи", ("core", "Section"): "Разделы сайта", ("auth", "Group"): "Группы и роли", ("auth", "Permission"): "Права доступа"}
+APP_LABELS["auth"] = "Роли и права"
 admin.site.register(apps.get_model("clinical_content", "Article"), MaterialInspectionAdmin)
 MODEL_LABELS[("clinical_content", "Article")] = "Статьи"
 admin.site.register(apps.get_model("calculators", "Calculator"), MaterialInspectionAdmin)
