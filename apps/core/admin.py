@@ -32,61 +32,91 @@ class SystemReadOnlyAdmin(admin.ModelAdmin):
         return False
 
 
-# Keep editorial workflows in TWIX; this registry is for inspection only.
-SYSTEM_MODELS = {
-    "clinical_content": [
-        "Article"
-    ],
-    "calculators": [
-        "Calculator",
-        "CalculatorArtifact",
-        "CandidateBuildRequest"
-    ],
-    "documents": [
-        "Document"
-    ],
-    "pocus": [
-        "Protocol"
-    ],
-    "references": [
-        "Reference",
-        "ICD10Dataset",
-        "ICD10Identity",
-        "ICD10Node",
-        "KESDataset",
-        "KESEntry",
-        "KESGroup",
-        "KESRegion"
-    ],
-    "relations": [
-        "ArticleCalculatorLink",
-        "MaterialBlockEvent",
-        "MaterialVisibilityEvent",
-        "RevisionEvent",
-        "RevisionRecord",
-        "SlugHistory"
-    ],
-    "banners": [
-        "BannersSettings"
-    ],
-    "stories": [
-        "StoriesSettings"
-    ],
-    "surveys": [
-        "SurveysSettings"
-    ],
-    "feedback": [
-        "FeedbackSettings"
-    ],
-    "billing": [
-        "BillingSettings"
-    ]
-}
+class SystemSettingsAdmin(SystemReadOnlyAdmin):
+    list_display = ("pk", "enabled")
+    fields = ("enabled",)
 
-for app_label, model_names in SYSTEM_MODELS.items():
-    for model_name in model_names:
-        admin.site.register(apps.get_model(app_label, model_name), SystemReadOnlyAdmin)
+    def has_change_permission(self, request, obj=None):
+        return request.user.is_superuser
 
+
+class MaterialInspectionAdmin(SystemReadOnlyAdmin):
+    list_display = ("title", "slug", "published", "visibility", "clinical_blocked")
+    search_fields = ("title", "slug", "legacy_key")
+    list_filter = ("published", "visibility", "clinical_blocked")
+
+
+# Localize the admin index without changing model metadata or migrations.
+APP_LABELS = {"core":"Ядро","clinical_content":"Клинические материалы","calculators":"Калькуляторы","documents":"Документы","pocus":"POCUS","references":"Справочники","relations":"Связи и редакции","banners":"Баннеры","stories":"Stories","surveys":"Опросы","feedback":"Обратная связь","billing":"Оплаты и подписки"}
+MODEL_LABELS = {}
+admin.site.register(apps.get_model("clinical_content", "Article"), MaterialInspectionAdmin)
+MODEL_LABELS[("clinical_content", "Article")] = "Статьи"
+admin.site.register(apps.get_model("calculators", "Calculator"), MaterialInspectionAdmin)
+MODEL_LABELS[("calculators", "Calculator")] = "Шкалы и калькуляторы"
+admin.site.register(apps.get_model("documents", "Document"), MaterialInspectionAdmin)
+MODEL_LABELS[("documents", "Document")] = "Документы PULSE"
+admin.site.register(apps.get_model("pocus", "Protocol"), MaterialInspectionAdmin)
+MODEL_LABELS[("pocus", "Protocol")] = "Протоколы POCUS"
+admin.site.register(apps.get_model("references", "Reference"), MaterialInspectionAdmin)
+MODEL_LABELS[("references", "Reference")] = "Справочники"
+admin.site.register(apps.get_model("calculators", "CalculatorArtifact"), type("CalculatorArtifactInspectionAdmin", (SystemReadOnlyAdmin,), {"list_display": ["calculator","git_commit","ci_run","created_at"], "search_fields": ["calculator__title","git_commit","sha256"], "list_filter": ["created_at"]}))
+MODEL_LABELS[("calculators", "CalculatorArtifact")] = "Артефакты сборок"
+admin.site.register(apps.get_model("calculators", "CandidateBuildRequest"), type("CandidateBuildRequestInspectionAdmin", (SystemReadOnlyAdmin,), {"list_display": ["revision","request_id","updated_at"], "search_fields": ["request_id","source_sha256"], "list_filter": ["updated_at"]}))
+MODEL_LABELS[("calculators", "CandidateBuildRequest")] = "Запросы на сборку"
+admin.site.register(apps.get_model("references", "ICD10Dataset"), type("ICD10DatasetInspectionAdmin", (SystemReadOnlyAdmin,), {"list_display": ["source_edition","effective_date","imported_at"], "search_fields": ["source_edition","source_sha256"], "list_filter": ["effective_date"]}))
+MODEL_LABELS[("references", "ICD10Dataset")] = "Наборы МКБ-10"
+admin.site.register(apps.get_model("references", "ICD10Identity"), type("ICD10IdentityInspectionAdmin", (SystemReadOnlyAdmin,), {"list_display": ["key"], "search_fields": ["key"], "list_filter": []}))
+MODEL_LABELS[("references", "ICD10Identity")] = "Идентификаторы МКБ-10"
+admin.site.register(apps.get_model("references", "ICD10Node"), type("ICD10NodeInspectionAdmin", (SystemReadOnlyAdmin,), {"list_display": ["code","title","kind","is_codable","dataset"], "search_fields": ["code","normalized_code","title"], "list_filter": ["kind","is_codable","dataset"]}))
+MODEL_LABELS[("references", "ICD10Node")] = "Коды МКБ-10"
+admin.site.register(apps.get_model("references", "KESDataset"), type("KESDatasetInspectionAdmin", (SystemReadOnlyAdmin,), {"list_display": ["region","year","source_edition","imported_at"], "search_fields": ["source_edition","region__title"], "list_filter": ["year","region"]}))
+MODEL_LABELS[("references", "KESDataset")] = "Наборы КЭС"
+admin.site.register(apps.get_model("references", "KESEntry"), type("KESEntryInspectionAdmin", (SystemReadOnlyAdmin,), {"list_display": ["code","title","group"], "search_fields": ["code","normalized_code","title"], "list_filter": []}))
+MODEL_LABELS[("references", "KESEntry")] = "Коды КЭС"
+admin.site.register(apps.get_model("references", "KESGroup"), type("KESGroupInspectionAdmin", (SystemReadOnlyAdmin,), {"list_display": ["title","profile","age_group","dataset"], "search_fields": ["title","key"], "list_filter": ["profile","age_group"]}))
+MODEL_LABELS[("references", "KESGroup")] = "Группы КЭС"
+admin.site.register(apps.get_model("references", "KESRegion"), type("KESRegionInspectionAdmin", (SystemReadOnlyAdmin,), {"list_display": ["code","title","enabled"], "search_fields": ["code","title"], "list_filter": ["enabled"]}))
+MODEL_LABELS[("references", "KESRegion")] = "Регионы КЭС"
+admin.site.register(apps.get_model("relations", "ArticleCalculatorLink"), type("ArticleCalculatorLinkInspectionAdmin", (SystemReadOnlyAdmin,), {"list_display": ["article","calculator","visible","position"], "search_fields": ["article__title","calculator__title"], "list_filter": ["visible"]}))
+MODEL_LABELS[("relations", "ArticleCalculatorLink")] = "Связи статей и калькуляторов"
+admin.site.register(apps.get_model("relations", "MaterialBlockEvent"), type("MaterialBlockEventInspectionAdmin", (SystemReadOnlyAdmin,), {"list_display": ["namespace","material_id","actor","created_at"], "search_fields": ["reason"], "list_filter": ["namespace","created_at"]}))
+MODEL_LABELS[("relations", "MaterialBlockEvent")] = "События клинической блокировки"
+admin.site.register(apps.get_model("relations", "MaterialVisibilityEvent"), type("MaterialVisibilityEventInspectionAdmin", (SystemReadOnlyAdmin,), {"list_display": ["namespace","material_id","previous_visibility","new_visibility","created_at"], "search_fields": ["reason"], "list_filter": ["namespace","new_visibility"]}))
+MODEL_LABELS[("relations", "MaterialVisibilityEvent")] = "Изменения видимости"
+admin.site.register(apps.get_model("relations", "RevisionEvent"), type("RevisionEventInspectionAdmin", (SystemReadOnlyAdmin,), {"list_display": ["revision","previous_status","new_status","actor","created_at"], "search_fields": ["comment","revision__version"], "list_filter": ["new_status","created_at"]}))
+MODEL_LABELS[("relations", "RevisionEvent")] = "История редакций"
+admin.site.register(apps.get_model("relations", "RevisionRecord"), type("RevisionRecordInspectionAdmin", (SystemReadOnlyAdmin,), {"list_display": ["namespace","material_id","version","status","updated_at"], "search_fields": ["version","changelog_internal","changelog_public"], "list_filter": ["namespace","status"]}))
+MODEL_LABELS[("relations", "RevisionRecord")] = "Редакции материалов"
+admin.site.register(apps.get_model("relations", "SlugHistory"), type("SlugHistoryInspectionAdmin", (SystemReadOnlyAdmin,), {"list_display": ["namespace","slug","material_id"], "search_fields": ["slug"], "list_filter": ["namespace"]}))
+MODEL_LABELS[("relations", "SlugHistory")] = "История адресов"
+admin.site.register(apps.get_model("banners", "BannersSettings"), SystemSettingsAdmin)
+MODEL_LABELS[("banners", "BannersSettings")] = "Настройки баннеров"
+admin.site.register(apps.get_model("stories", "StoriesSettings"), SystemSettingsAdmin)
+MODEL_LABELS[("stories", "StoriesSettings")] = "Настройки Stories"
+admin.site.register(apps.get_model("surveys", "SurveysSettings"), SystemSettingsAdmin)
+MODEL_LABELS[("surveys", "SurveysSettings")] = "Настройки опросов"
+admin.site.register(apps.get_model("feedback", "FeedbackSettings"), SystemSettingsAdmin)
+MODEL_LABELS[("feedback", "FeedbackSettings")] = "Настройки обратной связи"
+admin.site.register(apps.get_model("billing", "BillingSettings"), SystemSettingsAdmin)
+MODEL_LABELS[("billing", "BillingSettings")] = "Настройки оплат и подписок"
+
+from django.contrib.admin import AdminSite
+from types import MethodType
+
+
+def localized_app_list(self, request, app_label=None):
+    app_list = AdminSite.get_app_list(self, request, app_label)
+    for app in app_list:
+        app["name"] = APP_LABELS.get(app["app_label"], app["name"])
+        for model in app["models"]:
+            model["name"] = MODEL_LABELS.get(
+                (app["app_label"], model["object_name"]), model["name"]
+            )
+        app["models"].sort(key=lambda model: model["name"])
+    return sorted(app_list, key=lambda app: app["name"])
+
+
+admin.site.get_app_list = MethodType(localized_app_list, admin.site)
 admin.site.site_header = "PULSE — Системное администрирование"
 admin.site.site_title = "PULSE System"
 admin.site.index_title = "Управление системой"
