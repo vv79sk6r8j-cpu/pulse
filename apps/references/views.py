@@ -7,7 +7,14 @@ from .models import Reference, ICD10Dataset
 from .icd10 import normalize_code
 
 
-def published_dataset():
+def published_dataset(request=None):
+    if request is not None and request.GET.get("revision"):
+        if not (request.user.has_perm("relations.view_revisionrecord") and request.user.has_perm("references.view_reference")):
+            raise Http404
+        dataset = ICD10Dataset.objects.filter(revision_id=request.GET["revision"], revision__namespace="references").first()
+        if not dataset:
+            raise Http404
+        return dataset
     from apps.core.sections.models import Section
     if not Section.objects.filter(key="references", enabled=True).exists():
         raise Http404
@@ -38,7 +45,7 @@ def serialize_node(node):
 
 @require_GET
 def icd10_nodes(request):
-    dataset = published_dataset()
+    dataset = published_dataset(request)
     nodes = dataset.nodes.select_related("identity")
     query = request.GET.get("q", "").strip()[:150]
     parent = request.GET.get("parent", "")[:150]
@@ -67,7 +74,7 @@ def icd10_nodes(request):
 
 @require_GET
 def icd10_detail(request):
-    dataset = published_dataset()
+    dataset = published_dataset(request)
     node = dataset.nodes.select_related("identity", "parent__identity").filter(
         identity__key=request.GET.get("key", "")[:150]).first()
     if not node:
@@ -85,14 +92,16 @@ def icd10_detail(request):
     return JsonResponse(data)
 
 
-def icd10_page(request, material):
+def icd10_page(request, material, *, preview_revision=None):
     from django.shortcuts import render
     from apps.core.sections.models import Section
     from apps.core.sections.navigation import navigation_items
-    dataset = published_dataset()
+    dataset = published_dataset(request) if preview_revision is None else ICD10Dataset.objects.filter(revision=preview_revision).first()
+    if preview_revision is not None and (not request.user.has_perm("references.view_reference") or not request.user.has_perm("relations.view_revisionrecord") or not dataset):
+        raise Http404
     return render(request, "references/icd10.html", {"material": material,
         "section": Section.objects.get(key="references"), "navigation": navigation_items(),
-        "dataset": dataset})
+        "dataset": dataset, "preview_revision": preview_revision})
 
 
 def kes_page(request, material, *, preview_revision=None):
