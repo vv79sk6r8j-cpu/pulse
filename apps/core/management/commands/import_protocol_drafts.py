@@ -38,7 +38,33 @@ class Command(BaseCommand):
             self.stdout.write(f"KES: {dataset.import_report}")
         for path in sorted((root / "pocus").glob("*-draft.md")):
             if not (path.parent / path.name.replace("-draft.md", "-schema-draft.json")).exists():
-                self.stdout.write(f"UNMAPPED {path.name}: structured protocol required")
+                source = path.read_text(encoding="utf-8")
+                slug = path.name.removesuffix("-draft.md")
+                title = source.splitlines()[0].removeprefix("# ").strip()
+                protocol = self.convert_markdown(source)
+                self.add_draft(Protocol, slug, title, {"protocol": protocol, "source_markdown": source}, actor, options["apply"])
+
+    @staticmethod
+    def convert_markdown(source):
+        study = source.split("## Изучить", 1)[1].split("## Выполнить", 1)[0].strip()
+        execution = source.split("## Выполнить", 1)[1].split("## Оформить", 1)[0]
+        act = source.split("## Оформить", 1)[1]
+        windows = []
+        for line in execution.splitlines():
+            if not line.startswith("|"):
+                continue
+            cells = [cell.strip() for cell in line.strip("|").split("|")]
+            if len(cells) != 3 or cells[0] == "ID" or cells[0].startswith("---"):
+                continue
+            for key in cells[0].split(" / "):
+                windows.append({"id": key, "title": cells[1], "side": "",
+                    "probe": "", "position": "", "marker": "", "plane": "",
+                    "method": "", "quality": "", "findings": cells[2],
+                    "limitations": "", "media": []})
+        return validate_protocol({"schema_version": 1, "windows": windows,
+            "study": {"markdown": study, "blocks": [{"title": "Исходная методика", "text": study, "media": []}]},
+            "act": {"markdown": act}, "sources": [],
+            "import_incomplete": True})
 
     def add_draft(self, model, slug, title, extra, actor, apply):
         namespace = model._meta.app_label
