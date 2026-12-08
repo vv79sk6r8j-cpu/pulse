@@ -170,7 +170,7 @@ from types import MethodType
 
 
 def localized_app_list(self, request, app_label=None):
-    app_list = AdminSite.get_app_list(self, request, app_label)
+    app_list = AdminSite.get_app_list(self, request, None if app_label == "core" else app_label)
     for app in app_list:
         app["name"] = APP_LABELS.get(app["app_label"], app["name"])
         for model in app["models"]:
@@ -178,8 +178,8 @@ def localized_app_list(self, request, app_label=None):
                 (app["app_label"], model["object_name"]), model["name"]
             )
         app["models"].sort(key=lambda model: model["name"])
-    # Keep native app URLs intact; combine the two groups on the full index/sidebar only.
-    if app_label is None:
+    # Keep native model URLs intact; use the same grouping on the index and core page.
+    if app_label in (None, "core"):
         core = next((app for app in app_list if app["app_label"] == "core"), None)
         auth = next((app for app in app_list if app["app_label"] == "auth"), None)
         if core and auth:
@@ -187,6 +187,8 @@ def localized_app_list(self, request, app_label=None):
             app_list.remove(auth)
             order = {"User": 0, "Group": 1, "Permission": 2, "Section": 3}
             core["models"].sort(key=lambda model: order.get(model["object_name"], 99))
+    if app_label == "core":
+        app_list = [app for app in app_list if app["app_label"] == "core"]
     order = ("core", "auth", "clinical_content", "calculators", "pocus", "documents",
              "references", "relations", "banners", "stories", "surveys", "feedback",
              "billing", "wagtaildocs", "wagtailimages", "taggit")
