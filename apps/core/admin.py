@@ -55,6 +55,7 @@ class SystemUserAdmin(SuperuserOnlyMixin, UserAdmin):
     list_filter = ("is_active", "is_staff", "is_superuser", "groups")
     list_select_related = False
     inlines = (WagtailProfileInline,)
+    fieldsets = tuple((name, {**options, "fields": ("last_name", "first_name", "patronymic", "gender", "email", "phone", "telegram", "country", "region", "city", "workplace", "job_title", "specialty", "academic_degree")}) if options.get("fields") == ("first_name", "last_name", "email") else (name, options) for name, options in UserAdmin.fieldsets)
 
     def get_inlines(self, request, obj=None):
         return self.inlines if obj is not None else ()
