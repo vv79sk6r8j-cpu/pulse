@@ -11,3 +11,8 @@ footer .actions { box-shadow:none; }
 
 .pulse-revision-actions a:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
 .pulse-dashboard-stat { min-width:0; overflow-wrap:anywhere; }
+
+.pulse-personal-form { max-width:900px; }
+.pulse-personal-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:1rem; margin-bottom:1.5rem; }
+.pulse-personal-field label { display:inline-block; margin-bottom:.35rem; }
+.pulse-personal-field input,.pulse-personal-field select { width:100%; }

@@ -140,3 +140,38 @@ class PulseDashboardPanel:
 @hooks.register("construct_homepage_panels")
 def pulse_dashboard(request, panels):
     panels[:] = [PulseDashboardPanel()]
+
+
+# Personal data uses the same User model as Django Admin.
+from django import forms
+from django.contrib.auth import get_user_model
+from django.contrib import messages
+from django.shortcuts import render, redirect
+from django.urls import path
+from django.views.decorators.http import require_http_methods
+
+class PulsePersonalForm(forms.ModelForm):
+    class Meta:
+        model = get_user_model()
+        fields = ("last_name", "first_name", "patronymic", "gender", "phone",
+                  "telegram", "workplace", "job_title", "specialty",
+                  "academic_degree", "country", "region", "city")
+
+@require_http_methods(["GET", "POST"])
+def pulse_personal_view(request):
+    form = PulsePersonalForm(request.POST if request.method == "POST" else None,
+                             instance=request.user)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Персональные данные сохранены.")
+        return redirect("pulse_personal")
+    return render(request, "core/twix_personal.html", {"form": form})
+
+@hooks.register("register_admin_urls")
+def pulse_personal_urls():
+    return [path("personal/", pulse_personal_view, name="pulse_personal")]
+
+@hooks.register("register_admin_menu_item")
+def pulse_personal_menu():
+    return MenuItem("Мой профиль", reverse("pulse_personal"), name="pulse-personal",
+                    icon_name="user", order=980)
