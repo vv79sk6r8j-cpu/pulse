@@ -1,11 +1,26 @@
 {% extends "wagtailadmin/base.html" %}
 {% block titletag %}Редактор черновика{% endblock %}
-{% block extra_css %}{{ block.super }}{{ form.media.css }}{% endblock %}
+{% block extra_css %}{{ block.super }}{{ form.media.css }}<style>
+.pulse-editor {max-width: 1200px; margin-inline:auto;}
+.pulse-editor form > p, .pulse-editor .w-field {margin-block: 0 1.15rem;}
+.pulse-editor form > p > label, .pulse-editor .w-field > label {display:block;font-weight:600;margin-bottom:.35rem;}
+.pulse-editor textarea:not([data-pulse-code-editor]) {min-height: 6rem;}
+.pulse-editor textarea[name="description"] {height: 8rem;min-height: 5rem;}
+.pulse-editor details {border:1px solid var(--w-color-border-furniture, #aaa);border-radius:8px;padding:1rem;margin-block:1rem;}
+.pulse-editor summary {cursor:pointer;font-weight:600;}
+.pulse-editor summary h2 {display:inline;}
+.pulse-editor .button {margin-block:.35rem;}
+.pulse-filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, 300px),1fr));gap:1rem;margin-bottom:1.5rem;}
+.pulse-filters fieldset {border:1px solid var(--w-color-border-furniture,#aaa);border-radius:8px;padding:.75rem;display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-content:start;}
+.pulse-filters label {display:inline-flex;align-items:center;gap:.35rem;}
+.pulse-filters legend {font-weight:600;}
+.pulse-filter-actions {grid-column:1/-1;}
+</style>{% endblock %}
 {% load static %}
 {% block extra_js %}{{ block.super }}{% if form.protocol %}<script defer src="{% static 'pocus/editor.js' %}"></script>{% endif %}{% if pocus_preview %}<script defer src="{% static 'pocus/docx-export.js' %}"></script><script defer src="{% static 'pocus/docx-preview.js' %}"></script>{% endif %}{{ form.media.js }}{% if theory %}<script defer src="{% static 'relations/mode-transfer.js' %}"></script>{% endif %}{% if calculator_preview %}<script type="module" src="{% static 'pulse/frontend/twix-code-editor.js' %}"></script>{% endif %}{% endblock %}
 {% block content %}
 {% include "wagtailadmin/shared/header.html" with title="Редактор черновика" %}
-<div class="nice-padding">
+<div class="nice-padding pulse-editor">
 {% if revision %}<h2>{{ revision.version }} — {{ revision.get_status_display }}</h2>{% else %}<h2>{{ material.title }}</h2>{% endif %}
 <p>Изменения не влияют на опубликованный материал.</p>
 {% if pocus_variables %}<details open><summary>Доступные переменные DOCX</summary><p>Используйте переменные в шаблоне заполненного акта.</p><table class="listing"><thead><tr><th>Переменная</th><th>Описание</th></tr></thead><tbody><tr><th colspan="2">Обязательные</th></tr>{% for key, label in pocus_variables.required.items %}<tr><td><code>{% templatetag openvariable %}{{ key }}{% templatetag closevariable %}</code></td><td>{{ label }}</td></tr>{% endfor %}<tr><th colspan="2">Необязательные</th></tr>{% for key, label in pocus_variables.optional.items %}<tr><td><code>{% templatetag openvariable %}{{ key }}{% templatetag closevariable %}</code></td><td>{{ label }}</td></tr>{% endfor %}</tbody></table></details>{% endif %}
