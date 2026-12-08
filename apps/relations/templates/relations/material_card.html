@@ -4,7 +4,7 @@
 {% include "wagtailadmin/shared/header.html" with title="Карточка материала" %}
 {% include "relations/availability.html" %}
 <div class="nice-padding">
-<p>URL-идентификатор: {{ material.slug }}</p>
+<p>ID: {{ material.pk }} · URL-идентификатор: {{ material.slug }}</p>
 <h3>Управление доступностью</h3>
 {% if perms.relations.block_revisionrecord and material.published and not material.clinical_blocked %}<a class="button button-secondary" href="{% url 'pulse_material_block' namespace material.pk %}">Клиническая блокировка</a>{% endif %}
 {% if perms.relations.manage_material_visibility and material.visibility != "archived" %}<a class="button button-secondary" href="{% url 'pulse_material_visibility' namespace material.pk %}">{% if material.visibility == "hidden" %}Восстановить видимость{% else %}Скрыть материал{% endif %}</a>{% endif %}
@@ -19,8 +19,8 @@
 {% if perms.relations.add_revisionrecord and not has_working and material.visibility != "archived" %}<a class="button" href="{% url 'pulse_draft_create' namespace material.pk %}">Создать редакцию</a>{% endif %}
 {% if revisions %}
 <a class="button button-secondary" href="{% url 'pulse_revision_compare' namespace material.pk %}">Сравнить редакции</a>
-<div style="overflow-x:auto"><table class="listing"><thead><tr><th>Редакция</th><th>Статус</th><th>Автор</th><th>Валидатор</th><th>Создана</th><th>Действия</th></tr></thead><tbody>
-{% for r in revisions %}<tr><td>{{ r.version }}</td><td>{{ r.get_status_display }}</td><td>{{ r.author|default:"—" }}</td><td>{{ r.reviewer|default:"—" }}</td><td>{{ r.created_at }}</td><td><div class="pulse-revision-actions">
+<div style="overflow-x:auto"><table class="listing"><thead><tr><th>ID</th><th>Редакция</th><th>Статус</th><th>Автор</th><th>Валидатор</th><th>Создана</th><th>Действия</th></tr></thead><tbody>
+{% for r in revisions %}<tr><td>{{ r.pk }}</td><td>{{ r.version }}</td><td>{{ r.get_status_display }}</td><td>{% if r.author %}{{ r.author.get_full_name|default:r.author.username }}{% else %}—{% endif %}</td><td>{% if r.reviewer %}{{ r.reviewer.get_full_name|default:r.reviewer.username }}{% else %}—{% endif %}</td><td>{{ r.created_at }}</td><td><div class="pulse-revision-actions">
 <a href="{% url 'pulse_revision_compare' namespace material.pk %}?right={{ r.pk }}">Сравнить</a>
 {% if perms.relations.change_revisionrecord %}{% if r.status == "draft" or r.status == "changes" %}<a href="{% url 'pulse_draft_edit' r.pk %}">Редактировать</a>{% endif %}{% endif %}
 {% if perms.relations.change_revisionrecord %}{% if perms.relations.validate_revisionrecord or r.status == "validated" or r.status == "changes" %}<a href="{% url 'pulse_revision_review' r.pk %}">Просмотр / валидация</a>{% endif %}{% endif %}

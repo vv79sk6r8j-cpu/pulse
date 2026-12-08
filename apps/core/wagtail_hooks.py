@@ -101,6 +101,7 @@ def organize_pulse_menu(request, menu_items):
             reference_groups.append(SubmenuMenuItem(label, Menu(items=children),
                 name="pulse-reference-" + ("icd10" if label == "МКБ-10" else "kes"), icon_name="list-ul"))
     group("Работа со справочниками", "pulse-reference-tools", "list-ul", 125, reference_groups)
+    # Keep stock settings and reports until their remaining tools are audited.
     if content:
         menu_items[:] = [item for item in menu_items if item.name != "snippets"]
 
@@ -130,7 +131,7 @@ class PulseDashboardPanel:
             namespaces = [key for key, (model, label) in MATERIAL_TYPES.items()
                           if user.has_perm(f"{key}.view_{model.lower()}")]
             qs = RevisionRecord.objects.filter(namespace__in=namespaces)
-            if not (user.is_superuser or user.has_perm("relations.validate_revisionrecord")):
+            if not (user.is_superuser or user.has_perm("relations.validate_revisionrecord") or user.has_perm("relations.manage_material_visibility")):
                 qs = qs.filter(author=user)
             counts = dict(qs.order_by().values_list("status").annotate(total=Count("pk")))
             rows = [(label, counts.get(key, 0)) for key, label in RevisionRecord.Status.choices]

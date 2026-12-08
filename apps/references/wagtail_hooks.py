@@ -8,7 +8,7 @@ from .models import Reference
 class MaterialViewSet(SnippetViewSet):
     model = Reference
     panels = [FieldPanel("slug"), FieldPanel("position")]
-    list_display = ["title", "slug", "effective_status", "material_card_link"]
+    list_display = ["id", "title", "slug", "effective_status", "material_card_link"]
 
 register_snippet(MaterialViewSet)
 

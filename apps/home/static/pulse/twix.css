@@ -8,3 +8,6 @@
 .sidebar { scrollbar-gutter:stable; }
 footer .actions { box-shadow:none; }
 .nice-padding textarea:not([rows]) { min-height:6rem; }
+
+.pulse-revision-actions a:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.pulse-dashboard-stat { min-width:0; overflow-wrap:anywhere; }
