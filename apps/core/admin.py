@@ -223,23 +223,23 @@ def install_identifier_fields(model_admin):
     original_readonly = model_admin.get_readonly_fields
     original_fieldsets = model_admin.get_fieldsets
 
-    def get_list_display(request):
+    def get_list_display(self, request):
         fields = tuple(original_list(request))
         return fields if "pk" in fields or model_admin.model._meta.pk.name in fields else ("pk",) + fields
 
-    def get_readonly_fields(request, obj=None):
+    def get_readonly_fields(self, request, obj=None):
         fields = tuple(original_readonly(request, obj))
         return fields + ("pk",) if obj is not None and "pk" not in fields and model_admin.model._meta.pk.name not in fields else fields
 
-    def get_fieldsets(request, obj=None):
+    def get_fieldsets(self, request, obj=None):
         fieldsets = original_fieldsets(request, obj)
         if obj is not None and not {"pk", model_admin.model._meta.pk.name}.intersection(flatten_fieldsets(fieldsets)):
             return ((None, {"fields": ("pk",)}),) + tuple(fieldsets)
         return fieldsets
 
-    model_admin.get_list_display = get_list_display
-    model_admin.get_readonly_fields = get_readonly_fields
-    model_admin.get_fieldsets = get_fieldsets
+    model_admin.get_list_display = MethodType(get_list_display, model_admin)
+    model_admin.get_readonly_fields = MethodType(get_readonly_fields, model_admin)
+    model_admin.get_fieldsets = MethodType(get_fieldsets, model_admin)
 
 for model_admin in admin.site._registry.values():
     install_identifier_fields(model_admin)
