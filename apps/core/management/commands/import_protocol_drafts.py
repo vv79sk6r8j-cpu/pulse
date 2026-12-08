@@ -16,6 +16,9 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--actor", required=True)
         parser.add_argument("--apply", action="store_true")
+        parser.add_argument("--icd10-file", type=Path)
+        parser.add_argument("--icd10-source-url")
+        parser.add_argument("--icd10-source-edition")
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -36,6 +39,19 @@ class Command(BaseCommand):
         if revision:
             dataset = import_kes(revision_id=revision.pk, source_bytes=payload)
             self.stdout.write(f"KES: {dataset.import_report}")
+        if options["icd10_file"]:
+            from apps.references.import_icd10 import import_icd10
+            if not options["icd10_source_url"] or not options["icd10_source_edition"]:
+                raise CommandError("ICD-10 source URL and edition are required")
+            payload = options["icd10_file"].read_bytes()
+            if not isinstance(json.loads(payload), list):
+                raise CommandError("ICD-10 source must be a JSON list")
+            revision = self.add_draft(Reference, "icd-10", "МКБ-10", {}, actor, options["apply"])
+            if revision:
+                import_icd10(revision_id=revision.pk, source_url=options["icd10_source_url"],
+                    source_edition=options["icd10_source_edition"], source_bytes=payload)
+        else:
+            self.stdout.write("SKIP ICD-10: authoritative source file not supplied")
         for path in sorted((root / "pocus").glob("*-draft.md")):
             if not (path.parent / path.name.replace("-draft.md", "-schema-draft.json")).exists():
                 source = path.read_text(encoding="utf-8")
