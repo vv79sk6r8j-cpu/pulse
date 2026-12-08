@@ -44,6 +44,9 @@ class Command(BaseCommand):
             if not options["icd10_source_url"] or not options["icd10_source_edition"]:
                 raise CommandError("ICD-10 source URL and edition are required")
             payload = options["icd10_file"].read_bytes()
+            if isinstance(json.loads(payload), dict):
+                from apps.references.frnsi_icd10 import normalize_frnsi
+                payload = normalize_frnsi(payload)
             if not isinstance(json.loads(payload), list):
                 raise CommandError("ICD-10 source must be a JSON list")
             revision = self.add_draft(Reference, "icd-10", "МКБ-10", {}, actor, options["apply"])
