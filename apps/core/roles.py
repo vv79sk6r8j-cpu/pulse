@@ -18,3 +18,19 @@ def sync_editorial_roles():
     for name,codes in ROLES.items():
         group,_=Group.objects.get_or_create(name=name)
         group.permissions.set([permissions[code] for code in sorted(codes)])
+
+    # Default Wagtail page roles are not PULSE editorial roles.
+    # Never revoke memberships or custom permissions automatically.
+    from django.contrib.auth import get_user_model
+    from django.apps import apps
+    import logging
+    logger = logging.getLogger(__name__)
+    for group in Group.objects.select_for_update().filter(name__in=("Editors", "Moderators")):
+        if get_user_model().objects.filter(groups=group).exists():
+            logger.warning("Retaining legacy group %s: assigned users", group.name)
+            continue
+        if group.permissions.exclude(content_type__app_label__in=("wagtailadmin", "wagtailcore", "wagtaildocs", "wagtailimages")).exists():
+            logger.warning("Retaining legacy group %s: non-Wagtail permissions", group.name)
+            continue
+        # Page/collection permissions are deleted with unused stock groups.
+        group.delete()
