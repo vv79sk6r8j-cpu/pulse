@@ -1,0 +1,22 @@
+{% extends "admin/base.html" %}
+{% load i18n %}
+{% block title %}{{ title }} | PULSE System{% endblock %}
+{% block extrastyle %}
+{{ block.super }}
+<style>
+#header { background: #14242e; color: #e8f4f4; }
+#site-name a { color: #e8f4f4; font-weight: 600; letter-spacing: .025em; }
+#header a:link, #header a:visited { color: #e8f4f4; }
+.module caption, .module h2 { background: #315d69; color: #fff; }
+.pulse-admin-links { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: .35rem; font-size: .8rem; }
+.pulse-admin-links a { text-decoration: underline; }
+</style>
+{% endblock %}
+{% block branding %}
+<div id="site-name"><a href="{% url 'admin:index' %}">PULSE — Системное администрирование</a></div>
+<nav class="pulse-admin-links" aria-label="Навигация PULSE">
+<a href="{% url 'admin:index' %}">Система</a>
+<a href="{% url 'wagtailadmin_home' %}">TWIX — редакция</a>
+<a href="/">Сайт</a>
+</nav>
+{% endblock %}
