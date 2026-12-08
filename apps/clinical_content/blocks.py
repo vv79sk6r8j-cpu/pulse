@@ -46,7 +46,7 @@ class NoticeBlock(TitledTextBlock):
 class TableBlock(blocks.StructBlock):
     title = blocks.CharBlock(required=False)
     headers = blocks.ListBlock(blocks.CharBlock(), min_num=1)
-    rows = blocks.ListBlock(blocks.ListBlock(blocks.CharBlock(), min_num=1), min_num=1)
+    rows = blocks.ListBlock(blocks.ListBlock(blocks.CharBlock(required=False), min_num=1), min_num=1)
 
     def clean(self, value):
         from wagtail.blocks import StructBlockValidationError
