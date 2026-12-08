@@ -12,6 +12,21 @@ def preview_view(request,revision_id):
     from django.core.exceptions import PermissionDenied
     from django.http import Http404
     revision=get_object_or_404(RevisionRecord,pk=revision_id)
+    if revision.namespace == "documents":
+        if not request.user.has_perm("documents.view_document"):
+            raise PermissionDenied
+        from apps.documents.revision_pdf import verified_pdf
+        from django.core.exceptions import ValidationError
+        from django.http import HttpResponse
+        try:
+            filename, data = verified_pdf(revision.snapshot)
+        except ValidationError as exc:
+            raise Http404("PDF unavailable") from exc
+        response = HttpResponse(data, content_type="application/pdf")
+        response["Content-Disposition"] = f'inline; filename="{filename}"'
+        response["X-Robots-Tag"] = "noindex, nofollow"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
     if revision.namespace == "calculators":
         if not request.user.has_perm("calculators.view_calculator"):
             raise PermissionDenied
