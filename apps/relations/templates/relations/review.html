@@ -7,7 +7,7 @@
 {% include "relations/availability.html" %}
 <p><a href="{% url 'pulse_material_card' revision.namespace revision.material_id %}">Карточка материала</a></p>
 <h2>{{ revision.version }} — {{ revision.get_status_display }}</h2>
-<section><h3>Материал редакции</h3><p>{{ revision.snapshot.title }}</p><p>{{ revision.snapshot.description|default:"—"|linebreaksbr }}</p>{% if revision.namespace == "calculators" or revision.namespace == "clinical_content" or revision.snapshot.pdf %}<a class="button button-secondary" href="{% url 'pulse_revision_preview' revision.pk %}">Предпросмотр редакции</a>{% endif %}</section>
+<section><h3>Материал редакции</h3><p>{{ revision.snapshot.title }}</p><p>{{ revision.snapshot.description|default:"—"|linebreaksbr }}</p>{% if revision.namespace == "calculators" or revision.namespace == "clinical_content" or revision.snapshot.pdf or revision.namespace == "pocus" or revision.namespace == "references" %}<a class="button button-secondary" href="{% url 'pulse_revision_preview' revision.pk %}">Предпросмотр редакции</a>{% endif %}</section>
 <details><summary>Управление материалом и сравнение редакций</summary>
 <a class="button button-secondary" href="{% url 'pulse_revision_compare' revision.namespace revision.material_id %}?right={{ revision.pk }}">Сравнить редакции</a>
 {% if perms.relations.block_revisionrecord %}<p><a class="button button-secondary" href="{% url 'pulse_material_block' revision.namespace revision.material_id %}">Клиническая блокировка материала</a></p>{% endif %}
