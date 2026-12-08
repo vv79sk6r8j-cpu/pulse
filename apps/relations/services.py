@@ -111,10 +111,12 @@ def publish_revision(revision_id, actor, *, unblock_reason=None, restore_reason=
     snapshot = revision.snapshot
     if not isinstance(snapshot, dict):
         raise ValidationError("Неподдерживаемый формат редакции.")
-    if revision.namespace == "pocus":
+    native_pocus = revision.namespace == "pocus"
+    if native_pocus:
         from apps.pocus.schema import validate_protocol
         validate_protocol(snapshot.get("protocol"))
-        raise ValidationError("Публикация POCUS недоступна до реализации публичного интерфейса и экспорта.")
+        if snapshot.get("protocol", {}).get("import_incomplete") or snapshot.get("import_incomplete"):
+            raise ValidationError("Завершите структурирование протокола POCUS.")
     constructor = revision.namespace == "clinical_content" and "clinical_enabled" in snapshot
     from apps.calculators.scale_registry import VERSIONED_KEYS
     versioned_calculator = revision.namespace == "calculators" and material.legacy_key in VERSIONED_KEYS and (material.legacy_key == "qSOFA" or "calculator_artifact" in snapshot or "calculator_texts" in snapshot)
@@ -125,8 +127,12 @@ def publish_revision(revision_id, actor, *, unblock_reason=None, restore_reason=
         validate_calculator_revision(revision)
     elif revision.namespace == "calculators" and ("calculator_texts" in snapshot or "calculator_artifact" in snapshot):
         raise ValidationError("Версионная сборка этого калькулятора пока не поддерживается.")
-    if revision.namespace == "references" and material.slug == "kes":
-        raise ValidationError("Публикация КЭС недоступна до завершения публичного интерфейса.")
+    native_kes = revision.namespace == "references" and material.slug == "kes"
+    if native_kes:
+        from apps.references.models import KESDataset
+        dataset = KESDataset.objects.filter(revision=revision, region__enabled=True).first()
+        if not dataset or not dataset.groups.exists() or not all(dataset.import_report.get(k) is True for k in ("source_verified", "source_rights_verified")):
+            raise ValidationError("КЭС: требуется импорт, активный регион и подтверждение источника и прав.")
     native_icd10 = revision.namespace == "references" and material.slug == "icd-10"
     if native_icd10:
         from apps.references.models import ICD10Dataset
@@ -152,7 +158,7 @@ def publish_revision(revision_id, actor, *, unblock_reason=None, restore_reason=
             stream.clean(stream.to_python(raw))
         sources = blocks.StreamBlock([("source",PassportSourceBlock())],required=False)
         sources.clean(sources.to_python(snapshot.get("sources",[])))
-    elif not versioned_calculator and not native_icd10 and not native_document and (set(snapshot) != {"title","description"} or not material.legacy_key):
+    elif not versioned_calculator and not native_icd10 and not native_document and not native_pocus and not native_kes and (set(snapshot) != {"title","description"} or not material.legacy_key):
         raise ValidationError("Неподдерживаемый формат редакции или отсутствует компонент отображения.")
     material.title = snapshot["title"]
     material.description = snapshot["description"]
