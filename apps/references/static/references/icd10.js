@@ -3,7 +3,7 @@
  const el=id=>document.getElementById(id), results=el('icd-results'), detail=el('icd-detail'), status=el('icd-status'), more=el('icd-more'), query=el('icd-query');
  let parent='', q='', offset=0, stack=[], generation=0;
  const make=(tag,txt)=>{const n=document.createElement(tag);n.textContent=txt;return n;};
- async function get(url,params){const r=await fetch(url+'?'+new URLSearchParams(params));if(!r.ok)throw Error();return r.json();}
+ async function get(url,params){const r=await fetch(url+'?'+new URLSearchParams(root.dataset.revision ? {...params,revision:root.dataset.revision} : params));if(!r.ok)throw Error();return r.json();}
  function syncUrl(key=''){const url=new URL(location.href);for(const [name,value] of [['parent',parent],['q',q],['key',key]]){if(value)url.searchParams.set(name,value);else url.searchParams.delete(name);}if(url.href!==location.href)history.pushState(null,'',url);}
  const storageKey='pulse.icd10.';
  function read(name){try{const v=JSON.parse(localStorage.getItem(storageKey+name)||'[]');return Array.isArray(v)?v.filter(x=>x&&typeof x.key==='string'&&typeof x.code==='string'&&typeof x.title==='string'):[];}catch{return [];}}
