@@ -98,7 +98,8 @@ class PermissionInspectionAdmin(SystemReadOnlyAdmin):
 # Localize the admin index without changing model metadata or migrations.
 APP_LABELS = {"core":"Ядро","clinical_content":"Клинические материалы","calculators":"Калькуляторы","documents":"Документы","pocus":"POCUS","references":"Справочники","relations":"Связи и редакции","banners":"Баннеры","stories":"Stories","surveys":"Опросы","feedback":"Обратная связь","billing":"Оплаты и подписки"}
 MODEL_LABELS = {("core", "User"): "Пользователи", ("core", "Section"): "Разделы сайта", ("auth", "Group"): "Группы и роли", ("auth", "Permission"): "Права доступа"}
-APP_LABELS["auth"] = "Роли и права"
+APP_LABELS.update({"auth": "Роли и права", "taggit": "Теги", "wagtaildocs": "Файлы Wagtail", "wagtailimages": "Изображения Wagtail"})
+MODEL_LABELS.update({("taggit", "Tag"): "Теги", ("wagtaildocs", "Document"): "Файлы", ("wagtailimages", "Image"): "Изображения"})
 admin.site.register(apps.get_model("clinical_content", "Article"), MaterialInspectionAdmin)
 MODEL_LABELS[("clinical_content", "Article")] = "Статьи"
 admin.site.register(apps.get_model("calculators", "Calculator"), MaterialInspectionAdmin)
@@ -170,3 +171,5 @@ admin.site.get_app_list = MethodType(localized_app_list, admin.site)
 admin.site.site_header = "PULSE — Системное администрирование"
 admin.site.site_title = "PULSE System"
 admin.site.index_title = "Управление системой"
+admin.site.site_url = "/"
+admin.site.enable_nav_sidebar = True
