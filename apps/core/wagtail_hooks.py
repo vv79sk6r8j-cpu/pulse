@@ -114,8 +114,11 @@ from django.db.models import Count
 def twix_css():
     return format_html('<link rel="stylesheet" href="{}">', static("pulse/twix.css"))
 
+from django.forms import Media
+
 class PulseDashboardPanel:
     order = 10
+    media = Media()
 
     def render_html(self, parent_context):
         from apps.relations.editorial import RevisionRecord
