@@ -54,6 +54,12 @@ jobs:
       - name: Verify repository draft imports
         run: |
           python manage.py shell -c "from django.contrib.auth import get_user_model; get_user_model().objects.create_superuser('import-ci', 'import-ci@example.invalid', 'ci-only-password')"
+          python manage.py import_legacy_article --actor import-ci
+          python manage.py import_document_drafts --actor import-ci
+          python manage.py import_legacy_article --actor import-ci --apply
+          python manage.py import_document_drafts --actor import-ci --apply
+          python manage.py import_legacy_article --actor import-ci --apply
+          python manage.py import_document_drafts --actor import-ci --apply
           python manage.py import_guideline_drafts --actor import-ci
           python manage.py import_protocol_drafts --actor import-ci
           python manage.py import_guideline_drafts --actor import-ci --apply
