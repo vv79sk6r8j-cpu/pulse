@@ -46,12 +46,12 @@ def material_page(request, key, slug):
     get_object_or_404(Section, key=key, enabled=True)
     model = apps.get_model(key, models[key])
     material = model.objects.filter(slug=slug, published=True, visibility='normal', clinical_blocked=False).first()
-    if key == "documents" and getattr(settings, "PULSE_DEV_DRAFTS", False) and request.get_host().split(":")[0] == "dev.pulse-air.ru":
+    if getattr(settings, "PULSE_DEV_DRAFTS", False) and request.get_host().split(":")[0] == "dev.pulse-air.ru":
         draft_material = model.objects.filter(slug=slug, visibility="normal", clinical_blocked=False).first()
-        if draft_material:
+        if draft_material and request.user.has_perm("relations.view_revisionrecord") and request.GET.get("preview") == "1":
             from apps.relations.editorial import RevisionRecord
             from apps.relations.preview import preview_view
-            draft = RevisionRecord.objects.filter(namespace=key, material_id=draft_material.pk, snapshot__has_key="pdf").exclude(status__in=["blocked", "archived"]).order_by("-pk").first()
+            draft = RevisionRecord.objects.filter(namespace=key, material_id=draft_material.pk).exclude(status__in=["blocked", "archived"]).order_by("-pk").first()
             if draft:
                 return preview_view(request, draft.pk)
     if material is None:
@@ -99,7 +99,7 @@ def material_page(request, key, slug):
     from apps.relations.public_links import related_materials
     related = related_materials(key, material)
     texts = {}
-    if key == "calculators" and material.legacy_key == "qSOFA":
+    if key == "calculators":
         from apps.relations.editorial import RevisionRecord
         revision = RevisionRecord.objects.filter(namespace=key,material_id=material.pk,status="published").first()
         if revision and ("calculator_texts" in revision.snapshot or "calculator_artifact" in revision.snapshot):
