@@ -72,6 +72,12 @@ jobs:
           assert hashlib.sha256(path.read_bytes()).hexdigest() == artifact.sha256
           again = import_github_artifact(run, commit, os.environ["PULSE_IMPORT_TOKEN"])
           assert again.pk == artifact.pk
+          from django.contrib.auth import get_user_model
+          from django.core.management import call_command
+          from apps.relations.editorial import RevisionRecord
+          get_user_model().objects.create_superuser("import-ci", "import-ci@example.invalid", "ci-only-password")
+          call_command("create_imported_drafts", run, commit, actor="import-ci", apply=True)
+          assert RevisionRecord.objects.filter(namespace="calculators", material_id=artifact.calculator_id, status="draft").count() == 1
           print("Verified import and repeat import passed")
           PY
       - name: Import all nine verified scale and calculator artifacts
@@ -95,4 +101,9 @@ jobs:
               assert hashlib.sha256(path.read_bytes()).hexdigest() == artifact.sha256
               assert import_scale(key, run, commit, token).pk == artifact.pk
               print(key, "verified import and repeat import passed")
+          from django.core.management import call_command
+          from apps.relations.editorial import RevisionRecord
+          call_command("create_imported_drafts", run, commit, actor="import-ci", apply=True)
+          call_command("create_imported_drafts", run, commit, actor="import-ci", apply=True)
+          assert RevisionRecord.objects.filter(namespace="calculators", status="draft").count() == 10
           PY
