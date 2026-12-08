@@ -6,9 +6,11 @@ from apps.core.sections.navigation import navigation_items
 from apps.pocus.schema import validate_protocol
 
 
-def render_protocol(request, revision, material):
+def render_protocol(request, revision, material, *, preview=False):
+    if preview and not (request.user.has_perm("relations.view_revisionrecord") and request.user.has_perm("pocus.view_protocol")):
+        raise Http404
     if (revision.namespace != "pocus" or revision.material_id != material.pk
-            or revision.status != "published" or not material.published
+            or (not preview and (revision.status != "published" or not material.published))
             or material.visibility != "normal" or material.clinical_blocked):
         raise Http404
     try:
