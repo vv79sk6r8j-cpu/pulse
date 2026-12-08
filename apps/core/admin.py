@@ -57,10 +57,11 @@ class SectionAdmin(SuperuserOnlyMixin, admin.ModelAdmin):
     list_editable = ("enabled", "show_in_navigation", "position")
     search_fields = ("title", "key")
     list_filter = ("enabled", "show_in_navigation")
-    readonly_fields = ("key",)
+    def get_readonly_fields(self, request, obj=None):
+        return ("key",) if obj else ()
 
     def has_add_permission(self, request):
-        return False
+        return request.user.is_superuser
 
     def has_delete_permission(self, request, obj=None):
         return False
@@ -195,6 +196,34 @@ def localized_app_list(self, request, app_label=None):
     rank = {label: index for index, label in enumerate(order)}
     return sorted(app_list, key=lambda app: (rank.get(app["app_label"], 99), app["name"]))
 
+
+# Include immutable database identifiers in every registered system admin.
+from django.contrib.admin.utils import flatten_fieldsets
+def install_identifier_fields(model_admin):
+    original_list = model_admin.get_list_display
+    original_readonly = model_admin.get_readonly_fields
+    original_fieldsets = model_admin.get_fieldsets
+
+    def get_list_display(request):
+        fields = tuple(original_list(request))
+        return fields if "pk" in fields or model_admin.model._meta.pk.name in fields else ("pk",) + fields
+
+    def get_readonly_fields(request, obj=None):
+        fields = tuple(original_readonly(request, obj))
+        return fields + ("pk",) if obj is not None and "pk" not in fields and model_admin.model._meta.pk.name not in fields else fields
+
+    def get_fieldsets(request, obj=None):
+        fieldsets = original_fieldsets(request, obj)
+        if obj is not None and not {"pk", model_admin.model._meta.pk.name}.intersection(flatten_fieldsets(fieldsets)):
+            return ((None, {"fields": ("pk",)}),) + tuple(fieldsets)
+        return fieldsets
+
+    model_admin.get_list_display = get_list_display
+    model_admin.get_readonly_fields = get_readonly_fields
+    model_admin.get_fieldsets = get_fieldsets
+
+for model_admin in admin.site._registry.values():
+    install_identifier_fields(model_admin)
 
 admin.site.get_app_list = MethodType(localized_app_list, admin.site)
 admin.site.site_header = "PULSE — Системное администрирование"
