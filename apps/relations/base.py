@@ -14,6 +14,11 @@ class Material(models.Model):
         if self.visibility != 'normal':
             return self.visibility
         return 'available' if self.published else 'draft'
+    @property
+    def effective_status_label(self):
+        return {"blocked": "Заблокирован", "hidden": "Скрыт",
+                "archived": "Архив", "available": "Доступен",
+                "draft": "Черновик"}.get(self.effective_status, self.effective_status)
     description = models.TextField(blank=True)
     position = models.PositiveIntegerField(default=0)
     def save(self, *args, **kwargs):

@@ -1,13 +1,14 @@
 from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import SnippetViewSet
+from apps.relations.twix_columns import MaterialColumns
 from wagtail.admin.panels import FieldPanel
 from django.urls import reverse
 from django.utils.html import format_html
 from .models import Article
 
-class MaterialViewSet(SnippetViewSet):
+class MaterialViewSet(MaterialColumns, SnippetViewSet):
     model = Article
     panels = [FieldPanel("slug"), FieldPanel("position")]
-    list_display = ["id", "title", "slug", "effective_status", "material_card_link"]
+    list_display = MaterialColumns.list_display
 
 register_snippet(MaterialViewSet)
