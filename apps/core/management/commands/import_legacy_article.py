@@ -37,7 +37,7 @@ def convert(source):
             cells = [[c.strip() for c in row.strip().strip("|").split("|")] for row in rows]
             if len(cells) < 3 or not all(re.fullmatch(r':?-+:?', c) for c in cells[1]):
                 raise CommandError("Unsupported Markdown table")
-            add("table", {"title": "", "headers": cells[0], "rows": [[cell if cell else "\u00a0" for cell in row] for row in cells[2:]]})
+            add("table", {"title": "", "headers": cells[0], "rows": cells[2:]})
         elif re.match(r'^[-*] ', line):
             items = [line[2:]]
             while lines and re.match(r'^[-*] ', lines[0]):
