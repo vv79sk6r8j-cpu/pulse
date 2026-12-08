@@ -32,31 +32,32 @@
 {% if source_example %}<textarea data-pulse-code-editor readonly aria-label="Исходный код текущей установки" rows="12">{{ source_example }}</textarea>{% else %}<p>Исходник отсутствует в текущей установке.</p>{% endif %}
 </details>
 {% if dispatch_enabled %}<form method="post" enctype="multipart/form-data">{% csrf_token %}<p>Сборка использует только сохранённый исходник черновика.</p><button class="button button-secondary" name="action" value="dispatch_candidate">Запустить сборку</button></form>{% endif %}
-{% if candidate_enabled %}<form method="post">{% csrf_token %}<p>Запуск определяется автоматически по запросу текущего черновика.</p><button class="button button-secondary" name="action" value="candidate_status">Проверить статус</button> <button class="button button-secondary" name="action" value="candidate_import">Импортировать сборку</button></form>{% if candidate_ready %}<form method="post">{% csrf_token %}<button class="button button-secondary" name="action" value="attach_candidate">Привязать сборку</button></form>{% endif %}{% endif %}
+{% if candidate_enabled %}<form method="post">{% csrf_token %}<p class="pulse-required-note">* — обязательные поля</p><p>Запуск определяется автоматически по запросу текущего черновика.</p><button class="button button-secondary" name="action" value="candidate_status">Проверить статус</button> <button class="button button-secondary" name="action" value="candidate_import">Импортировать сборку</button></form>{% if candidate_ready %}<form method="post">{% csrf_token %}<button class="button button-secondary" name="action" value="attach_candidate">Привязать сборку</button></form>{% endif %}{% endif %}
 {% endif %}
 <form method="post" enctype="multipart/form-data">{% csrf_token %}
+<p class="pulse-required-note">* — обязательные поля</p>
 {% if not revision %}<label for="kind">Тип изменения</label><select name="kind" id="kind" required><option value="patch">PATCH</option><option value="minor">MINOR</option><option value="major">MAJOR</option></select>{% endif %}
 {% if theory %}
 {{ form.non_field_errors }}
 <details open><summary><h2>Паспортная часть</h2></summary>
-{% for field in form %}{% if field.name != "clinical" and field.name != "study" and field.name != "clinical_enabled" and field.name != "study_enabled" %}<div class="w-field">{{ field.label_tag }}{{ field.errors }}{{ field }}</div>{% endif %}{% endfor %}
+{% for field in form %}{% if field.name != "clinical" and field.name != "study" and field.name != "clinical_enabled" and field.name != "study_enabled" %}{% include "relations/form_field.html" %}{% endif %}{% endfor %}
 </details>
 <details open data-pulse-mode="clinical"><summary><h2>Клинический</h2></summary><button type="submit" class="button button-secondary" name="action" value="transfer:clinical:copy:all">Копировать все в «Изучение»</button> <button type="submit" class="button button-secondary" name="action" value="transfer:clinical:replace:all" data-confirm-replace>Заменить содержимое «Изучение»</button>{{ form.clinical_enabled.label_tag }}{{ form.clinical_enabled }}{{ form.clinical.errors }}{{ form.clinical }}</details>
 <details open data-pulse-mode="study"><summary><h2>Изучение</h2></summary><button type="submit" class="button button-secondary" name="action" value="transfer:study:copy:all">Копировать все в «Клинический»</button> <button type="submit" class="button button-secondary" name="action" value="transfer:study:replace:all" data-confirm-replace>Заменить содержимое «Клинический»</button>{{ form.study_enabled.label_tag }}{{ form.study_enabled }}{{ form.study.errors }}{{ form.study }}</details>
 {% elif calculator_preview %}
 {{ form.non_field_errors }}
 <details open><summary><h2>Паспортная часть</h2></summary>
-{% for field in form.passport_fields %}<div class="w-field">{{ field.label_tag }}{{ field.errors }}{{ field }}{{ field.help_text }}</div>{% endfor %}
+{% for field in form.passport_fields %}{% include "relations/form_field.html" %}{% endfor %}
 </details>
 <details open><summary><h2>Интерфейс и интерпретация</h2></summary>
-{% for field in form.interface_fields %}<div class="w-field">{{ field.label_tag }}{{ field.errors }}{{ field }}{{ field.help_text }}</div>{% endfor %}
+{% for field in form.interface_fields %}{% include "relations/form_field.html" %}{% endfor %}
 </details>
 <details open><summary><h2>Версия сборки</h2></summary>{{ form.artifact.label_tag }}{{ form.artifact.errors }}{{ form.artifact }}</details>
 <details {% if form.source_draft.value or form.source_draft.errors %}open{% endif %}><summary>Редактирование исходника (новая сборка обязательна)</summary>
 {{ form.source_draft.label_tag }}{{ form.source_draft.errors }}{{ form.source_draft }}<p>{{ form.source_draft.help_text }}</p>
 </details>
-{% else %}{{ form.as_p }}{% endif %}
-<button class="button" name="action" value="save">Сохранить черновик</button>
+{% else %}{{ form.non_field_errors }}{% for field in form %}{% include "relations/form_field.html" %}{% endfor %}{% endif %}
+<div class="pulse-form-actions"><button type="submit" class="button" name="action" value="save">Сохранить черновик</button>
 {% if revision %}<button class="button button-secondary" name="action" value="review">Сохранить и отправить на валидацию</button>{% endif %}
-</form></div>
+</div></form></div>
 {% endblock %}

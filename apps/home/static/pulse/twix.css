@@ -19,3 +19,9 @@ footer .actions { box-shadow:none; }
 
 .pulse-search-form { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; margin:.75rem 0 1.5rem; }
 .pulse-search-form input { flex:1 1 240px; min-width:0; }
+
+.pulse-required { color:var(--w-color-text-error,#b42318); }
+.pulse-required-note { font-size:.875rem; }
+.pulse-field-invalid input:not([type=checkbox]), .pulse-field-invalid select, .pulse-field-invalid textarea { outline:2px solid var(--w-color-text-error,#b42318); outline-offset:-2px; }
+.pulse-form-actions { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; padding-block:1rem; border-top:1px solid var(--w-color-border-furniture); }
+.pulse-form-field .help { margin-top:.35rem; }

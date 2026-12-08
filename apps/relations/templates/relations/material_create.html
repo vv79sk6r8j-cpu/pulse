@@ -19,5 +19,5 @@
 {% block content %}
 {% include "wagtailadmin/shared/header.html" with title="Создание материала" %}
 <div class="nice-padding pulse-editor"><p>Первая редакция: <strong>1.0.0 — Черновик</strong>. Материал не будет доступен пользователям.</p>
-<form method="post">{% csrf_token %}{{ form.as_p }}<button class="button">Создать материал и черновик</button></form></div>
+<form method="post">{% csrf_token %}<p class="pulse-required-note">* — обязательные поля</p>{{ form.non_field_errors }}{% for field in form %}{% include "relations/form_field.html" %}{% endfor %}<button class="button">Создать материал и черновик</button></form></div>
 {% endblock %}
