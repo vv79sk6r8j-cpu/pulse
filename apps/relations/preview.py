@@ -22,6 +22,9 @@ def preview_view(request,revision_id):
         elif material.slug == "kes":
             from apps.references.views import kes_page
             response = kes_page(request, material, preview_revision=revision)
+        elif material.slug == "icd-10":
+            from apps.references.views import icd10_page
+            response = icd10_page(request, material, preview_revision=revision)
         else:
             raise Http404
         response["X-Robots-Tag"] = "noindex, nofollow"
