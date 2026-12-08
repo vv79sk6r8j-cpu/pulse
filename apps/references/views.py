@@ -95,7 +95,7 @@ def icd10_page(request, material):
         "dataset": dataset})
 
 
-def kes_page(request, material):
+def kes_page(request, material, *, preview_revision=None):
     from django.shortcuts import render
     from apps.core.sections.models import Section
     from apps.core.sections.navigation import navigation_items
@@ -105,6 +105,10 @@ def kes_page(request, material):
         revision__status=RevisionRecord.Status.PUBLISHED, region__enabled=True,
         import_report__source_verified=True, import_report__source_rights_verified=True
     ).select_related("region", "revision").order_by("region__title")
+    if preview_revision is not None:
+        if not (request.user.has_perm("relations.view_revisionrecord") and request.user.has_perm("references.view_reference")) or preview_revision.namespace != "references" or preview_revision.material_id != material.pk:
+            raise Http404
+        datasets = KESDataset.objects.filter(revision=preview_revision)
     dataset = datasets.first()
     if not dataset:
         raise Http404
