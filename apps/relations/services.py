@@ -22,6 +22,9 @@ def transition_revision(revision_id, target, actor, notes=""):
             raise PermissionDenied
         from apps.calculators.revision_validation import validate_calculator_revision
         validate_calculator_revision(revision)
+        if revision.namespace == "documents" and "pdf" in revision.snapshot:
+            from apps.documents.revision_pdf import verified_pdf
+            verified_pdf(revision.snapshot)
         if revision.namespace == "pocus":
             from apps.pocus.schema import validate_protocol
             protocol = validate_protocol(revision.snapshot.get("protocol"))
@@ -132,6 +135,10 @@ def publish_revision(revision_id, actor, *, unblock_reason=None, restore_reason=
             raise ValidationError("МКБ-10: требуется импорт и подтверждение прав на источник.")
         if set(snapshot) != {"title", "description"}:
             raise ValidationError("Неполная паспортная часть МКБ-10.")
+    native_document = revision.namespace == "documents" and "pdf" in snapshot
+    if native_document:
+        from apps.documents.revision_pdf import verified_pdf
+        verified_pdf(snapshot)
     if constructor:
         from apps.clinical_content.blocks import TheoryBlocks, PassportSourceBlock
         from wagtail import blocks
@@ -145,7 +152,7 @@ def publish_revision(revision_id, actor, *, unblock_reason=None, restore_reason=
             stream.clean(stream.to_python(raw))
         sources = blocks.StreamBlock([("source",PassportSourceBlock())],required=False)
         sources.clean(sources.to_python(snapshot.get("sources",[])))
-    elif not versioned_calculator and not native_icd10 and (set(snapshot) != {"title","description"} or not material.legacy_key):
+    elif not versioned_calculator and not native_icd10 and not native_document and (set(snapshot) != {"title","description"} or not material.legacy_key):
         raise ValidationError("Неподдерживаемый формат редакции или отсутствует компонент отображения.")
     material.title = snapshot["title"]
     material.description = snapshot["description"]
