@@ -5,3 +5,5 @@ CSRF_COOKIE_SECURE = True
 WAGTAILADMIN_BASE_URL = os.environ["WAGTAILADMIN_BASE_URL"]
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+PULSE_DEV_DRAFTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "").strip() == "dev.pulse-air.ru"
