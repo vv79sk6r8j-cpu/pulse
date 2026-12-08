@@ -164,7 +164,20 @@ def localized_app_list(self, request, app_label=None):
                 (app["app_label"], model["object_name"]), model["name"]
             )
         app["models"].sort(key=lambda model: model["name"])
-    return sorted(app_list, key=lambda app: app["name"])
+    # Keep native app URLs intact; combine the two groups on the full index/sidebar only.
+    if app_label is None:
+        core = next((app for app in app_list if app["app_label"] == "core"), None)
+        auth = next((app for app in app_list if app["app_label"] == "auth"), None)
+        if core and auth:
+            core["models"].extend(auth["models"])
+            app_list.remove(auth)
+            order = {"User": 0, "Group": 1, "Permission": 2, "Section": 3}
+            core["models"].sort(key=lambda model: order.get(model["object_name"], 99))
+    order = ("core", "auth", "clinical_content", "calculators", "pocus", "documents",
+             "references", "relations", "banners", "stories", "surveys", "feedback",
+             "billing", "wagtaildocs", "wagtailimages", "taggit")
+    rank = {label: index for index, label in enumerate(order)}
+    return sorted(app_list, key=lambda app: (rank.get(app["app_label"], 99), app["name"]))
 
 
 admin.site.get_app_list = MethodType(localized_app_list, admin.site)
