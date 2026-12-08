@@ -28,8 +28,15 @@ class ICD10Dataset(models.Model):
             raise ValidationError({"revision": "Expected a reference revision."})
 
 
+    def __str__(self):
+        return f"МКБ-10 — {self.source_edition}"
+
+
 class ICD10Identity(models.Model):
     key = models.CharField(max_length=150, unique=True)
+
+    def __str__(self):
+        return self.key
 
 
 class ICD10Node(models.Model):
@@ -85,6 +92,10 @@ class KESRegion(models.Model):
     enabled = models.BooleanField(default=False)
 
 
+    def __str__(self):
+        return self.title
+
+
 class KESDataset(models.Model):
     revision = models.OneToOneField("relations.RevisionRecord", on_delete=models.PROTECT,
                                     related_name="kes_dataset")
@@ -100,6 +111,10 @@ class KESDataset(models.Model):
         super().clean()
         if self.revision_id and self.revision.namespace != "references":
             raise ValidationError({"revision": "Expected a reference revision."})
+
+
+    def __str__(self):
+        return f"{self.region} — {self.year} ({self.source_edition})"
 
 
 class KESGroup(models.Model):
@@ -123,6 +138,10 @@ class KESGroup(models.Model):
             models.CheckConstraint(condition=models.Q(effective_to__gte=models.F("effective_from")),
                                    name="kes_valid_period"),
         ]
+
+
+    def __str__(self):
+        return self.title
 
 
 class KESEntry(models.Model):
