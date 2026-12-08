@@ -21,7 +21,25 @@ class SuperuserOnlyMixin:
         return request.user.is_superuser
 
 
+from django import forms
+from django.conf import settings
+from zoneinfo import available_timezones
+
+
+class SystemProfileForm(forms.ModelForm):
+    preferred_language = forms.ChoiceField(label="Предпочтительный язык", required=False,
+        choices=[("", "По умолчанию")] + list(settings.LANGUAGES))
+    current_time_zone = forms.ChoiceField(label="Текущий часовой пояс", required=False,
+        choices=[("", "По умолчанию")] + [(zone, zone) for zone in sorted(available_timezones())])
+
+    class Meta:
+        model = apps.get_model("wagtailusers", "UserProfile")
+        exclude = ("dismissibles",)
+
+
 class WagtailProfileInline(admin.StackedInline):
+    form = SystemProfileForm
+    exclude = ("dismissibles",)
     model = apps.get_model("wagtailusers", "UserProfile")
     fk_name = "user"
     verbose_name = "Профиль и предпочтения TWIX"
