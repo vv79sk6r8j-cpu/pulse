@@ -1,36 +1,36 @@
 {% extends "wagtailadmin/base.html" %}
 {% block titletag %}Клиническая валидация{% endblock %}
+{% block extra_css %}{{ block.super }}<style>.pulse-review{max-width:1200px;margin:auto}.pulse-review section,.pulse-review details{border:1px solid var(--w-color-border-furniture,#aaa);border-radius:8px;padding:1rem;margin:1rem 0}.pulse-review summary{cursor:pointer;font-weight:600}.pulse-review td{overflow-wrap:anywhere;white-space:pre-wrap}.pulse-review .button{margin:.25rem}.pulse-review h3{margin-top:0}</style>{% endblock %}
 {% block content %}
-{% include "relations/availability.html" %}
 {% include "wagtailadmin/shared/header.html" with title="Клиническая валидация" %}
-<div class="nice-padding">
+<div class="nice-padding pulse-review">
+{% include "relations/availability.html" %}
 <p><a href="{% url 'pulse_material_card' revision.namespace revision.material_id %}">Карточка материала</a></p>
 <h2>{{ revision.version }} — {{ revision.get_status_display }}</h2>
-<p>{{ revision.namespace }} / {{ revision.material_id }}</p>
-<h3>Техническое описание изменений</h3><p>{{ revision.changelog_internal|linebreaksbr }}</p>
-<h3>Публичное описание изменений</h3><p>{{ revision.changelog_public|linebreaksbr }}</p>
+<section><h3>Материал редакции</h3><p>{{ revision.snapshot.title }}</p><p>{{ revision.snapshot.description|default:"—"|linebreaksbr }}</p>{% if revision.namespace == "calculators" or revision.namespace == "clinical_content" %}<a class="button button-secondary" href="{% url 'pulse_revision_preview' revision.pk %}">Предпросмотр редакции</a>{% endif %}</section>
+<details><summary>Управление материалом и сравнение редакций</summary>
 <a class="button button-secondary" href="{% url 'pulse_revision_compare' revision.namespace revision.material_id %}?right={{ revision.pk }}">Сравнить редакции</a>
 {% if perms.relations.block_revisionrecord %}<p><a class="button button-secondary" href="{% url 'pulse_material_block' revision.namespace revision.material_id %}">Клиническая блокировка материала</a></p>{% endif %}
 {% if revision.status == "validated" and perms.relations.publish_revisionrecord and perms.relations.unblock_revisionrecord %}<p><a class="button button-secondary" href="{% url 'pulse_material_unblock' revision.pk %}">Публикация со снятием клинической блокировки</a></p>{% endif %}
 {% if perms.relations.manage_material_visibility %}<p><a class="button button-secondary" href="{% url 'pulse_material_visibility' revision.namespace revision.material_id %}">Административная видимость</a></p>{% endif %}
 {% if perms.relations.archive_material %}<p><a class="button button-secondary" href="{% url 'pulse_material_archive' revision.namespace revision.material_id %}">Архивирование материала</a></p>{% endif %}
 {% if revision.status == "validated" and revision.restored_from_id and perms.relations.restore_archived_material and perms.relations.publish_revisionrecord %}<p><a class="button" href="{% url 'pulse_restore_publish' revision.pk %}">Публикация с восстановлением</a></p>{% endif %}
-<h3>Описание изменений</h3>
+</details><section><h3>Описание изменений</h3>
 <p>Техническое: {{ revision.changelog_internal|linebreaksbr }}</p>
 <p>Публичное: {{ revision.changelog_public|default:"—"|linebreaksbr }}</p>
 {% if can_validate %}{% if revision.status == "review" or revision.status == "validated" %}<p><a class="button button-secondary" href="{% url 'pulse_review_changelog' revision.pk %}">Редактировать описание изменений</a></p>{% endif %}{% endif %}
-<h3>Содержимое редакции</h3><pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{ revision.snapshot }}</pre>
+</section><section><h3>Содержимое редакции</h3>{% if revision.snapshot.calculator_texts %}<table class="listing"><thead><tr><th>Поле интерфейса</th><th>Текст</th></tr></thead><tbody>{% for key,value in revision.snapshot.calculator_texts.items %}<tr><td>{{ key }}</td><td>{{ value }}</td></tr>{% endfor %}</tbody></table>{% endif %}<details><summary>Полные данные редакции (технические)</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{ revision.snapshot }}</pre></details></section>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 {% if revision.status == "review" or revision.status == "validated" %}
-<form method="post">{% csrf_token %}
+<section><h3>Решение валидатора</h3><form method="post">{% csrf_token %}
 <label for="notes">Комментарий (обязателен при возврате на доработку)</label>
 <textarea id="notes" name="notes" rows="4">{{ notes }}</textarea>
 {% if revision.status == "review" and can_validate %}<button class="button" name="decision" value="validated">Валидировать</button>{% endif %}
 {% if revision.status == "validated" %}<p>Возврат аннулирует текущую валидацию. Перед публикацией потребуется повторная проверка.</p>{% endif %}
 <button class="button button-secondary" name="decision" value="changes">Отправить на доработку</button>
-</form>
+</form></section>
 {% endif %}
-<h3>История решений</h3>
+<section><h3>История решений</h3>
 {% for event in events %}<p>{{ event.created_at }} · {{ event.actor }} · {{ event.get_new_status_display }} — {{ event.comment }}</p>{% empty %}<p>Нет записей</p>{% endfor %}
-</div>
+</section></div>
 {% endblock %}
