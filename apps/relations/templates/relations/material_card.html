@@ -20,7 +20,7 @@
 {% if revisions %}
 <a class="button button-secondary" href="{% url 'pulse_revision_compare' namespace material.pk %}">Сравнить редакции</a>
 <div style="overflow-x:auto"><table class="listing"><thead><tr><th>Редакция</th><th>Статус</th><th>Автор</th><th>Валидатор</th><th>Создана</th><th>Действия</th></tr></thead><tbody>
-{% for r in revisions %}<tr><td>{{ r.version }}</td><td>{{ r.get_status_display }}</td><td>{{ r.author|default:"—" }}</td><td>{{ r.reviewer|default:"—" }}</td><td>{{ r.created_at }}</td><td>
+{% for r in revisions %}<tr><td>{{ r.version }}</td><td>{{ r.get_status_display }}</td><td>{{ r.author|default:"—" }}</td><td>{{ r.reviewer|default:"—" }}</td><td>{{ r.created_at }}</td><td><div class="pulse-revision-actions">
 <a href="{% url 'pulse_revision_compare' namespace material.pk %}?right={{ r.pk }}">Сравнить</a>
 {% if perms.relations.change_revisionrecord %}{% if r.status == "draft" or r.status == "changes" %}<a href="{% url 'pulse_draft_edit' r.pk %}">Редактировать</a>{% endif %}{% endif %}
 {% if perms.relations.change_revisionrecord %}{% if perms.relations.validate_revisionrecord or r.status == "validated" or r.status == "changes" %}<a href="{% url 'pulse_revision_review' r.pk %}">Просмотр / валидация</a>{% endif %}{% endif %}
@@ -28,7 +28,7 @@
 {% if material.visibility == "archived" and r.restored_from_id and perms.relations.restore_archived_material %}<a href="{% url 'pulse_restore_publish' r.pk %}">Публикация с восстановлением</a>
 {% elif material.clinical_blocked and material.visibility != "archived" and perms.relations.unblock_revisionrecord %}<a href="{% url 'pulse_material_unblock' r.pk %}">Публикация со снятием блокировки</a>{% elif not material.clinical_blocked and material.visibility != "archived" %}<a href="{% url 'pulse_revision_publish' r.pk %}">Опубликовать редакцию</a>{% endif %}
 {% endif %}
-</td></tr>{% endfor %}
+</div></td></tr>{% endfor %}
 </tbody></table></div>
 {% else %}<p>История редакций ещё не создана.</p>{% endif %}
 </div>

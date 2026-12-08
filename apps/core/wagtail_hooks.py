@@ -43,12 +43,12 @@ def organize_pulse_menu(request, menu_items):
             menu_items.append(SubmenuMenuItem(label, Menu(items=visible),
                 name=name, icon_name=icon, order=order))
     from wagtail.snippets.models import get_snippet_models
-    labels = {"clinical_content": "Теория", "calculators": "Шкалы и расчёты",
+    labels = {"clinical_content": "Статьи", "calculators": "Шкалы и расчёты",
               "pocus": "POCUS", "documents": "Документы", "references": "Справочники"}
     content = []
     for app_label, label in labels.items():
         for model in get_snippet_models():
-            if model._meta.app_label != app_label:
+            if model._meta.app_label != app_label or (app_label == "references" and model._meta.model_name != "reference"):
                 continue
             opts = model._meta
             content.append(PermissionMenuItem(label,
@@ -74,3 +74,65 @@ def organize_pulse_menu(request, menu_items):
     if request.user.is_superuser:
         menu_items.append(MenuItem("Django Admin", reverse("admin:index"),
             name="pulse-system-admin", icon_name="cog", order=995))
+
+    # Move existing reference tools, preserving their permission checks.
+    reference_urls = {
+        "МКБ-10": [("pulse_icd10_import", "Импорт"), ("pulse_icd10_rights", "Права на источник"), ("pulse_icd10_codability", "Кодирование"), ("pulse_icd10_report", "Отчёт")],
+        "КЭС": [("pulse_kes_import", "Импорт")],
+    }
+    reference_groups = []
+    for label, urls in reference_urls.items():
+        children = []
+        for route, title in urls:
+            for item in list(menu_items):
+                if getattr(item, "url", None) == reverse(route):
+                    menu_items.remove(item)
+                    item.label = title
+                    if item.is_shown(request):
+                        children.append(item)
+        if label == "КЭС":
+            for item in list(menu_items):
+                if item.label == "Регионы КЭС":
+                    menu_items.remove(item)
+                    if item.is_shown(request):
+                        item.label = "Регионы"
+                        children.append(item)
+        if children:
+            reference_groups.append(SubmenuMenuItem(label, Menu(items=children),
+                name="pulse-reference-" + ("icd10" if label == "МКБ-10" else "kes"), icon_name="list-ul"))
+    group("Работа со справочниками", "pulse-reference-tools", "list-ul", 125, reference_groups)
+    if content:
+        menu_items[:] = [item for item in menu_items if item.name != "snippets"]
+
+
+from django.templatetags.static import static
+from django.utils.html import format_html
+from django.template.loader import render_to_string
+from django.db.models import Count
+
+@hooks.register("insert_global_admin_css")
+def twix_css():
+    return format_html('<link rel="stylesheet" href="{}">', static("pulse/twix.css"))
+
+class PulseDashboardPanel:
+    order = 10
+
+    def render_html(self, parent_context):
+        from apps.relations.editorial import RevisionRecord
+        from apps.relations.admin_views import MATERIAL_TYPES
+        request = parent_context["request"]
+        user = request.user
+        rows = []
+        if user.has_perm("relations.view_revisionrecord"):
+            namespaces = [key for key, (model, label) in MATERIAL_TYPES.items()
+                          if user.has_perm(f"{key}.view_{model.lower()}")]
+            qs = RevisionRecord.objects.filter(namespace__in=namespaces)
+            if not (user.is_superuser or user.has_perm("relations.validate_revisionrecord")):
+                qs = qs.filter(author=user)
+            counts = dict(qs.order_by().values_list("status").annotate(total=Count("pk")))
+            rows = [(label, counts.get(key, 0)) for key, label in RevisionRecord.Status.choices]
+        return render_to_string("core/twix_dashboard.html", {"rows": rows}, request=request)
+
+@hooks.register("construct_homepage_panels")
+def pulse_dashboard(request, panels):
+    panels[:] = [PulseDashboardPanel()]

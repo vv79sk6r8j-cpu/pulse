@@ -1,0 +1,10 @@
+/* Shared TWIX presentation; no changes to public site. */
+.pulse-dashboard { margin: 1.5rem 0; }
+.pulse-dashboard-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:1rem; margin:1rem 0; }
+.pulse-dashboard-stat { display:flex; flex-direction:column; gap:.5rem; border:1px solid var(--w-color-border-furniture); border-radius:8px; padding:1rem; }
+.pulse-dashboard-stat strong { font-size:2rem; }
+.pulse-revision-actions { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
+.pulse-revision-actions a { border:1px solid currentColor; border-radius:4px; padding:.35rem .65rem; }
+.sidebar { scrollbar-gutter:stable; }
+footer .actions { box-shadow:none; }
+.nice-padding textarea:not([rows]) { min-height:6rem; }
