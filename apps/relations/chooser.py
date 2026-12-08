@@ -1,6 +1,7 @@
 from django.apps import apps
 from django.db.models import Q
 from django.http import JsonResponse
+from django.urls import reverse
 from django.views.decorators.http import require_GET
 from .availability import MODELS, material_availability
 
@@ -29,5 +30,5 @@ def material_search(request):
             match = Q(pk=int(term))
         for item in model.objects.filter(match).order_by("title","pk")[:20]:
             availability = material_availability(key,item.pk)
-            results.append({"namespace":key,"id":item.pk,"title":item.title,"slug":item.slug,"url":f"/{PREFIXES[key]}/{item.slug}/","status":str(item.effective_status),"available":availability["available"]})
+            results.append({"admin_url":reverse("pulse_material_card",args=[key,item.pk]),"namespace":key,"id":item.pk,"title":item.title,"slug":item.slug,"url":f"/{PREFIXES[key]}/{item.slug}/","status":str(item.effective_status),"available":availability["available"]})
     return JsonResponse({"results":results[:100]})

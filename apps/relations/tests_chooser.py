@@ -45,3 +45,9 @@ class MaterialSearchTests(TestCase):
         self.assertEqual(len({x["url"] for x in results}),2)
         with self.assertRaises(IntegrityError), transaction.atomic():
             Calculator.objects.create(title="Duplicate slug",slug=self.calc.slug,published=False)
+
+    def test_twix_search_links_to_material_card(self):
+        response = self.client.get(reverse("pulse_twix_search"), {"q": "oxygen-chooser-test"})
+        self.assertContains(response, reverse("pulse_material_card", args=["calculators", self.calc.pk]))
+        self.assertContains(response, self.calc.title)
+        self.assertNotContains(response, self.article.title)

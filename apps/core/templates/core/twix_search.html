@@ -1,0 +1,17 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}Поиск по PULSE{% endblock %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title="Поиск по PULSE" icon="search" %}
+<div class="nice-padding">
+<form method="get" role="search">
+<label for="pulse-search-query">Название, URL-идентификатор или ID материала</label>
+<div class="pulse-search-form"><input id="pulse-search-query" type="search" name="q" value="{{ query }}" maxlength="200" required><button class="button" type="submit">Найти</button></div>
+</form>
+{% if query %}
+<h2>Результаты поиска</h2>
+{% if results %}<table class="listing"><thead><tr><th>ID</th><th>Материал</th><th>URL-идентификатор</th><th>Доступен на сайте</th></tr></thead><tbody>
+{% for item in results %}<tr><td>{{ item.id }}</td><td><a href="{{ item.admin_url }}">{{ item.title }}</a></td><td>{{ item.slug }}</td><td>{{ item.available|yesno:"Да,Нет" }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p>Материалы не найдены.</p>{% endif %}
+{% endif %}
+</div>
+{% endblock %}

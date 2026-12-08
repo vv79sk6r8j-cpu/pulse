@@ -175,3 +175,25 @@ def pulse_personal_urls():
 def pulse_personal_menu():
     return MenuItem("Мой профиль", reverse("pulse_personal"), name="pulse-personal",
                     icon_name="user", order=980)
+
+
+@require_http_methods(["GET"])
+def pulse_search_view(request):
+    from django.core.exceptions import PermissionDenied
+    from apps.relations.chooser import material_search
+    import json
+    if not request.user.has_perm("relations.view_revisionrecord"):
+        raise PermissionDenied
+    query = request.GET.get("q", "").strip()[:200]
+    results = json.loads(material_search(request).content)["results"] if query else []
+    return render(request, "core/twix_search.html", {"query": query, "results": results})
+
+@hooks.register("register_admin_urls")
+def pulse_search_urls():
+    return [path("pulse-search/", pulse_search_view, name="pulse_twix_search")]
+
+@hooks.register("register_admin_menu_item")
+def pulse_search_menu():
+    return PermissionMenuItem("Поиск по PULSE", reverse("pulse_twix_search"),
+        name="pulse-search", icon_name="search", order=5,
+        permissions=("relations.view_revisionrecord",))

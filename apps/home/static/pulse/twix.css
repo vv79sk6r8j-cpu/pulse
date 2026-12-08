@@ -16,3 +16,6 @@ footer .actions { box-shadow:none; }
 .pulse-personal-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:1rem; margin-bottom:1.5rem; }
 .pulse-personal-field label { display:inline-block; margin-bottom:.35rem; }
 .pulse-personal-field input,.pulse-personal-field select { width:100%; }
+
+.pulse-search-form { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; margin:.75rem 0 1.5rem; }
+.pulse-search-form input { flex:1 1 240px; min-width:0; }
