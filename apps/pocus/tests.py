@@ -36,13 +36,12 @@ class PocusEditorialTests(TestCase):
         revision.refresh_from_db()
         self.assertEqual(revision.status, "draft")
 
-    def test_valid_structure_can_be_reviewed_but_not_published_yet(self):
+    def test_valid_structure_can_be_reviewed_and_published(self):
         revision = self.revision(sample_protocol())
         transition_revision(revision.pk, "review", self.actor)
         transition_revision(revision.pk, "validated", self.actor)
-        with self.assertRaises(ValidationError):
-            publish_revision(revision.pk, self.actor)
+        publish_revision(revision.pk, self.actor)
         revision.refresh_from_db()
         self.material.refresh_from_db()
-        self.assertEqual(revision.status, "validated")
-        self.assertFalse(self.material.published)
+        self.assertEqual(revision.status, "published")
+        self.assertTrue(self.material.published)
