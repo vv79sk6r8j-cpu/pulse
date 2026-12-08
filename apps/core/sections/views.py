@@ -46,6 +46,14 @@ def material_page(request, key, slug):
     get_object_or_404(Section, key=key, enabled=True)
     model = apps.get_model(key, models[key])
     material = model.objects.filter(slug=slug, published=True, visibility='normal', clinical_blocked=False).first()
+    if key == "documents" and getattr(settings, "PULSE_DEV_DRAFTS", False) and request.get_host().split(":")[0] == "dev.pulse-air.ru":
+        draft_material = model.objects.filter(slug=slug, visibility="normal", clinical_blocked=False).first()
+        if draft_material:
+            from apps.relations.editorial import RevisionRecord
+            from apps.relations.preview import preview_view
+            draft = RevisionRecord.objects.filter(namespace=key, material_id=draft_material.pk, snapshot__has_key="pdf").exclude(status__in=["blocked", "archived"]).order_by("-pk").first()
+            if draft:
+                return preview_view(request, draft.pk)
     if material is None:
         history = get_object_or_404(SlugHistory, namespace=key, slug=slug)
         target = get_object_or_404(model, pk=history.material_id, published=True, visibility='normal', clinical_blocked=False)
