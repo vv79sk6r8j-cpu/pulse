@@ -21,11 +21,25 @@ class SuperuserOnlyMixin:
         return request.user.is_superuser
 
 
+class WagtailProfileInline(admin.StackedInline):
+    model = apps.get_model("wagtailusers", "UserProfile")
+    fk_name = "user"
+    verbose_name = "Профиль и предпочтения TWIX"
+    verbose_name_plural = "Профиль и предпочтения TWIX"
+    extra = 1
+    max_num = 1
+    can_delete = False
+
+
 @admin.register(User)
 class SystemUserAdmin(SuperuserOnlyMixin, UserAdmin):
     list_display = ("username", "email", "first_name", "last_name", "is_active", "is_staff", "is_superuser", "last_login")
     list_filter = ("is_active", "is_staff", "is_superuser", "groups")
     list_select_related = False
+    inlines = (WagtailProfileInline,)
+
+    def get_inlines(self, request, obj=None):
+        return self.inlines if obj is not None else ()
 
 
 admin.site.unregister(Group)
