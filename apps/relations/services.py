@@ -123,8 +123,14 @@ def publish_revision(revision_id, actor, *, unblock_reason=None, restore_reason=
     from apps.calculators.scale_registry import VERSIONED_KEYS
     versioned_calculator = revision.namespace == "calculators" and material.legacy_key in VERSIONED_KEYS and (material.legacy_key == "qSOFA" or "calculator_artifact" in snapshot or "calculator_texts" in snapshot)
     if versioned_calculator:
-        if set(snapshot) != {"title", "description", "calculator_texts", "calculator_artifact"}:
+        required = {"title", "description", "calculator_texts", "calculator_artifact"}
+        optional = {"original_name", "population", "applicability", "sources"}
+        if not required.issubset(snapshot) or set(snapshot) - required - optional:
             raise ValidationError("Неполная редакция калькулятора.")
+        limits = {"original_name": 250, "population": 2000, "applicability": 4000, "sources": 8000}
+        if any(not isinstance(snapshot[key], str) or len(snapshot[key]) > limit
+               for key, limit in limits.items() if key in snapshot):
+            raise ValidationError("Некорректная паспортная часть калькулятора.")
         from apps.calculators.revision_validation import validate_calculator_revision
         validate_calculator_revision(revision)
     elif revision.namespace == "calculators" and ("calculator_texts" in snapshot or "calculator_artifact" in snapshot):
