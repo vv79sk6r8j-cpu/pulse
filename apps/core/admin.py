@@ -65,12 +65,9 @@ class SystemUserAdmin(SuperuserOnlyMixin, UserAdmin):
     form = SystemUserChangeForm
     add_form = SystemUserCreationForm
     add_fieldsets = UserAdmin.add_fieldsets + (("Профиль", {"fields": ("specialty", "country", "region", "gender", "academic_degree")}),)
-    list_display = ("id", "username", "full_name", "email", "is_active", "is_staff", "is_superuser", "last_login")
+    list_display = ("id", "username", "last_name", "first_name", "patronymic", "email", "is_active", "is_staff", "is_superuser", "last_login")
     search_fields = ("=id", "username", "email", "first_name", "last_name", "patronymic", "phone", "telegram")
 
-    @admin.display(description="ФИО", ordering="last_name")
-    def full_name(self, obj):
-        return " ".join(filter(None, (obj.last_name, obj.first_name, obj.patronymic))) or "—"
     list_filter = ("is_active", "is_staff", "is_superuser", "groups")
     list_select_related = False
     inlines = (WagtailProfileInline,)
