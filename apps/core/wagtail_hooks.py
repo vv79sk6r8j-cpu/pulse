@@ -29,6 +29,7 @@ def core_menu():
         PermissionMenuItem("Разделы", reverse("pulse_sections:index"), name="pulse-sections", icon_name="list-ul", permissions=("core.view_section", "core.change_section")),
         PermissionMenuItem("Пользователи", reverse("wagtailusers_users:index"), name="pulse-users", icon_name="user", permissions=("core.add_user","core.change_user","core.delete_user","core.view_user")),
         PermissionMenuItem("Роли", reverse("wagtailusers_groups:index"), name="pulse-roles", icon_name="group", permissions=("auth.add_group","auth.change_group","auth.delete_group","auth.view_group")),
+        PermissionMenuItem("Права", reverse("pulse_permissions"), name="pulse-permissions", icon_name="lock", permissions=("auth.view_permission",)),
     ]
     return SubmenuMenuItem("Core", Menu(items=items), name="pulse-core", icon_name="cog", order=100)
 
@@ -204,3 +205,23 @@ def pulse_search_menu():
 @hooks.register("insert_global_admin_js")
 def twix_branding_script():
     return format_html('<script defer src="{}"></script>', static("pulse/twix-branding.js"))
+
+
+@require_http_methods(["GET"])
+def pulse_permissions_view(request):
+    from django.contrib.auth.models import Permission
+    from django.core.exceptions import PermissionDenied
+    from django.db.models import Q
+    if not request.user.has_perm("auth.view_permission"):
+        raise PermissionDenied
+    query = request.GET.get("q", "").strip()[:200]
+    permissions = Permission.objects.select_related("content_type").order_by("content_type__app_label", "content_type__model", "codename")
+    if query:
+        permissions = permissions.filter(Q(name__icontains=query) | Q(codename__icontains=query) | Q(content_type__app_label__icontains=query) | Q(content_type__model__icontains=query))
+    from django.core.paginator import Paginator
+    page = Paginator(permissions, 50).get_page(request.GET.get("page"))
+    return render(request, "core/twix_permissions.html", {"page": page, "query": query})
+
+@hooks.register("register_admin_urls")
+def pulse_permission_urls():
+    return [path("permissions/", pulse_permissions_view, name="pulse_permissions")]
