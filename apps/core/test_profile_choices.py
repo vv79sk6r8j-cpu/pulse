@@ -42,3 +42,9 @@ class ProfileChoiceTests(TestCase):
         form = PulsePersonalForm(data={"country": "invented"})
         self.assertFalse(form.is_valid())
         self.assertIn("country", form.errors)
+
+    def test_existing_foreign_region_cleared_on_save(self):
+        user = User.objects.create_user(username="foreign-profile", country="Германия", region="Москва")
+        form = PulsePersonalForm(data={"country": user.country, "region": user.region}, instance=user)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.save().region, "")
