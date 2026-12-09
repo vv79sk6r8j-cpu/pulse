@@ -197,3 +197,8 @@ def pulse_search_menu():
     return PermissionMenuItem("Поиск по PULSE", reverse("pulse_twix_search"),
         name="pulse-search", icon_name="search", order=5,
         permissions=("relations.view_revisionrecord",))
+
+
+@hooks.register("insert_global_admin_js")
+def twix_branding_script():
+    return format_html('<script defer src="{}"></script>', static("pulse/twix-branding.js"))

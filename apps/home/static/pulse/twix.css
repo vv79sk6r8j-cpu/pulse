@@ -25,3 +25,10 @@ footer .actions { box-shadow:none; }
 .pulse-field-invalid input:not([type=checkbox]), .pulse-field-invalid select, .pulse-field-invalid textarea { outline:2px solid var(--w-color-text-error,#b42318); outline-offset:-2px; }
 .pulse-form-actions { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; padding-block:1rem; border-top:1px solid var(--w-color-border-furniture); }
 .pulse-form-field .help { margin-top:.35rem; }
+
+/* Brand accents are shared by all TWIX environments. */
+.sidebar { --w-color-primary: #102d3b; --w-color-primary-200: #173d4d; background-color:#102d3b; }
+.pulse-twix-brand { display:flex; align-items:center; justify-content:center; gap:.6rem; color:#f4ffff; font-weight:800; letter-spacing:.12em; }
+.pulse-twix-brand img { flex:none; border-radius:8px; }
+.sidebar__branding:has(.pulse-twix-brand) > svg { display:none; }
+.sidebar--slim .pulse-twix-brand > span { display:none; }
