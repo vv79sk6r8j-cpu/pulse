@@ -184,7 +184,12 @@ def pulse_personal_view(request):
     avatar_form = PulseAvatarForm(request.POST if request.method == "POST" else None,
                                   request.FILES if request.method == "POST" else None,
                                   instance=profile)
-    if request.method == "POST" and form.is_valid() and avatar_form.is_valid():
+    if request.method == "POST":
+        personal_valid = form.is_valid()
+        avatar_valid = avatar_form.is_valid()
+    else:
+        personal_valid = avatar_valid = False
+    if personal_valid and avatar_valid:
         from django.db import transaction
         with transaction.atomic():
             form.save()
@@ -263,6 +268,13 @@ def pulse_users_view(request):
     users = get_user_model().objects.order_by("pk")
     if query:
         condition = Q(username__icontains=query) | Q(last_name__icontains=query) | Q(first_name__icontains=query) | Q(patronymic__icontains=query) | Q(email__icontains=query)
+        # Full-name searches match each word against any name component.
+        words = query.split()
+        if len(words) > 1:
+            full_name = Q()
+            for word in words:
+                full_name &= (Q(last_name__icontains=word) | Q(first_name__icontains=word) | Q(patronymic__icontains=word))
+            condition |= full_name
         if query.isascii() and query.isdecimal() and len(query) <= 18:
             condition |= Q(pk=int(query))
         users = users.filter(condition)
