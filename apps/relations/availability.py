@@ -41,6 +41,29 @@ def material_availability(namespace, material_id):
                     import_report__source_rights_verified=True, nodes__isnull=False).exists():
                 add("icd10_dataset", "Нет доступного проверенного набора МКБ-10",
                     "Проверить опубликованную редакцию и права на источник", "Редактор и валидатор")
-        if not material.legacy_key and not constructor and not native_kes and not native_icd10:
+        published = RevisionRecord.objects.filter(namespace=namespace, material_id=material_id,
+                                                  status="published").first()
+        snapshot = published.snapshot if published and isinstance(published.snapshot, dict) else {}
+        native_pdf = namespace == "documents" and "pdf" in snapshot
+        native_pocus = namespace == "pocus" and "protocol" in snapshot
+        if native_pdf:
+            from apps.documents.revision_pdf import verified_pdf
+            from django.core.exceptions import ValidationError
+            try:
+                verified_pdf(snapshot)
+            except ValidationError:
+                add("pdf_invalid", "PDF редакции отсутствует или повреждён",
+                    "Подготовить исправленную редакцию документа", "Редактор")
+        if native_pocus:
+            from apps.pocus.schema import validate_protocol
+            from django.core.exceptions import ValidationError
+            try:
+                protocol = validate_protocol(snapshot["protocol"])
+                if protocol.get("import_incomplete") or snapshot.get("import_incomplete"):
+                    raise ValidationError("Неполный протокол")
+            except ValidationError:
+                add("pocus_invalid", "Протокол POCUS неполный или некорректный",
+                    "Исправить структуру протокола и повторно валидировать", "Редактор и валидатор")
+        if not material.legacy_key and not constructor and not native_kes and not native_icd10 and not native_pdf and not native_pocus:
             add("renderer","Нет поддерживаемого компонента отображения","Подключить компонент отображения","Разработчик")
     return {"available":not reasons,"reasons":reasons,"title":material.title if material else ""}
