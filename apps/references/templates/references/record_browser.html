@@ -1,0 +1,15 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}{{ title }}{% endblock %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title=title icon="list-ul" %}
+<div class="nice-padding">
+<form method="get">{{ form.as_p }}<button class="button" type="submit">Найти</button></form>
+{% if dataset %}
+<p>Редакция: {{ dataset.revision }} · {{ dataset.revision.get_status_display }}. Всего найдено: {{ page.paginator.count }}.</p>
+<div style="overflow-x:auto"><table class="listing"><thead><tr><th>ID</th><th>Код</th><th>Название</th><th>Тип / группа</th>{% if icd %}<th>Допустимость кодирования</th>{% endif %}</tr></thead><tbody>
+{% for record in page %}<tr><td>{{ record.pk }}</td><td>{{ record.code }}</td><td>{{ record.title }}</td><td>{% if icd %}{{ record.get_kind_display }}{% else %}{{ record.group.title }}{% endif %}</td>{% if icd %}<td>{{ record.is_codable|yesno:"Да,Нет" }}</td>{% endif %}</tr>{% empty %}<tr><td colspan="5">Записи не найдены.</td></tr>{% endfor %}
+</tbody></table></div>
+<nav aria-label="Страницы">{% if page.has_previous %}<a href="?dataset={{ dataset.pk }}&amp;q={{ query|urlencode }}&amp;page={{ page.previous_page_number }}">Назад</a> · {% endif %}Страница {{ page.number }} из {{ page.paginator.num_pages }}{% if page.has_next %} · <a href="?dataset={{ dataset.pk }}&amp;q={{ query|urlencode }}&amp;page={{ page.next_page_number }}">Далее</a>{% endif %}</nav>
+{% endif %}
+</div>
+{% endblock %}
