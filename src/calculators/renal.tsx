@@ -24,7 +24,7 @@ export function egfr2021(age:number,creatinineMgDl:number,sex:"male"|"female"):n
 export function cockcroftGault(age:number,creatinineMgDl:number,weightKg:number,sex:"male"|"female"):number{
  return (140-age)*weightKg/(72*creatinineMgDl)*(sex==="female"?0.85:1);
 }
-export function egfrCategory(v:number){return v>=90?"С1 — Высокая и оптимальная функция почек":v>=60?"С2 — Незначительно сниженная функция почек":v>=45?"С3а — Умеренно сниженная функция почек":v>=30?"С3б — Существенно сниженная функция почек":v>=15?"С4 — Резко сниженная функция почек":"С5 — Терминальная почечная недостаточность (категория СКФ)";}
+export function egfrCategory(v:number){return v>=90?revisionText("egfr.category.1","С1 — Высокая и оптимальная функция почек"):v>=60?revisionText("egfr.category.2","С2 — Незначительно сниженная функция почек"):v>=45?revisionText("egfr.category.3","С3а — Умеренно сниженная функция почек"):v>=30?revisionText("egfr.category.4","С3б — Существенно сниженная функция почек"):v>=15?revisionText("egfr.category.5","С4 — Резко сниженная функция почек"):revisionText("egfr.category.6","С5 — Терминальная почечная недостаточность (категория СКФ)");}
 export default function RenalTool({onBack}:{onBack:()=>void}){
  const [age,setAge]=useState(""),[creatinine,setCreatinine]=useState(""),[unit,setUnit]=useState<"umol"|"mgdl">("umol"),[weight,setWeight]=useState(""),[sex,setSex]=useState<"male"|"female"|"">(""),[copied,setCopied]=useState(false),[error,setError]=useState(false);
  const [attempted,setAttempted]=useState(false);
