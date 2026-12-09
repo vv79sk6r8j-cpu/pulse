@@ -519,3 +519,50 @@ def reference_edit_urls():
         path("references/icd10/records/<int:dataset_id>/<int:record_id>/", reference_record_edit, {"kind": "icd10"}, name="pulse_icd10_record_edit"),
         path("references/kes/records/<int:dataset_id>/<int:record_id>/", reference_record_edit, {"kind": "kes"}, name="pulse_kes_record_edit"),
     ]
+
+
+@require_http_methods(["GET"])
+def reference_record_history(request, kind, dataset_id, record_id):
+    import json
+    from django.shortcuts import get_object_or_404
+    from .models import ICD10Node, KESEntry
+    if not request.user.has_perms(("references.view_reference", "relations.view_revisionrecord")):
+        raise PermissionDenied
+    icd = kind == "icd10"
+    model = ICD10Dataset if icd else KESDataset
+    slug = "icd-10" if icd else "kes"
+    dataset = get_object_or_404(model.objects.select_related("revision").filter(
+        revision__namespace="references",
+        revision__material_id__in=Reference.objects.filter(slug=slug).values("pk")), pk=dataset_id)
+    records = ICD10Node.objects.filter(dataset=dataset) if icd else KESEntry.objects.filter(group__dataset=dataset)
+    record = get_object_or_404(records, pk=record_id)
+    history = []
+    for event in dataset.revision.events.select_related("actor").order_by("-created_at", "-pk"):
+        try:
+            payload = json.loads(event.comment)
+        except (ValueError, TypeError):
+            continue
+        if not isinstance(payload, dict) or payload.get("record_id") != record.pk:
+            continue
+        if payload.get("event") not in (None, "reference_record_edit") or "before" not in payload or "after" not in payload:
+            continue
+        before, after = payload["before"], payload["after"]
+        if isinstance(before, str) and isinstance(after, str):
+            before, after = {"title": before}, {"title": after}
+        if not isinstance(before, dict) or not isinstance(after, dict):
+            continue
+        labels = {"title": "Название", "notes": "Примечания"}
+        changes = [{"label": labels.get(field, field), "before": value, "after": after.get(field)}
+                   for field, value in before.items() if value != after.get(field)]
+        history.append({"event": event, "changes": changes, "reason": payload.get("reason", "")})
+    route = "pulse_icd10_records" if icd else "pulse_kes_records"
+    return render(request, "references/record_history.html", {"record": record, "dataset": dataset,
+        "history": history, "back_url": reverse(route) + "?dataset=" + str(dataset.pk)})
+
+
+@hooks.register("register_admin_urls")
+def reference_history_urls():
+    return [
+        path("references/icd10/records/<int:dataset_id>/<int:record_id>/history/", reference_record_history, {"kind": "icd10"}, name="pulse_icd10_record_history"),
+        path("references/kes/records/<int:dataset_id>/<int:record_id>/history/", reference_record_history, {"kind": "kes"}, name="pulse_kes_record_history"),
+    ]
