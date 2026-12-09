@@ -66,7 +66,14 @@ class SystemUserAdmin(SuperuserOnlyMixin, UserAdmin):
     add_form = SystemUserCreationForm
     add_fieldsets = UserAdmin.add_fieldsets + (("Профиль", {"fields": ("specialty", "country", "region", "gender", "academic_degree")}),)
     list_display = ("id", "username", "last_name", "first_name", "patronymic", "email", "is_active", "is_staff", "is_superuser", "last_login")
-    search_fields = ("=id", "username", "email", "first_name", "last_name", "patronymic", "phone", "telegram")
+    search_fields = ("username", "email", "first_name", "last_name", "patronymic", "phone", "telegram")
+
+    def get_search_results(self, request, queryset, search_term):
+        results, distinct = super().get_search_results(request, queryset, search_term)
+        term = search_term.strip()
+        if term.isascii() and term.isdecimal() and len(term) <= 18:
+            results = results | queryset.filter(pk=int(term))
+        return results, distinct
 
     list_filter = ("is_active", "is_staff", "is_superuser", "groups")
     list_select_related = False
