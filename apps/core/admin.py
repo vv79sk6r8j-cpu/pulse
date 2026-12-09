@@ -49,8 +49,22 @@ class WagtailProfileInline(admin.StackedInline):
     can_delete = False
 
 
+from .users.profile_choices import ProfileChoicesMixin
+from django.contrib.auth.forms import UserChangeForm, UserCreationForm
+
+class SystemUserChangeForm(ProfileChoicesMixin, UserChangeForm):
+    class Meta(UserChangeForm.Meta):
+        model = User
+
+class SystemUserCreationForm(ProfileChoicesMixin, UserCreationForm):
+    class Meta(UserCreationForm.Meta):
+        model = User
+
 @admin.register(User)
 class SystemUserAdmin(SuperuserOnlyMixin, UserAdmin):
+    form = SystemUserChangeForm
+    add_form = SystemUserCreationForm
+    add_fieldsets = UserAdmin.add_fieldsets + (("Профиль", {"fields": ("specialty", "country", "region", "gender", "academic_degree")}),)
     list_display = ("username", "email", "first_name", "last_name", "is_active", "is_staff", "is_superuser", "last_login")
     list_filter = ("is_active", "is_staff", "is_superuser", "groups")
     list_select_related = False
