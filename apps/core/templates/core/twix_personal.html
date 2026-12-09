@@ -4,9 +4,11 @@
 {{ form.media }}
 {% include "wagtailadmin/shared/header.html" with title="Мой профиль" icon="user" %}
 <div class="nice-padding">
-<form method="post" class="pulse-personal-form">
+<form method="post" enctype="multipart/form-data" class="pulse-personal-form">
 {% csrf_token %}
 {{ form.non_field_errors }}
+{{ avatar_form.non_field_errors }}
+<div class="pulse-personal-field pulse-form-field">{{ avatar_form.avatar.label_tag }}{{ avatar_form.avatar }}{{ avatar_form.avatar.errors }}<p>{{ avatar_form.avatar.help_text }}</p></div>
 <p>Здесь можно изменить персональные и профессиональные данные. Настройки учётной записи и пароль доступны в <a href="{% url 'wagtailadmin_account' %}">настройках аккаунта</a>.</p>
 <div class="pulse-personal-grid">
 {% for field in form %}
