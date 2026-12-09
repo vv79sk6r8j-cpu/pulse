@@ -1,0 +1,7 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}Редактирование записи{% endblock %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title="Редактирование записи" icon="edit" %}
+<div class="nice-padding"><p>{{ dataset }} · {{ record.code }}</p>
+<form method="post">{% csrf_token %}{{ form.as_p }}<div class="pulse-form-actions"><button class="button" type="submit">Сохранить</button> <a href="{{ back_url }}">Отмена</a></div></form></div>
+{% endblock %}
