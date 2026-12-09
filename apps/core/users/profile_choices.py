@@ -222,15 +222,17 @@ class ProfileChoicesMixin:
             self.fields[name] = forms.ChoiceField(label=original.label,
                 required=original.required, choices=choices, help_text=original.help_text)
         if not self.instance.pk and "specialty" in self.fields:
-            self.initial.setdefault("specialty", DEFAULT_SPECIALTY)
+            if not self.initial.get("specialty"):
+                self.initial["specialty"] = DEFAULT_SPECIALTY
 
     class Media:
         js = ("pulse/profile-country.js",)
 
     def clean(self):
         cleaned = super().clean()
-        if cleaned.get("region") and cleaned.get("country") != "Россия":
-            if not (self.instance.pk and cleaned.get("region") == self.instance.region
-                    and cleaned.get("country") == self.instance.country):
+        if "region" in self.fields and "country" in self.fields and cleaned.get("country") != "Россия":
+            if cleaned.get("region") and not (self.instance.pk and cleaned["region"] == self.instance.region and cleaned.get("country") == self.instance.country):
                 self.add_error("region", "Субъект РФ выбирается только для России.")
+            else:
+                cleaned["region"] = ""
         return cleaned
