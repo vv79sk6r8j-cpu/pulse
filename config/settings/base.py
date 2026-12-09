@@ -57,3 +57,6 @@ STATICFILES_DIRS = [("pulse/frontend", BASE_DIR / "frontend_build")] if (BASE_DI
 
 # Expose the same personal fields in Wagtail user management.
 WAGTAIL_USER_CUSTOM_FIELDS = ["patronymic", "gender", "phone", "telegram", "country", "region", "city", "workplace", "job_title", "specialty", "academic_degree"]
+
+WAGTAIL_USER_CREATION_FORM = "apps.core.users.forms.PulseUserCreationForm"
+WAGTAIL_USER_EDIT_FORM = "apps.core.users.forms.PulseUserEditForm"
