@@ -484,9 +484,23 @@ def reference_record_edit(request, kind, dataset_id, record_id):
         if icd:
             RecordForm.base_fields["notes"] = forms.CharField(label="Примечания", required=False, max_length=20000, widget=forms.Textarea)
             initial["notes"] = record.notes
+        list_labels = {"inclusions": "Включения", "exclusions": "Исключения",
+                       "cross_references": "Перекрёстные ссылки", "synonyms": "Синонимы"} if icd else {
+                       "nomenclature_codes": "Коды номенклатуры медицинских услуг"}
+
+        class StringListField(forms.JSONField):
+            def validate(self, value):
+                super().validate(value)
+                if not isinstance(value, list) or not all(isinstance(item, str) and item.strip() for item in value):
+                    raise forms.ValidationError("Введите JSON-массив непустых строк, например [\"значение\"], или [].")
+
+        for field, label in list_labels.items():
+            RecordForm.base_fields[field] = StringListField(label=label, required=False, widget=forms.Textarea,
+                help_text="Список строк в формате JSON. Пустой список: [].")
+            initial[field] = getattr(record, field)
         form = RecordForm(request.POST if request.method == "POST" else None, initial=initial)
         if request.method == "POST" and form.is_valid():
-            fields = ["title", "notes"] if icd else ["title"]
+            fields = (["title", "notes"] if icd else ["title"]) + list(list_labels)
             before = {field: getattr(record, field) for field in fields}
             after = {field: form.cleaned_data[field] for field in fields}
             if before != after:
@@ -551,7 +565,9 @@ def reference_record_history(request, kind, dataset_id, record_id):
             before, after = {"title": before}, {"title": after}
         if not isinstance(before, dict) or not isinstance(after, dict):
             continue
-        labels = {"title": "Название", "notes": "Примечания"}
+        labels = {"title": "Название", "notes": "Примечания", "inclusions": "Включения",
+                  "exclusions": "Исключения", "cross_references": "Перекрёстные ссылки",
+                  "synonyms": "Синонимы", "nomenclature_codes": "Коды номенклатуры медицинских услуг"}
         changes = [{"label": labels.get(field, field), "before": value, "after": after.get(field)}
                    for field, value in before.items() if value != after.get(field)]
         history.append({"event": event, "changes": changes, "reason": payload.get("reason", "")})
