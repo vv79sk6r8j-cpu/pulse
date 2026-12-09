@@ -7,7 +7,7 @@
 <form method="post" class="pulse-personal-form">
 {% csrf_token %}
 {{ form.non_field_errors }}
-<p class="pulse-required-note"><span class="pulse-required" aria-hidden="true">*</span> — обязательные поля.</p>
+<p>Здесь можно изменить персональные и профессиональные данные. Настройки учётной записи и пароль доступны в <a href="{% url 'wagtailadmin_account' %}">настройках аккаунта</a>.</p>
 <div class="pulse-personal-grid">
 {% for field in form %}
 <div class="pulse-personal-field pulse-form-field{% if field.errors %} pulse-field-invalid{% endif %}">{{ field.label_tag }}{% if field.field.required %}<span class="pulse-required" aria-hidden="true"> *</span>{% endif %}{{ field }}{{ field.errors }}{% if field.help_text %}<p>{{ field.help_text }}</p>{% endif %}</div>
