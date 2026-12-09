@@ -1,6 +1,6 @@
 import { revisionText } from "../scales/revision-text";
-import catalog from "../../apps/calculators/text_catalog.json";
-const text = (key: keyof typeof catalog.RASS): string => revisionText(key, catalog.RASS[key]);
+import catalog from "./rass.texts.json";
+const text = (key: keyof typeof catalog): string => revisionText(key, catalog[key]);
 export const rassMeta = {
   validation: {score:{required:true}},
   category: text("category"),

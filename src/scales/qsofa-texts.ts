@@ -1,4 +1,4 @@
-import catalog from "../../apps/calculators/text_catalog.json";
+import catalog from "./qsofa.texts.json";
 
-export const qsofaTexts = catalog.qSOFA;
+export const qsofaTexts = catalog;
 export type QsofaTexts = typeof qsofaTexts;

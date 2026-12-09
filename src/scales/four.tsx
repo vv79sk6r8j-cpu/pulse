@@ -1,6 +1,6 @@
 import { revisionText } from "../scales/revision-text";
-import catalog from "../../apps/calculators/text_catalog.json";
-const fourText = (key: keyof typeof catalog.FOUR): string => revisionText(key, catalog.FOUR[key]);
+import catalog from "./four.texts.json";
+const fourText = (key: keyof typeof catalog): string => revisionText(key, catalog[key]);
 import {FieldFeedback} from "../components/NumericInputWithUnit";
 import { useState } from "react";
 import { ArrowLeft, Check, Copy } from "lucide-react";

@@ -1,6 +1,6 @@
 import { revisionText } from "../scales/revision-text";
-import catalog from "../../apps/calculators/text_catalog.json";
-const renalText = (key: keyof typeof catalog.Renal): string => revisionText(key, catalog.Renal[key]);
+import catalog from "./renal.texts.json";
+const renalText = (key: keyof typeof catalog): string => revisionText(key, catalog[key]);
 import { UnitFieldFrame, UnitSuffix, numericInputStyle, unitSelectStyle, parseDecimal, validateNumeric, FieldFeedback, type FieldIssue } from "../components/NumericInputWithUnit";
 import { useState } from "react";
 import { ArrowLeft, Check, Copy } from "lucide-react";

@@ -1,6 +1,6 @@
 import { revisionText } from "../scales/revision-text";
-import catalog from "../../apps/calculators/text_catalog.json";
-const gcsText = (key: keyof typeof catalog.GCS): string => revisionText(key, catalog.GCS[key]);
+import catalog from "./gcs.texts.json";
+const gcsText = (key: keyof typeof catalog): string => revisionText(key, catalog[key]);
 import {FieldFeedback} from "../components/NumericInputWithUnit";
 import { useState } from "react";
 import { ArrowLeft, Check, Copy } from "lucide-react";

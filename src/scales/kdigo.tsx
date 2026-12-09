@@ -1,6 +1,6 @@
 import { revisionText } from "../scales/revision-text";
-import catalog from "../../apps/calculators/text_catalog.json";
-const kdigoText = (key: keyof typeof catalog.KDIGO): string => revisionText(key, catalog.KDIGO[key]);
+import catalog from "./kdigo.texts.json";
+const kdigoText = (key: keyof typeof catalog): string => revisionText(key, catalog[key]);
 import {useState} from "react";
 import {ArrowLeft} from "lucide-react";
 import {UnitFieldFrame,UnitSuffix,numericInputStyle,unitSelectStyle,parseDecimal,validateNumeric,FieldFeedback} from "../components/NumericInputWithUnit";

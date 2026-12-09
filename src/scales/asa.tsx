@@ -1,6 +1,6 @@
 import { revisionText } from "../scales/revision-text";
-import catalog from "../../apps/calculators/text_catalog.json";
-const asaText = (key: keyof typeof catalog.ASA): string => revisionText(key, catalog.ASA[key]);
+import catalog from "./asa.texts.json";
+const asaText = (key: keyof typeof catalog): string => revisionText(key, catalog[key]);
 import {FieldFeedback} from "../components/NumericInputWithUnit";
 import { useState } from "react";
 import { ArrowLeft, Check, Copy } from "lucide-react";
