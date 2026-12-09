@@ -33,6 +33,14 @@ def material_availability(namespace, material_id):
                     import_report__source_rights_verified=True).exists():
                 add("kes_dataset", "Нет доступного проверенного набора КЭС",
                     "Проверить редакцию и доступность региона", "Администратор")
-        if not material.legacy_key and not constructor and not native_kes:
+        native_icd10 = namespace == "references" and material.slug == "icd-10"
+        if native_icd10:
+            from apps.references.models import ICD10Dataset
+            if not ICD10Dataset.objects.filter(revision__namespace=namespace,
+                    revision__material_id=material_id, revision__status="published",
+                    import_report__source_rights_verified=True, nodes__isnull=False).exists():
+                add("icd10_dataset", "Нет доступного проверенного набора МКБ-10",
+                    "Проверить опубликованную редакцию и права на источник", "Редактор и валидатор")
+        if not material.legacy_key and not constructor and not native_kes and not native_icd10:
             add("renderer","Нет поддерживаемого компонента отображения","Подключить компонент отображения","Разработчик")
     return {"available":not reasons,"reasons":reasons,"title":material.title if material else ""}
