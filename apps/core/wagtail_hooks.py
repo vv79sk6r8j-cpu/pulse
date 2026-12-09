@@ -78,8 +78,8 @@ def organize_pulse_menu(request, menu_items):
 
     # Move existing reference tools, preserving their permission checks.
     reference_urls = {
-        "МКБ-10": [("pulse_icd10_import", "Импорт"), ("pulse_icd10_rights", "Права на источник"), ("pulse_icd10_codability", "Кодирование"), ("pulse_icd10_report", "Отчёт")],
-        "КЭС": [("pulse_kes_import", "Импорт")],
+        "МКБ-10": [("pulse_icd10_records", "Записи"), ("pulse_icd10_import", "Импорт"), ("pulse_icd10_rights", "Права на источник"), ("pulse_icd10_codability", "Кодирование"), ("pulse_icd10_report", "Отчёт")],
+        "КЭС": [("pulse_kes_records", "Записи"), ("pulse_kes_import", "Импорт")],
     }
     reference_groups = []
     for label, urls in reference_urls.items():
