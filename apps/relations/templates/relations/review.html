@@ -5,7 +5,7 @@
 {% include "wagtailadmin/shared/header.html" with title="Клиническая валидация" %}
 <div class="nice-padding pulse-review">
 {% include "relations/availability.html" %}
-<p><a href="{% url 'pulse_material_card' revision.namespace revision.material_id %}">Карточка материала</a></p>
+<p>{% if can_validate %}<a href="{% url 'pulse_review_queue' %}">К очереди валидации</a> · {% endif %}<a href="{% url 'pulse_material_card' revision.namespace revision.material_id %}">Карточка материала</a></p>
 <h2>{{ revision.version }} — {{ revision.get_status_display }}</h2>
 <section><h3>Материал редакции</h3><p>{{ revision.snapshot.title }}</p><p>{{ revision.snapshot.description|default:"—"|linebreaksbr }}</p>{% if revision.namespace == "calculators" or revision.namespace == "clinical_content" or revision.snapshot.pdf or revision.namespace == "pocus" or revision.namespace == "references" %}<a class="button button-secondary" href="{% url 'pulse_revision_preview' revision.pk %}">Предпросмотр редакции</a>{% endif %}</section>
 <details><summary>Управление материалом и сравнение редакций</summary>
@@ -21,6 +21,7 @@
 {% if can_validate %}{% if revision.status == "review" or revision.status == "validated" %}<p><a class="button button-secondary" href="{% url 'pulse_review_changelog' revision.pk %}">Редактировать описание изменений</a></p>{% endif %}{% endif %}
 </section><section><h3>Содержимое редакции</h3>{% if revision.namespace == "calculators" %}<h4>Все сохранённые тексты калькулятора</h4><p>Количество полей: {{ revision.snapshot.calculator_texts|length }}. Включены также условные сообщения, если они сохранены в редакции.</p>{% endif %}{% if revision.snapshot.calculator_texts %}<table class="listing"><thead><tr><th>Идентификатор текста</th><th>Текст</th></tr></thead><tbody>{% for key,value in revision.snapshot.calculator_texts.items %}<tr><td>{{ key }}</td><td>{{ value|default_if_none:"—" }}</td></tr>{% endfor %}</tbody></table>{% elif revision.namespace == "calculators" %}<p role="alert">Тексты калькулятора отсутствуют в снимке редакции. Полнота клинической проверки не подтверждена.</p>{% endif %}<details><summary>Полные данные редакции (технические)</summary>{% if revision.snapshot.pdf %}<p>{{ revision.snapshot.pdf.filename }} · SHA-256: {{ revision.snapshot.pdf.sha256 }}</p>{% else %}<pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{ revision.snapshot }}</pre>{% endif %}</details></section>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if revision.status != "review" and revision.status != "validated" %}<p>Решение по валидации недоступно: текущий статус — {{ revision.get_status_display }}.</p>{% endif %}
 {% if revision.status == "review" or revision.status == "validated" %}
 <section><h3>Решение валидатора</h3><form method="post">{% csrf_token %}
 <label for="notes">Комментарий (обязателен при возврате на доработку)</label>

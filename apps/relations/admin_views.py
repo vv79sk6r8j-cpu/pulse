@@ -34,6 +34,9 @@ from .availability import material_availability
 @require_http_methods(["GET","POST"])
 def review_view(request, revision_id):
     revision = get_object_or_404(RevisionRecord, pk=revision_id)
+    material_type = MATERIAL_TYPES.get(revision.namespace)
+    if not material_type or not request.user.has_perm(f"{revision.namespace}.view_{material_type[0].lower()}"):
+        raise PermissionDenied
     can_validate = request.user.has_perm("relations.validate_revisionrecord")
     if not can_validate and revision.status not in ("validated", "changes"):
         return HttpResponseForbidden()
