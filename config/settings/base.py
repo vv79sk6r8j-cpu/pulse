@@ -54,3 +54,6 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 WAGTAIL_SITE_NAME = "PULSE"
 
 STATICFILES_DIRS = [("pulse/frontend", BASE_DIR / "frontend_build")] if (BASE_DIR / "frontend_build").is_dir() else []
+
+# Expose the same personal fields in Wagtail user management.
+WAGTAIL_USER_CUSTOM_FIELDS = ["patronymic", "gender", "phone", "telegram", "country", "region", "city", "workplace", "job_title", "specialty", "academic_degree"]
