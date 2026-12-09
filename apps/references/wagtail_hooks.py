@@ -477,16 +477,16 @@ def reference_record_edit(request, kind, dataset_id, record_id):
         record = get_object_or_404(records.select_for_update(), pk=record_id)
 
         class RecordForm(forms.Form):
-            title = forms.CharField(label="Название", max_length=500 if icd else 4000, widget=forms.Textarea)
+            title = forms.CharField(label="Название", max_length=500 if icd else 4000, strip=False, widget=forms.Textarea)
             reason = forms.CharField(label="Обоснование изменения", max_length=2000, widget=forms.Textarea)
             expected_state = forms.CharField(widget=forms.HiddenInput)
 
         from django.utils.crypto import salted_hmac
         state_fields = ["title", "notes", "inclusions", "exclusions", "cross_references", "synonyms"] if icd else ["title", "nomenclature_codes"]
-        state = salted_hmac("twix.reference.edit", json.dumps([dataset.pk, record.pk, {field: getattr(record, field) for field in state_fields}], sort_keys=True, ensure_ascii=False)).hexdigest()
+        state = salted_hmac("twix.reference.edit", json.dumps([kind, revision.pk, dataset.pk, record.pk, {field: getattr(record, field) for field in state_fields}], sort_keys=True, ensure_ascii=False)).hexdigest()
         initial = {"title": record.title, "expected_state": state}
         if icd:
-            RecordForm.base_fields["notes"] = forms.CharField(label="Примечания", required=False, max_length=20000, widget=forms.Textarea)
+            RecordForm.base_fields["notes"] = forms.CharField(label="Примечания", required=False, max_length=20000, strip=False, widget=forms.Textarea)
             initial["notes"] = record.notes
         list_labels = {"inclusions": "Включения", "exclusions": "Исключения",
                        "cross_references": "Перекрёстные ссылки", "synonyms": "Синонимы"} if icd else {
@@ -507,6 +507,13 @@ def reference_record_edit(request, kind, dataset_id, record_id):
             fields = (["title", "notes"] if icd else ["title"]) + list(list_labels)
             before = {field: getattr(record, field) for field in fields}
             after = {field: form.cleaned_data[field] for field in fields}
+            for field in ("title", "notes") if icd else ("title",):
+                if after[field].replace("\r\n", "\n") == before[field].replace("\r\n", "\n"):
+                    after[field] = before[field]
+            if not after["title"].strip():
+                form.add_error("title", "Название не может состоять только из пробелов.")
+                return render(request, "references/record_edit.html", {"form": form, "record": record,
+                    "dataset": dataset, "back_url": reverse(route) + "?dataset=" + str(dataset.pk)})
             for field in list_labels:
                 raw = after[field]
                 # Preserve imported multiline values when the editor leaves them unchanged.
