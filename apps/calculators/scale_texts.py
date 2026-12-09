@@ -246,3 +246,15 @@ SCALE_TEXTS = {
         "copyLabel": "Копировать результат"
     }
 }
+
+
+# Transitional compatibility: retain keys used by older verified bundles.
+# The shared dictionary is authoritative for migrated source labels.
+import json
+from pathlib import Path
+
+with Path(__file__).with_name("text_catalog.json").open(encoding="utf-8") as catalog_file:
+    TEXT_CATALOG = json.load(catalog_file)
+
+for tool_key, entries in TEXT_CATALOG.items():
+    SCALE_TEXTS.setdefault(tool_key, {}).update(entries)
