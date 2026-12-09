@@ -1,4 +1,5 @@
 from django.contrib.auth.decorators import permission_required
+from django.contrib import messages
 from django.shortcuts import render
 from django.http import Http404, HttpResponseForbidden
 from .editorial import RevisionRecord
@@ -46,6 +47,7 @@ def review_view(request, revision_id):
         except ValidationError as exc:
             error = "; ".join(exc.messages)
         else:
+            messages.success(request, "Решение по валидации сохранено.")
             return redirect("pulse_revision_review",revision_id=revision.pk)
     return render(request,"relations/review.html",{"revision":revision,"can_validate":can_validate,"error":error,"notes":request.POST.get("notes",""),"availability":material_availability(revision.namespace,revision.material_id),"events":RevisionEvent.objects.filter(revision=revision)})
 
@@ -111,6 +113,7 @@ def block_view(request, namespace, material_id):
         except PermissionDenied:
             return HttpResponseForbidden()
         else:
+            messages.success(request, "Клиническая блокировка установлена.")
             return redirect("pulse_material_block",namespace=namespace,material_id=material_id)
     return render(request,"relations/block.html",{"material":material,"revision":revision,"error":error,"availability":material_availability(namespace,material_id),"expected":str(revision.pk) if revision else "legacy"})
 
@@ -133,6 +136,7 @@ def unblock_view(request, revision_id):
         except PermissionDenied:
             return HttpResponseForbidden()
         else:
+            messages.success(request, "Клиническая блокировка снята.")
             return redirect("pulse_material_unblock",revision_id=revision.pk)
     return render(request,"relations/unblock.html",{"revision":revision,"material":material,"error":error,"availability":material_availability(revision.namespace,revision.material_id)})
 
@@ -153,6 +157,7 @@ def visibility_view(request, namespace, material_id):
         except ValidationError as exc:
             error = "; ".join(exc.messages)
         else:
+            messages.success(request, "Видимость материала изменена.")
             return redirect("pulse_material_visibility",namespace=namespace,material_id=material_id)
     return render(request,"relations/visibility.html",{"material":material,"error":error,"availability":material_availability(namespace,material_id),"events":MaterialVisibilityEvent.objects.filter(namespace=namespace,material_id=material_id).order_by("-created_at","-pk")})
 
@@ -172,6 +177,7 @@ def archive_view(request, namespace, material_id):
         except ValidationError as exc:
             error = "; ".join(exc.messages)
         else:
+            messages.success(request, "Материал архивирован.")
             return redirect("pulse_material_archive",namespace=namespace,material_id=material_id)
     return render(request,"relations/archive.html",{"namespace":namespace,"material":material,"error":error,"availability":material_availability(namespace,material_id)})
 
@@ -196,6 +202,7 @@ def restore_view(request, namespace, material_id):
         except ValidationError as exc:
             error = "; ".join(exc.messages)
         else:
+            messages.success(request, "Создана редакция на основе выбранной версии.")
             return redirect("pulse_revision_compare",namespace=namespace,material_id=material_id)
     return render(request,"relations/restore.html",{"material":material,"sources":sources,"error":error,"availability":material_availability(namespace,material_id)})
 
@@ -215,6 +222,7 @@ def restore_publish_view(request, revision_id):
         except PermissionDenied:
             return HttpResponseForbidden()
         else:
+            messages.success(request, "Восстановление опубликованной версии выполнено.")
             return redirect("pulse_restore_publish",revision_id=revision.pk)
     return render(request,"relations/restore_publish.html",{"material":material,"revision":revision,"error":error,"availability":material_availability(revision.namespace,revision.material_id)})
 
@@ -318,7 +326,6 @@ def draft_edit_view(request, revision_id):
     if (is_qsofa or is_scale) and request.method == "POST" and request.POST.get("action") in ("candidate_status", "candidate_import"):
         import os
         from django.conf import settings
-        from django.contrib import messages
         from django.core.exceptions import PermissionDenied
         from apps.calculators.candidate_status import find_candidate_run, import_completed_candidate
         from apps.calculators.source_build_request import source_build_request
@@ -349,7 +356,6 @@ def draft_edit_view(request, revision_id):
     if (is_qsofa or is_scale) and request.method == "POST" and request.POST.get("action") == "dispatch_candidate":
         import os
         from django.conf import settings
-        from django.contrib import messages
         from django.core.exceptions import PermissionDenied
         from apps.calculators.candidate_dispatch import dispatch_candidate
         if not request.user.has_perm("calculators.change_calculator"):
@@ -384,7 +390,6 @@ def draft_edit_view(request, revision_id):
             attach_staged_candidate(revision.pk, saved.candidate_identity, request.user)
             CandidateBuildRequest.objects.filter(pk=saved.pk, request_id=saved.request_id).delete()
         except ValidationError as exc:
-            from django.contrib import messages
             messages.error(request, "; ".join(exc.messages))
         return redirect("pulse_draft_edit", revision_id=revision.pk)
     form_class = TheoryDraftForm if revision.namespace == "clinical_content" else PocusDraftForm if revision.namespace == "pocus" else QsofaDraftForm if is_qsofa else ScaleDraftForm if is_scale else DraftForm
@@ -412,7 +417,9 @@ def draft_edit_view(request, revision_id):
             form.add_error(None,exc)
         else:
             if request.POST.get("action","").startswith("transfer:"):
+                messages.success(request, "Перенос содержимого сохранён в черновике.")
                 return redirect("pulse_draft_edit",revision_id=revision.pk)
+            messages.success(request, "Черновик отправлен на валидацию." if request.POST.get("action") == "review" else "Черновик сохранён.")
             return redirect("pulse_material_card",namespace=revision.namespace,material_id=revision.material_id)
     pocus_report = None
     pocus_variables = None
@@ -479,6 +486,7 @@ def draft_create_view(request, namespace, material_id):
         except ValidationError as exc:
             form.add_error(None,exc)
         else:
+            messages.success(request, "Черновик создан.")
             return redirect("pulse_material_card",namespace=namespace,material_id=material_id)
     return render(request,"relations/draft_edit.html",{"material":material,"form":form})
 
@@ -503,6 +511,7 @@ def review_changelog_view(request, revision_id):
         except ValidationError as exc:
             form.add_error(None,exc)
         else:
+            messages.success(request, "Описание изменений сохранено.")
             return redirect("pulse_revision_review",revision_id=revision.pk)
     return render(request,"relations/review_changelog.html",{"revision":revision,"form":form})
 
@@ -529,6 +538,7 @@ def material_create_view(request):
         except ValidationError as exc:
             form.add_error(None,ValidationError(exc.messages))
         else:
+            messages.success(request, "Материал и первая редакция созданы.")
             return redirect("pulse_material_card",namespace=revision.namespace,material_id=material.pk)
     return render(request,"relations/material_create.html",{"form":form})
 
@@ -560,5 +570,6 @@ def publish_view(request, revision_id):
         except PermissionDenied:
             return HttpResponseForbidden()
         else:
+            messages.success(request, "Редакция опубликована.")
             return redirect("pulse_material_card",namespace=revision.namespace,material_id=material.pk)
     return render(request,"relations/publish.html",{"revision":revision,"material":material,"previous":previous,"expected":revision.updated_at.isoformat(),"error":error,"availability":material_availability(revision.namespace,material.pk)})
