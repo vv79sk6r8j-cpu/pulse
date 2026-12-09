@@ -26,7 +26,13 @@ from django.conf import settings
 from zoneinfo import available_timezones
 
 
+from .users.avatar import validate_avatar
+
+
 class SystemProfileForm(forms.ModelForm):
+    def clean_avatar(self):
+        return validate_avatar(self.cleaned_data.get("avatar"))
+
     preferred_language = forms.ChoiceField(label="Предпочтительный язык", required=False,
         choices=[("", "По умолчанию")] + list(settings.LANGUAGES))
     current_time_zone = forms.ChoiceField(label="Текущий часовой пояс", required=False,
