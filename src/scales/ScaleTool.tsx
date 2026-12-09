@@ -1,4 +1,5 @@
 import {UnitFieldFrame,UnitSuffix,numericInputStyle,parseDecimal,validateNumeric,FieldFeedback,type FieldIssue} from "../components/NumericInputWithUnit";
+import QsofaTool from "./QsofaTool";
 import { useState } from "react";
 import { ArrowLeft, Check, Copy } from "lucide-react";
 import { rass, rassSource, rassMeta } from "./rass";
@@ -8,7 +9,7 @@ import { qsofaTexts, type QsofaTexts } from "./qsofa-texts";
 export type EarlyScale = "RASS" | "qSOFA";
 
 
-export default function EarlyScaleTool({kind,onBack,texts=qsofaTexts}:{kind:EarlyScale,onBack:()=>void,texts?:QsofaTexts}){
+function LegacyRassTool({kind,onBack,texts=qsofaTexts}:{kind:EarlyScale,onBack:()=>void,texts?:QsofaTexts}){
   const [rassScore,setRassScore]=useState<number|null>(null);
   const [resp,setResp]=useState("");
   const [sbp,setSbp]=useState("");
@@ -72,4 +73,8 @@ export default function EarlyScaleTool({kind,onBack,texts=qsofaTexts}:{kind:Earl
       <p className="disclaimer">{meta.disclaimer}</p>
       <p className="disclaimer">Источник: {isRass?<a href={rassSource} target="_blank" rel="noopener noreferrer">{rassMeta.sourceLabel}</a>:<a href={qsofaSource} target="_blank" rel="noopener noreferrer">{qsofaMeta.sourceLabel}</a>}.</p>
     </section></>;
+}
+
+export default function EarlyScaleTool(props:{kind:EarlyScale,onBack:()=>void,texts?:QsofaTexts}) {
+  return props.kind === "qSOFA" ? <QsofaTool onBack={props.onBack} texts={props.texts}/> : <LegacyRassTool {...props}/>;
 }

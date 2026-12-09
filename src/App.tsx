@@ -2,6 +2,7 @@ import { useFavorites, favoriteKey } from "./favorites";
 import { djangoShell, routes, initialPage, enabledSections, catalog, related, calculatorTexts } from "./django-navigation";
 import KdigoTool, { kdigoMeta } from "./scales/kdigo";
 import EarlyScaleTool from "./scales/ScaleTool";
+import QsofaTool from "./scales/QsofaTool";
 import { qsofaTexts } from "./scales/qsofa-texts";
 import GcsTool, { gcsMeta } from "./scales/gcs";
 import { rassMeta } from "./scales/rass";
@@ -141,7 +142,8 @@ export default function App(){
       <div className="tool-list">{djangoShell?catalogRows("calculators",query):filteredScales.map(s=><button className="tool-row" key={s.title} onClick={()=>go(s.page)}><span className="card-icon"><Calculator size={22}/></span><span className="tool-copy"><strong>{s.title}</strong><small>{s.description}</small></span><span className="available">{s.status}</span><ChevronRight size={20}/></button>)}</div>
       {(djangoShell?catalogRows("calculators",query).length===0:filteredScales.length===0)&&<div className="empty">Шкалы по запросу не найдены.</div>}
      </>}
-     {(page==="RASS"||page==="qSOFA")&&<EarlyScaleTool key={page} kind={page} texts={{...qsofaTexts,...(page==="qSOFA"?calculatorTexts:{})}} onBack={()=>go("Шкалы и расчёты")}/>}
+     {page==="RASS"&&<EarlyScaleTool key={page} kind={page} texts={qsofaTexts} onBack={()=>go("Шкалы и расчёты")}/>}
+     {page==="qSOFA"&&<QsofaTool texts={calculatorTexts} onBack={()=>go("Шкалы и расчёты")}/>}
      {page==="ASA"&&<AsaTool onBack={()=>go("Шкалы и расчёты")}/>}
      {page==="FOUR"&&<FourTool onBack={()=>go("Шкалы и расчёты")}/>}
      {page==="SOFA"&&<SofaTool onBack={()=>go("Шкалы и расчёты")}/>}

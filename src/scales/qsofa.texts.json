@@ -24,5 +24,16 @@
   "copyLabel": "Копировать результат",
   "copiedLabel": "Скопировано",
   "copyError": "Не удалось скопировать результат.",
-  "missingOption": "Выберите вариант."
+  "missingOption": "Выберите вариант.",
+  "backLabel": "Все шкалы",
+  "sourcePrefix": "Источник:",
+  "manualCopy": "Выделите и скопируйте текст результата вручную.",
+  "respUnit": "1/мин",
+  "sbpUnit": "мм рт. ст.",
+  "pointOne": "балл",
+  "pointFew": "балла",
+  "pointMany": "баллов",
+  "copyResp": "ЧДД",
+  "copySbp": "САД",
+  "copyMental": "изменение сознания"
 }
