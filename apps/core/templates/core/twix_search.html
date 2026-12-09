@@ -5,13 +5,13 @@
 <div class="nice-padding">
 <form method="get" role="search">
 <label for="pulse-search-query">Название, URL-идентификатор или ID материала</label>
-<div class="pulse-search-form"><input id="pulse-search-query" type="search" name="q" value="{{ query }}" maxlength="200" required><button class="button" type="submit">Найти</button></div>
+<div class="pulse-search-form"><input id="pulse-search-query" type="search" name="q" value="{{ query }}" maxlength="200" required><button class="button" type="submit">Найти</button>{% if query %}<a class="button button-secondary" href="{% url 'pulse_twix_search' %}">Сбросить</a>{% endif %}</div>
 </form>
 {% if query %}
 <h2>Результаты поиска</h2>
-{% if results %}<table class="listing"><thead><tr><th>ID</th><th>Материал</th><th>URL-идентификатор</th><th>Доступен на сайте</th></tr></thead><tbody>
+{% if results %}<div style="overflow-x:auto"><table class="listing"><thead><tr><th>ID</th><th>Материал</th><th>URL-идентификатор</th><th>Доступен на сайте</th></tr></thead><tbody>
 {% for item in results %}<tr><td>{{ item.id }}</td><td><a href="{{ item.admin_url }}">{{ item.title }}</a></td><td>{{ item.slug }}</td><td>{{ item.available|yesno:"Да,Нет" }}</td></tr>{% endfor %}
-</tbody></table>{% else %}<p>Материалы не найдены.</p>{% endif %}
+</tbody></table></div>{% else %}<p>Материалы не найдены.</p>{% endif %}
 {% endif %}
 </div>
 {% endblock %}

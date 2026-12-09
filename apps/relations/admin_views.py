@@ -67,10 +67,9 @@ def review_queue(request):
     elif "all" in requested or len(selected_statuses) == len(allowed):
         selected_statuses = []
     namespaces = [key for key in MATERIAL_TYPES if key in request.GET.getlist("namespace")]
-    if len(namespaces) == len(MATERIAL_TYPES):
-        namespaces = []
     visible_namespaces = [key for key, (model, _) in MATERIAL_TYPES.items()
                           if request.user.has_perm(f"{key}.view_{model.lower()}")]
+    visible_types = {key: MATERIAL_TYPES[key] for key in visible_namespaces}
     visible = RevisionRecord.objects.filter(namespace__in=visible_namespaces)
     qs = visible.select_related("author","reviewer")
     if selected_statuses:
@@ -87,7 +86,7 @@ def review_queue(request):
     for r in page:
         r.material_title = r.snapshot.get("title") or titles.get(r.namespace,{}).get(r.material_id) or str(r)
         r.material_type = MATERIAL_TYPES.get(r.namespace,("",r.namespace))[1]
-    return render(request,"relations/queue.html",{"page":page,"selected_statuses":selected_statuses,"namespaces":namespaces,"types":MATERIAL_TYPES,"statuses":RevisionRecord.Status.choices,"pending":visible.filter(status="review").count()})
+    return render(request,"relations/queue.html",{"page":page,"selected_statuses":selected_statuses,"namespaces":namespaces,"types":visible_types,"statuses":RevisionRecord.Status.choices,"pending":visible.filter(status="review").count()})
 
 
 from .services import block_revision, block_legacy_material
