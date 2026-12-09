@@ -1,6 +1,7 @@
 {% extends "wagtailadmin/base.html" %}
 {% block titletag %}Мой профиль{% endblock %}
 {% block content %}
+{{ form.media }}
 {% include "wagtailadmin/shared/header.html" with title="Мой профиль" icon="user" %}
 <div class="nice-padding">
 <form method="post" class="pulse-personal-form">
