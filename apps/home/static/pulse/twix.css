@@ -32,3 +32,9 @@ footer .actions { box-shadow:none; }
 .pulse-twix-brand img { flex:none; border-radius:8px; }
 .sidebar__branding:has(.pulse-twix-brand) > svg { display:none; }
 .sidebar--slim .pulse-twix-brand > span { display:none; }
+
+/* Keep custom form actions usable on narrow screens and at browser zoom. */
+.pulse-form-actions > *, .pulse-revision-actions > * { max-width:100%; min-width:0; white-space:normal; overflow-wrap:anywhere; }
+.pulse-form-field input:not([type=checkbox]):not([type=radio]), .pulse-form-field select, .pulse-form-field textarea { max-width:100%; box-sizing:border-box; }
+.pulse-field-invalid input[type=checkbox], .pulse-field-invalid input[type=radio] { outline:2px solid var(--w-color-text-error,#b42318); outline-offset:3px; }
+.pulse-personal-field { min-width:0; overflow-wrap:anywhere; }
