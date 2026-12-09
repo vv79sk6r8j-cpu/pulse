@@ -231,8 +231,11 @@ class ProfileChoicesMixin:
     def clean(self):
         cleaned = super().clean()
         if "region" in self.fields and "country" in self.fields and cleaned.get("country") != "Россия":
-            if cleaned.get("region") and not (self.instance.pk and cleaned["region"] == self.instance.region and cleaned.get("country") == self.instance.country):
+            # Preserve an unchanged legacy region, including foreign profiles.
+            # An explicitly cleared region remains empty.
+            region = cleaned.get("region")
+            unchanged = (self.instance.pk and region == self.instance.region
+                         and cleaned.get("country") == self.instance.country)
+            if region and not unchanged:
                 self.add_error("region", "Субъект РФ выбирается только для России.")
-            else:
-                cleaned["region"] = ""
         return cleaned
