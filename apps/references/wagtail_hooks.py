@@ -488,25 +488,32 @@ def reference_record_edit(request, kind, dataset_id, record_id):
                        "cross_references": "Перекрёстные ссылки", "synonyms": "Синонимы"} if icd else {
                        "nomenclature_codes": "Коды номенклатуры медицинских услуг"}
 
-        class StringListField(forms.JSONField):
-            def validate(self, value):
-                super().validate(value)
-                if not isinstance(value, list) or not all(isinstance(item, str) and item.strip() for item in value):
-                    raise forms.ValidationError("Введите JSON-массив непустых строк, например [\"значение\"], или [].")
-
         for field, label in list_labels.items():
-            RecordForm.base_fields[field] = StringListField(label=label, required=False, widget=forms.Textarea,
-                help_text="Список строк в формате JSON. Пустой список: [].")
-            initial[field] = getattr(record, field)
+            RecordForm.base_fields[field] = forms.CharField(label=label, required=False,
+                max_length=50000, strip=False, widget=forms.Textarea(attrs={"rows": 4}),
+                help_text="Каждое значение с новой строки. Пустое поле — пустой список.")
+            initial[field] = "\n".join(getattr(record, field))
         form = RecordForm(request.POST if request.method == "POST" else None, initial=initial)
         if request.method == "POST" and form.is_valid():
             fields = (["title", "notes"] if icd else ["title"]) + list(list_labels)
             before = {field: getattr(record, field) for field in fields}
             after = {field: form.cleaned_data[field] for field in fields}
+            for field in list_labels:
+                raw = after[field]
+                # Preserve imported multiline values when the editor leaves them unchanged.
+                if raw.replace("\r\n", "\n") == initial[field].replace("\r\n", "\n"):
+                    after[field] = before[field]
+                else:
+                    after[field] = [line.strip() for line in raw.splitlines() if line.strip()]
             if before != after:
                 for field, value in after.items():
                     setattr(record, field, value)
-                record.full_clean()
+                try:
+                    record.full_clean()
+                except ValidationError as exc:
+                    form.add_error(None, ValidationError(exc.messages))
+                    return render(request, "references/record_edit.html", {"form": form, "record": record,
+                        "dataset": dataset, "back_url": reverse(route) + "?dataset=" + str(dataset.pk)})
                 record.save(update_fields=fields)
                 report = dict(dataset.import_report)
                 if icd:
