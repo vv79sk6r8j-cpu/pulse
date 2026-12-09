@@ -480,25 +480,32 @@ def reference_record_edit(request, kind, dataset_id, record_id):
             title = forms.CharField(label="Название", max_length=500 if icd else 4000, widget=forms.Textarea)
             reason = forms.CharField(label="Обоснование изменения", max_length=2000, widget=forms.Textarea)
 
-        form = RecordForm(request.POST if request.method == "POST" else None,
-                          initial={"title": record.title})
+        initial = {"title": record.title}
+        if icd:
+            RecordForm.base_fields["notes"] = forms.CharField(label="Примечания", required=False, max_length=20000, widget=forms.Textarea)
+            initial["notes"] = record.notes
+        form = RecordForm(request.POST if request.method == "POST" else None, initial=initial)
         if request.method == "POST" and form.is_valid():
-            before = record.title
-            after = form.cleaned_data["title"]
+            fields = ["title", "notes"] if icd else ["title"]
+            before = {field: getattr(record, field) for field in fields}
+            after = {field: form.cleaned_data[field] for field in fields}
             if before != after:
-                record.title = after
+                for field, value in after.items():
+                    setattr(record, field, value)
                 record.full_clean()
-                record.save(update_fields=["title"])
+                record.save(update_fields=fields)
                 report = dict(dataset.import_report)
                 if icd:
                     report["codability_verified"] = False
+                    report["source_rights_verified"] = False
                 else:
                     report["source_verified"] = False
+                    report["source_rights_verified"] = False
                 dataset.import_report = report
                 dataset.save(update_fields=["import_report"])
                 RevisionEvent.objects.create(revision=revision, actor=request.user,
                     previous_status=revision.status, new_status=revision.status,
-                    comment=json.dumps({"record_id": record.pk, "code": record.code,
+                    comment=json.dumps({"event": "reference_record_edit", "record_id": record.pk, "code": record.code,
                         "before": before, "after": after, "reason": form.cleaned_data["reason"]}, ensure_ascii=False))
                 messages.success(request, "Запись изменена. Требуется повторная проверка.")
             return redirect(reverse(route) + "?dataset=" + str(dataset.pk))
