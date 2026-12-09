@@ -135,8 +135,9 @@ class PulseDashboardPanel:
             if not (user.is_superuser or user.has_perm("relations.validate_revisionrecord") or user.has_perm("relations.manage_material_visibility")):
                 qs = qs.filter(author=user)
             counts = dict(qs.order_by().values_list("status").annotate(total=Count("pk")))
-            rows = [(label, counts.get(key, 0)) for key, label in RevisionRecord.Status.choices]
-        return render_to_string("core/twix_dashboard.html", {"rows": rows}, request=request)
+            rows = [(key, label, counts.get(key, 0)) for key, label in RevisionRecord.Status.choices]
+        can_open_queue = all(user.has_perm(p) for p in ("relations.view_revisionrecord", "relations.change_revisionrecord", "relations.validate_revisionrecord"))
+        return render_to_string("core/twix_dashboard.html", {"rows": rows, "can_open_queue": can_open_queue}, request=request)
 
 @hooks.register("construct_homepage_panels")
 def pulse_dashboard(request, panels):
