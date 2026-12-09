@@ -105,7 +105,7 @@ class ICD10RightsForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["dataset"].queryset = ICD10Dataset.objects.filter(
-            revision__status=RevisionRecord.Status.DRAFT,
+            revision__status__in=[RevisionRecord.Status.DRAFT, RevisionRecord.Status.CHANGES],
             revision__namespace="references").select_related("revision")
 
 
@@ -118,7 +118,7 @@ def icd10_rights_view(request):
             selected = form.cleaned_data["dataset"]
             revision = RevisionRecord.objects.select_for_update().get(pk=selected.revision_id)
             dataset = ICD10Dataset.objects.select_for_update().get(pk=selected.pk)
-            if revision.status != RevisionRecord.Status.DRAFT:
+            if revision.status not in (RevisionRecord.Status.DRAFT, RevisionRecord.Status.CHANGES):
                 form.add_error(None, "Редакция больше не является черновиком.")
             else:
                 report = dict(dataset.import_report)
@@ -161,7 +161,7 @@ class ICD10CodabilityForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["dataset"].queryset = ICD10Dataset.objects.filter(
-            revision__status=RevisionRecord.Status.DRAFT, revision__namespace="references",
+            revision__status__in=[RevisionRecord.Status.DRAFT, RevisionRecord.Status.CHANGES], revision__namespace="references",
             revision__material_id__in=Reference.objects.filter(slug="icd-10").values("pk"))
 
 
@@ -177,7 +177,7 @@ def icd10_codability_view(request):
             dataset = ICD10Dataset.objects.select_for_update().get(pk=selected.pk)
             approved = set(form.cleaned_data["approved_ids"].split())
             eligible = dict(dataset.nodes.filter(kind__in=["category", "subcategory"]).values_list("identity__key", "pk"))
-            if revision.status != RevisionRecord.Status.DRAFT:
+            if revision.status not in (RevisionRecord.Status.DRAFT, RevisionRecord.Status.CHANGES):
                 form.add_error(None, "Редакция больше не является черновиком.")
             elif not approved or approved - eligible.keys():
                 form.add_error("approved_ids", "Список пуст или содержит неизвестные ID либо группировочные рубрики.")
@@ -479,8 +479,12 @@ def reference_record_edit(request, kind, dataset_id, record_id):
         class RecordForm(forms.Form):
             title = forms.CharField(label="Название", max_length=500 if icd else 4000, widget=forms.Textarea)
             reason = forms.CharField(label="Обоснование изменения", max_length=2000, widget=forms.Textarea)
+            expected_state = forms.CharField(widget=forms.HiddenInput)
 
-        initial = {"title": record.title}
+        from django.utils.crypto import salted_hmac
+        state_fields = ["title", "notes", "inclusions", "exclusions", "cross_references", "synonyms"] if icd else ["title", "nomenclature_codes"]
+        state = salted_hmac("twix.reference.edit", json.dumps([dataset.pk, record.pk, {field: getattr(record, field) for field in state_fields}], sort_keys=True, ensure_ascii=False)).hexdigest()
+        initial = {"title": record.title, "expected_state": state}
         if icd:
             RecordForm.base_fields["notes"] = forms.CharField(label="Примечания", required=False, max_length=20000, widget=forms.Textarea)
             initial["notes"] = record.notes
@@ -495,6 +499,11 @@ def reference_record_edit(request, kind, dataset_id, record_id):
             initial[field] = "\n".join(getattr(record, field))
         form = RecordForm(request.POST if request.method == "POST" else None, initial=initial)
         if request.method == "POST" and form.is_valid():
+            from django.utils.crypto import constant_time_compare
+            if not constant_time_compare(form.cleaned_data["expected_state"], state):
+                form.add_error(None, "Запись уже изменена. Откройте её повторно, чтобы не потерять чужие изменения.")
+                return render(request, "references/record_edit.html", {"form": form, "record": record,
+                    "dataset": dataset, "back_url": reverse(route) + "?dataset=" + str(dataset.pk)})
             fields = (["title", "notes"] if icd else ["title"]) + list(list_labels)
             before = {field: getattr(record, field) for field in fields}
             after = {field: form.cleaned_data[field] for field in fields}
