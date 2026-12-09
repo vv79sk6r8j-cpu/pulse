@@ -28,3 +28,17 @@ class ProfileChoiceTests(TestCase):
         form = PulsePersonalForm(data={"specialty": user.specialty}, instance=user)
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.save().specialty, "Старое значение")
+
+    def test_expanded_country_choices(self):
+        from apps.core.users.profile_choices import COUNTRIES
+        self.assertEqual(COUNTRIES[0], "Россия")
+        self.assertEqual(len(COUNTRIES), len(set(COUNTRIES)))
+        self.assertGreaterEqual(len(COUNTRIES), 195)
+        for country in ("Армения", "Филиппины", "Чили", "Катар"):
+            form = PulsePersonalForm(data={"country": country})
+            self.assertTrue(form.is_valid(), form.errors)
+
+    def test_reject_arbitrary_country(self):
+        form = PulsePersonalForm(data={"country": "invented"})
+        self.assertFalse(form.is_valid())
+        self.assertIn("country", form.errors)
