@@ -1,0 +1,13 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}Права доступа{% endblock %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title="Права доступа" icon="lock" %}
+<div class="nice-padding">
+<p>Системные разрешения. Назначение прав выполняется в разделе ролей.</p>
+<form method="get" class="pulse-search-form"><input name="q" value="{{ query }}" aria-label="Поиск прав" placeholder="Название, код или приложение"><button class="button" type="submit">Найти</button></form>
+<table class="listing"><thead><tr><th>Название</th><th>Код</th><th>Модель</th></tr></thead><tbody>
+{% for permission in page %}<tr><td>{{ permission.name }}</td><td>{{ permission.content_type.app_label }}.{{ permission.codename }}</td><td>{{ permission.content_type.model }}</td></tr>{% empty %}<tr><td colspan="3">Права не найдены.</td></tr>{% endfor %}
+</tbody></table>
+<nav aria-label="Страницы">{% if page.has_previous %}<a href="?q={{ query|urlencode }}&amp;page={{ page.previous_page_number }}">Назад</a> · {% endif %}Страница {{ page.number }} из {{ page.paginator.num_pages }}{% if page.has_next %} · <a href="?q={{ query|urlencode }}&amp;page={{ page.next_page_number }}">Далее</a>{% endif %}</nav>
+</div>
+{% endblock %}
