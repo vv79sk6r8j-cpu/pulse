@@ -26,6 +26,9 @@ class ProfileChoicesMixin:
         if not self.instance.pk and "specialty" in self.fields:
             self.initial.setdefault("specialty", DEFAULT_SPECIALTY)
 
+    class Media:
+        js = ("pulse/profile-country.js",)
+
     def clean(self):
         cleaned = super().clean()
         if cleaned.get("region") and cleaned.get("country") != "Россия":
