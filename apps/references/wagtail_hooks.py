@@ -445,3 +445,66 @@ def reference_browser_menu():
         BrowserMenuItem("МКБ-10", reverse("pulse_icd10_records"), icon_name="list-ul"),
         BrowserMenuItem("КЭС", reverse("pulse_kes_records"), icon_name="list-ul"),
     ]), name="pulse-reference-records", icon_name="list-ul", order=906)
+
+
+@require_http_methods(["GET", "POST"])
+def reference_record_edit(request, kind, dataset_id, record_id):
+    from django.shortcuts import get_object_or_404
+    from .models import ICD10Node, KESEntry
+    import json
+    if not request.user.has_perms(("references.view_reference", "references.change_reference",
+                                   "relations.view_revisionrecord", "relations.change_revisionrecord")):
+        raise PermissionDenied
+    icd = kind == "icd10"
+    model = ICD10Dataset if icd else KESDataset
+    slug = "icd-10" if icd else "kes"
+    route = "pulse_icd10_records" if icd else "pulse_kes_records"
+    with transaction.atomic():
+        dataset = get_object_or_404(model.objects.filter(
+            revision__namespace="references",
+            revision__material_id__in=Reference.objects.filter(slug=slug).values("pk")), pk=dataset_id)
+        revision = RevisionRecord.objects.select_for_update().get(pk=dataset.revision_id)
+        if revision.status not in (RevisionRecord.Status.DRAFT, RevisionRecord.Status.CHANGES):
+            raise PermissionDenied
+        if not (request.user.is_superuser or revision.author_id == request.user.pk):
+            raise PermissionDenied
+        dataset = model.objects.select_for_update().get(pk=dataset.pk)
+        records = ICD10Node.objects.filter(dataset=dataset) if icd else KESEntry.objects.filter(group__dataset=dataset)
+        record = get_object_or_404(records.select_for_update(), pk=record_id)
+
+        class RecordForm(forms.Form):
+            title = forms.CharField(label="Название", max_length=500 if icd else 4000, widget=forms.Textarea)
+            reason = forms.CharField(label="Обоснование изменения", max_length=2000, widget=forms.Textarea)
+
+        form = RecordForm(request.POST if request.method == "POST" else None,
+                          initial={"title": record.title})
+        if request.method == "POST" and form.is_valid():
+            before = record.title
+            after = form.cleaned_data["title"]
+            if before != after:
+                record.title = after
+                record.full_clean()
+                record.save(update_fields=["title"])
+                report = dict(dataset.import_report)
+                if icd:
+                    report["codability_verified"] = False
+                else:
+                    report["source_verified"] = False
+                dataset.import_report = report
+                dataset.save(update_fields=["import_report"])
+                RevisionEvent.objects.create(revision=revision, actor=request.user,
+                    previous_status=revision.status, new_status=revision.status,
+                    comment=json.dumps({"record_id": record.pk, "code": record.code,
+                        "before": before, "after": after, "reason": form.cleaned_data["reason"]}, ensure_ascii=False))
+                messages.success(request, "Запись изменена. Требуется повторная проверка.")
+            return redirect(reverse(route) + "?dataset=" + str(dataset.pk))
+    return render(request, "references/record_edit.html", {"form": form, "record": record,
+        "dataset": dataset, "back_url": reverse(route) + "?dataset=" + str(dataset.pk)})
+
+
+@hooks.register("register_admin_urls")
+def reference_edit_urls():
+    return [
+        path("references/icd10/records/<int:dataset_id>/<int:record_id>/", reference_record_edit, {"kind": "icd10"}, name="pulse_icd10_record_edit"),
+        path("references/kes/records/<int:dataset_id>/<int:record_id>/", reference_record_edit, {"kind": "kes"}, name="pulse_kes_record_edit"),
+    ]
