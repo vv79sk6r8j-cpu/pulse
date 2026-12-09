@@ -150,7 +150,9 @@ from django.shortcuts import render, redirect
 from django.urls import path
 from django.views.decorators.http import require_http_methods
 
-class PulsePersonalForm(forms.ModelForm):
+from .users.profile_choices import ProfileChoicesMixin
+
+class PulsePersonalForm(ProfileChoicesMixin, forms.ModelForm):
     class Meta:
         model = get_user_model()
         fields = ("last_name", "first_name", "patronymic", "gender", "phone",
