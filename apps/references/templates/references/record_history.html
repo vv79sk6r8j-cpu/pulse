@@ -1,0 +1,15 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}История записи{% endblock %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title="История записи" icon="history" %}
+<div class="nice-padding"><p>{{ dataset }} · {{ record.code }} — {{ record.title }}</p>
+<p><a href="{{ back_url }}">К списку записей</a></p>
+{% for item in history %}
+<section><h2>{{ item.event.created_at|date:"d.m.Y H:i" }} · {{ item.event.actor|default:"Пользователь удалён" }}</h2>
+<p>Обоснование: {{ item.reason }}</p>
+<table class="listing"><thead><tr><th>Поле</th><th>До</th><th>После</th></tr></thead><tbody>
+{% for change in item.changes %}<tr><td>{{ change.label }}</td><td>{{ change.before|linebreaksbr }}</td><td>{{ change.after|linebreaksbr }}</td></tr>{% endfor %}
+</tbody></table></section>
+{% empty %}<p>Изменений в этой редакции нет.</p>{% endfor %}
+</div>
+{% endblock %}
