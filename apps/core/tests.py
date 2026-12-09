@@ -43,3 +43,31 @@ class UserProfileTests(TestCase):
         from .wagtail_hooks import PulsePersonalForm
         self.assertTrue({"is_superuser", "is_staff", "groups", "user_permissions",
                          "username", "password"}.isdisjoint(PulsePersonalForm.base_fields))
+
+
+    def test_legacy_foreign_region_survives_profile_save(self):
+        from .wagtail_hooks import PulsePersonalForm
+        user = get_user_model().objects.create_user(
+            username="legacy-region", country="Германия", region="Берлин")
+        form = PulsePersonalForm({"country": "Германия", "region": "Берлин",
+                                  "city": "Берлин"}, instance=user)
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        user.refresh_from_db()
+        self.assertEqual(user.region, "Берлин")
+        form = PulsePersonalForm({"country": "Германия", "region": ""},
+                                 instance=user)
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        user.refresh_from_db()
+        self.assertEqual(user.region, "")
+
+    def test_twix_search_matches_full_name_in_any_order(self):
+        User = get_user_model()
+        admin = User.objects.create_superuser(username="search-admin", password="test-password")
+        account = User.objects.create_user(username="search-target",
+            first_name="Алексей", last_name="Иванов", patronymic="Петрович")
+        self.client.force_login(admin)
+        response = self.client.get(reverse("pulse_users"), {"q": "Петрович Иванов Алексей"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context["page"].object_list), [account])
