@@ -27,7 +27,7 @@ class PermissionMenuItem(MenuItem):
 def core_menu():
     items = [
         PermissionMenuItem("Разделы", reverse("pulse_sections:index"), name="pulse-sections", icon_name="list-ul", permissions=("core.view_section", "core.change_section")),
-        PermissionMenuItem("Пользователи", reverse("wagtailusers_users:index"), name="pulse-users", icon_name="user", permissions=("core.add_user","core.change_user","core.delete_user","core.view_user")),
+        PermissionMenuItem("Пользователи", reverse("pulse_users"), name="pulse-users", icon_name="user", permissions=("core.add_user","core.change_user","core.delete_user","core.view_user")),
         PermissionMenuItem("Роли", reverse("wagtailusers_groups:index"), name="pulse-roles", icon_name="group", permissions=("auth.add_group","auth.change_group","auth.delete_group","auth.view_group")),
         PermissionMenuItem("Права", reverse("pulse_permissions"), name="pulse-permissions", icon_name="lock", permissions=("auth.view_permission",)),
     ]
@@ -225,3 +225,27 @@ def pulse_permissions_view(request):
 @hooks.register("register_admin_urls")
 def pulse_permission_urls():
     return [path("permissions/", pulse_permissions_view, name="pulse_permissions")]
+
+
+@require_http_methods(["GET"])
+def pulse_users_view(request):
+    from django.core.exceptions import PermissionDenied
+    from django.core.paginator import Paginator
+    from django.db.models import Q
+    if not request.user.has_perm("core.view_user"):
+        if any(request.user.has_perm("core." + action + "_user") for action in ("add", "change", "delete")):
+            return redirect("wagtailusers_users:index")
+        raise PermissionDenied
+    query = request.GET.get("q", "").strip()[:200]
+    users = get_user_model().objects.order_by("pk")
+    if query:
+        condition = Q(username__icontains=query) | Q(last_name__icontains=query) | Q(first_name__icontains=query) | Q(patronymic__icontains=query) | Q(email__icontains=query)
+        if query.isascii() and query.isdecimal() and len(query) <= 18:
+            condition |= Q(pk=int(query))
+        users = users.filter(condition)
+    page = Paginator(users, 50).get_page(request.GET.get("page"))
+    return render(request, "core/twix_users.html", {"page": page, "query": query})
+
+@hooks.register("register_admin_urls")
+def pulse_users_urls():
+    return [path("pulse-users/", pulse_users_view, name="pulse_users")]
