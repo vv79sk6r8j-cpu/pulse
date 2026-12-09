@@ -433,18 +433,22 @@ def reference_browser_urls():
     ]
 
 
-@hooks.register("register_admin_menu_item")
-def reference_browser_menu():
-    from wagtail.admin.menu import MenuItem, Menu, SubmenuMenuItem
-
+def reference_browser_menu_item(route, label):
+    from wagtail.admin.menu import MenuItem
     class BrowserMenuItem(MenuItem):
         def is_shown(self, request):
             return request.user.has_perms(("references.view_reference", "relations.view_revisionrecord"))
+    return BrowserMenuItem(label, reverse(route), icon_name="list-ul")
 
-    return SubmenuMenuItem("Записи справочников", Menu(items=[
-        BrowserMenuItem("МКБ-10", reverse("pulse_icd10_records"), icon_name="list-ul"),
-        BrowserMenuItem("КЭС", reverse("pulse_kes_records"), icon_name="list-ul"),
-    ]), name="pulse-reference-records", icon_name="list-ul", order=906)
+
+@hooks.register("register_admin_menu_item")
+def icd10_browser_menu():
+    return reference_browser_menu_item("pulse_icd10_records", "Записи МКБ-10")
+
+
+@hooks.register("register_admin_menu_item")
+def kes_browser_menu():
+    return reference_browser_menu_item("pulse_kes_records", "Записи КЭС")
 
 
 @require_http_methods(["GET", "POST"])
