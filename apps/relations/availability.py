@@ -44,6 +44,22 @@ def material_availability(namespace, material_id):
         published = RevisionRecord.objects.filter(namespace=namespace, material_id=material_id,
                                                   status="published").first()
         snapshot = published.snapshot if published and isinstance(published.snapshot, dict) else {}
+        if namespace == "calculators" and published:
+            from apps.calculators.scale_registry import VERSIONED_KEYS
+            from apps.calculators.artifacts import resolve_revision_artifact
+            from django.core.exceptions import ValidationError
+            if material.legacy_key in VERSIONED_KEYS and (
+                material.legacy_key == "qSOFA" or
+                any(key in snapshot for key in ("calculator_artifact", "calculator_texts", "calculator_source_draft"))
+            ):
+                try:
+                    if "calculator_source_draft" in snapshot:
+                        raise ValidationError("Исходник не собран")
+                    resolve_revision_artifact(published)
+                except ValidationError:
+                    add("calculator_artifact", "Нет зарегистрированной сборки редакции",
+                        "Подготовить проверенную сборку и повторно валидировать редакцию",
+                        "Разработчик и валидатор")
         native_pdf = namespace == "documents" and "pdf" in snapshot
         native_pocus = namespace == "pocus" and "protocol" in snapshot
         if native_pdf:
