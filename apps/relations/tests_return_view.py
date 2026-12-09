@@ -16,6 +16,13 @@ class ReturnViewTests(TestCase):
         transition_revision(r.pk,"validated",admin)
         self.client.force_login(editor)
         url = reverse("pulse_revision_review",args=[r.pk])
+        # Editorial permissions alone must not grant access to another section.
+        self.assertIn(self.client.get(url).status_code, (302, 403))
+        self.assertIn(self.client.post(url, {"decision": "changes", "notes": "Denied"}).status_code, (302, 403))
+        r.refresh_from_db()
+        self.assertEqual(r.status, "validated")
+        editor.user_permissions.add(Permission.objects.get(
+            content_type__app_label="calculators", codename="view_calculator"))
         self.assertContains(self.client.get(url),"Возврат аннулирует")
         self.assertEqual(self.client.post(url,{"decision":"validated"}).status_code,403)
         self.assertEqual(self.client.post(url,{"decision":"changes","notes":"Correction"}).status_code,302)
