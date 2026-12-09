@@ -48,8 +48,10 @@ def transition_revision(revision_id, target, actor, notes=""):
                 dataset = ICD10Dataset.objects.filter(revision=revision).first()
                 if not dataset or not dataset.nodes.exists():
                     raise ValidationError("Сначала импортируйте классификатор МКБ-10.")
-                if not dataset.import_report.get("source_rights_verified"):
+                if dataset.import_report.get("source_rights_verified") is not True:
                     raise ValidationError("Не подтверждены права на источник МКБ-10.")
+                if dataset.import_report.get("codability_verified") is not True:
+                    raise ValidationError("Подтвердите допустимость кодирования МКБ-10.")
             if Reference.objects.filter(pk=revision.material_id, slug="kes").exists():
                 from apps.references.models import KESDataset
                 dataset = KESDataset.objects.filter(revision=revision).first()
@@ -139,6 +141,8 @@ def publish_revision(revision_id, actor, *, unblock_reason=None, restore_reason=
         dataset = ICD10Dataset.objects.filter(revision=revision).first()
         if not dataset or not dataset.nodes.exists() or dataset.import_report.get("source_rights_verified") is not True:
             raise ValidationError("МКБ-10: требуется импорт и подтверждение прав на источник.")
+        if dataset.import_report.get("codability_verified") is not True:
+            raise ValidationError("МКБ-10: требуется подтверждение допустимости кодирования.")
         if set(snapshot) != {"title", "description"}:
             raise ValidationError("Неполная паспортная часть МКБ-10.")
     native_document = revision.namespace == "documents" and "pdf" in snapshot
