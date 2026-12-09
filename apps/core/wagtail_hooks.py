@@ -28,7 +28,7 @@ def core_menu():
     items = [
         PermissionMenuItem("Разделы", reverse("pulse_sections:index"), name="pulse-sections", icon_name="list-ul", permissions=("core.view_section", "core.change_section")),
         PermissionMenuItem("Пользователи", reverse("wagtailusers_users:index"), name="pulse-users", icon_name="user", permissions=("core.add_user","core.change_user","core.delete_user","core.view_user")),
-        PermissionMenuItem("Роли и права", reverse("wagtailusers_groups:index"), name="pulse-roles", icon_name="group", permissions=("auth.add_group","auth.change_group","auth.delete_group","auth.view_group")),
+        PermissionMenuItem("Роли", reverse("wagtailusers_groups:index"), name="pulse-roles", icon_name="group", permissions=("auth.add_group","auth.change_group","auth.delete_group","auth.view_group")),
     ]
     return SubmenuMenuItem("Core", Menu(items=items), name="pulse-core", icon_name="cog", order=100)
 
