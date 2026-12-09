@@ -387,3 +387,61 @@ class KESRegionViewSet(SnippetViewSet):
 
 
 register_snippet(KESRegionViewSet)
+
+
+from django.views.decorators.http import require_http_methods
+
+
+@require_http_methods(["GET"])
+def reference_record_browser(request, kind):
+    from django.core.paginator import Paginator
+    from django.db.models import Q
+    from .models import ICD10Node, KESEntry
+    if not request.user.has_perms(("references.view_reference", "relations.view_revisionrecord")):
+        raise PermissionDenied
+    icd = kind == "icd10"
+    model = ICD10Dataset if icd else KESDataset
+    slug = "icd-10" if icd else "kes"
+
+    class BrowserForm(forms.Form):
+        dataset = forms.ModelChoiceField(label="Набор данных", queryset=model.objects.filter(
+            revision__namespace="references",
+            revision__material_id__in=Reference.objects.filter(slug=slug).values("pk")
+        ).select_related("revision").order_by("-pk"))
+        q = forms.CharField(label="Код или название", required=False, max_length=200)
+
+    form = BrowserForm(request.GET or None)
+    dataset = page = None
+    query = ""
+    if form.is_valid():
+        dataset = form.cleaned_data["dataset"]
+        query = form.cleaned_data["q"]
+        records = ICD10Node.objects.filter(dataset=dataset) if icd else KESEntry.objects.filter(group__dataset=dataset).select_related("group")
+        if query:
+            records = records.filter(Q(code__icontains=query) | Q(normalized_code__icontains=query) | Q(title__icontains=query))
+        page = Paginator(records.order_by("normalized_code", "pk"), 50).get_page(request.GET.get("page"))
+    return render(request, "references/record_browser.html", {
+        "form": form, "dataset": dataset, "page": page, "query": query,
+        "icd": icd, "title": "Записи МКБ-10" if icd else "Записи КЭС"})
+
+
+@hooks.register("register_admin_urls")
+def reference_browser_urls():
+    return [
+        path("references/icd10/records/", reference_record_browser, {"kind": "icd10"}, name="pulse_icd10_records"),
+        path("references/kes/records/", reference_record_browser, {"kind": "kes"}, name="pulse_kes_records"),
+    ]
+
+
+@hooks.register("register_admin_menu_item")
+def reference_browser_menu():
+    from wagtail.admin.menu import MenuItem, Menu, SubmenuMenuItem
+
+    class BrowserMenuItem(MenuItem):
+        def is_shown(self, request):
+            return request.user.has_perms(("references.view_reference", "relations.view_revisionrecord"))
+
+    return SubmenuMenuItem("Записи справочников", Menu(items=[
+        BrowserMenuItem("МКБ-10", reverse("pulse_icd10_records"), icon_name="list-ul"),
+        BrowserMenuItem("КЭС", reverse("pulse_kes_records"), icon_name="list-ul"),
+    ]), name="pulse-reference-records", icon_name="list-ul", order=906)
