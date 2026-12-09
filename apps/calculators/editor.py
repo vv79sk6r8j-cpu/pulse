@@ -55,6 +55,13 @@ def interface_label(key, value):
         return LABELS[key]
     if key in INTERFACE_LABELS:
         return INTERFACE_LABELS[key]
+    if key.startswith("score") and key.endswith(("Name", "Detail")):
+        score = key[5:].replace("Minus", "−")
+        detail = score.endswith("Detail")
+        score = score[:-6] if detail else score[:-4]
+        return ("Описание" if detail else "Название") + " уровня RASS " + score
+    if key.startswith(("uiText", "displayText")):
+        return ("Элемент интерфейса: " if key.startswith("uiText") else "Отображаемый текст: ") + value[:100]
     return "Текст: " + value[:100]
 
 
