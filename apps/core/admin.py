@@ -64,7 +64,7 @@ class SystemUserCreationForm(ProfileChoicesMixin, UserCreationForm):
 class SystemUserAdmin(SuperuserOnlyMixin, UserAdmin):
     form = SystemUserChangeForm
     add_form = SystemUserCreationForm
-    add_fieldsets = UserAdmin.add_fieldsets + (("Профиль", {"fields": ("specialty", "country", "region", "gender", "academic_degree")}),)
+    add_fieldsets = UserAdmin.add_fieldsets + (("Профиль", {"fields": ("last_name", "first_name", "patronymic", "gender", "email", "phone", "telegram", "country", "region", "city", "workplace", "job_title", "specialty", "academic_degree")}),)
     list_display = ("id", "username", "last_name", "first_name", "patronymic", "email", "is_active", "is_staff", "is_superuser", "last_login")
     search_fields = ("username", "email", "first_name", "last_name", "patronymic", "phone", "telegram")
 
