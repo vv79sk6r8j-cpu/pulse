@@ -153,6 +153,21 @@ from django.views.decorators.http import require_http_methods
 
 from .users.profile_choices import ProfileChoicesMixin
 
+from wagtail.users.models import UserProfile
+from .users.avatar import validate_avatar
+
+
+class PulseAvatarForm(forms.ModelForm):
+    class Meta:
+        model = UserProfile
+        fields = ("avatar",)
+        labels = {"avatar": "Фотография профиля"}
+        help_texts = {"avatar": "JPEG, PNG или WebP, до 5 МБ, до 4096 × 4096 пикселей."}
+
+    def clean_avatar(self):
+        return validate_avatar(self.cleaned_data.get("avatar"))
+
+
 class PulsePersonalForm(ProfileChoicesMixin, forms.ModelForm):
     class Meta:
         model = get_user_model()
@@ -164,11 +179,18 @@ class PulsePersonalForm(ProfileChoicesMixin, forms.ModelForm):
 def pulse_personal_view(request):
     form = PulsePersonalForm(request.POST if request.method == "POST" else None,
                              instance=request.user)
-    if request.method == "POST" and form.is_valid():
-        form.save()
+    profile = UserProfile.get_for_user(request.user)
+    avatar_form = PulseAvatarForm(request.POST if request.method == "POST" else None,
+                                  request.FILES if request.method == "POST" else None,
+                                  instance=profile)
+    if request.method == "POST" and form.is_valid() and avatar_form.is_valid():
+        from django.db import transaction
+        with transaction.atomic():
+            form.save()
+            avatar_form.save()
         messages.success(request, "Персональные данные сохранены.")
         return redirect("pulse_personal")
-    return render(request, "core/twix_personal.html", {"form": form})
+    return render(request, "core/twix_personal.html", {"form": form, "avatar_form": avatar_form})
 
 @hooks.register("register_admin_urls")
 def pulse_personal_urls():
