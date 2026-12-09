@@ -41,6 +41,23 @@ LABELS = {
 }
 
 
+INTERFACE_LABELS = {
+    "backLabel": "Возврат к списку", "sourceLabel": "Первоисточник",
+    "currentCreatinine": "Текущий креатинин", "previousCreatinine": "Предыдущий креатинин",
+    "baselineCreatinine": "Исходный креатинин", "weight": "Масса тела",
+    "urineVolume": "Объём мочи", "urineInterval": "Интервал диуреза",
+}
+
+def interface_label(key, value):
+    if key in PASSPORT_LABELS:
+        return PASSPORT_LABELS[key]
+    if key in LABELS:
+        return LABELS[key]
+    if key in INTERFACE_LABELS:
+        return INTERFACE_LABELS[key]
+    return "Текст: " + value[:100]
+
+
 PASSPORT_LABELS = {
     "category": "Категория", "title": "Название", "subtitle": "Подзаголовок / оригинальное название",
     "shortTitle": "Краткое название", "cardTitle": "Заголовок формы",
@@ -114,7 +131,7 @@ class ScaleDraftForm(CalculatorDraftForm):
         key = Calculator.objects.get(pk=material_id).legacy_key
         self.text_defaults = SCALE_TEXTS.get(key, {})
         for name, value in self.text_defaults.items():
-            self.fields["text_" + name] = forms.CharField(label=PASSPORT_LABELS.get(name, LABELS.get(name, "Текст: " + value[:100])), max_length=2000, initial=self.initial.get("calculator_texts", {}).get(name, value), widget=forms.Textarea(attrs={"rows": 3}), required=False)
+            self.fields["text_" + name] = forms.CharField(label=interface_label(name, value), max_length=2000, initial=self.initial.get("calculator_texts", {}).get(name, value), widget=forms.Textarea(attrs={"rows": 3}), required=False)
         artifacts = CalculatorArtifact.objects.filter(calculator_id=material_id).order_by("-created_at", "-pk")
         pin = self.initial.get("calculator_artifact") or {}
         self.fields["artifact"] = forms.ModelChoiceField(queryset=artifacts, required=False,
