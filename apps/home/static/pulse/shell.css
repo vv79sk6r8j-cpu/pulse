@@ -64,3 +64,20 @@ main>h1{font-size:clamp(27px,3vw,37px);line-height:1.2;margin:8px 0 18px}
 .sidebar-contact,.sidebar-note{display:block;padding:12px 15px;font-size:12px;color:#9bb6c0}.sidebar-contact{color:#9de9df}.pulse-mobile-nav{display:none}.pulse-native-menu:focus-visible{outline:2px solid #71ded1;outline-offset:2px}
 @media(max-width:760px){.app>.sidebar.pulse-menu-open{padding:20px 16px;box-shadow:0 0 0 100vmax #0008}.app>.sidebar nav{display:grid;overflow:visible}.app>.sidebar .nav-link{white-space:normal}.pulse-mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:10;background:#153b4a;border-top:2px solid #4c9f9a;padding:6px 4px max(6px,env(safe-area-inset-bottom));gap:3px}.pulse-mobile-nav a{flex:1;min-width:0;display:grid;place-items:center;text-align:center;min-height:44px;font-size:10px;overflow-wrap:anywhere;padding:4px;color:#b2cbd2}.pulse-mobile-nav a[aria-current=page]{background:#265c66;color:#a3fff0;border-radius:8px}main{padding-bottom:100px}}
 
+
+/* Native shell owns layout independently of the React content stylesheet. */
+.app > .workspace > .topbar{height:auto;min-height:70px;padding:12px clamp(20px,4vw,58px)}
+.app > .workspace > .topbar > nav{display:block;overflow-wrap:anywhere;line-height:1.5}
+.app > .sidebar{display:flex;flex-direction:column;overflow-x:hidden}
+.app > .sidebar > nav{flex-shrink:0}
+.app > .sidebar > .sidebar-contact{margin-top:auto}
+.app > .workspace > main{min-width:0}
+.pulse-public-footer{color:#9bb6c0;font-size:11px;line-height:1.6;margin-top:42px;padding-top:18px;border-top:1px solid #203b49}
+@media(max-width:760px){
+ .app > .workspace > .topbar{min-height:60px;padding:8px 16px;gap:8px}
+ .app > .sidebar{display:none}
+ .app > .sidebar.pulse-menu-open{display:flex;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+ .app > .workspace > main{padding:18px 16px calc(90px + env(safe-area-inset-bottom,0px))}
+ .app > .workspace > .topbar > nav{font-size:12px}
+ .pulse-mobile-nav{box-shadow:0 -8px 25px #0008}
+}
