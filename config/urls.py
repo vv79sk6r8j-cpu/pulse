@@ -8,7 +8,9 @@ from apps.core.sections.views import section_page, material_page
 from apps.references.views import icd10_nodes, icd10_detail
 from apps.search.views import search_page
 from apps.surveys.views import vote
+from apps.core.communication_events import record_event
 urlpatterns = [
+    path('communications/<str:module>/<int:pk>/event/', record_event),
     path('surveys/<int:pk>/vote/', vote, name='survey-vote'),
     path("search/", search_page, name="public-search"),
     path("references/icd-10/api/nodes/", icd10_nodes, name="icd10-nodes"),

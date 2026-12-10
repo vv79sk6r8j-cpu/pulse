@@ -42,7 +42,8 @@ def home_communications(request, flags):
     from apps.banners.models import Banner
     from apps.stories.models import Story
     from django.utils.http import url_has_allowed_host_and_scheme
-    result = {}
+    from django.middleware.csrf import get_token
+    result = {'csrf': get_token(request)}
     for key, model in (("banners", Banner), ("stories", Story)):
         result[key] = []
         if not flags.get(key):

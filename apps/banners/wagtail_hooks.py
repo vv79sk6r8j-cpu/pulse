@@ -38,7 +38,7 @@ def module_menu():
 @permission_required("banners.view_banner", raise_exception=True)
 def material_statistics(request, pk):
     material = get_object_or_404(Banner, pk=pk)
-    return render(request, "communications/statistics.html", {"material": material, "settings_url": reverse("pulse_banners_content:edit", args=[pk]) if request.user.has_perm("banners.change_banner") else None})
+    return render(request, "communications/statistics.html", {"material": material, "views": material.events.filter(kind="view").count(), "clicks": material.events.filter(kind="click").count(), "settings_url": reverse("pulse_banners_content:edit", args=[pk]) if request.user.has_perm("banners.change_banner") else None})
 
 @hooks.register("register_admin_urls")
 def material_statistics_urls():

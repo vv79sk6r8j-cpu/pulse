@@ -43,3 +43,9 @@ class Story(models.Model):
             models.Q(starts_at__isnull=True) | models.Q(starts_at__lte=at),
             models.Q(ends_at__isnull=True) | models.Q(ends_at__gt=at),
         )
+
+
+class StoryEvent(models.Model):
+    material = models.ForeignKey(Story, on_delete=models.CASCADE, related_name="events")
+    kind = models.CharField(max_length=8, choices=[("view","Показ"),("click","Переход")])
+    created_at = models.DateTimeField(auto_now_add=True)
