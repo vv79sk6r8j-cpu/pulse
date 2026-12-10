@@ -34,6 +34,6 @@ def favorites(request):
                     services.remove(request.user, kind, key)
             else:
                 raise ValueError()
-        return JsonResponse({"results": [{"kind": f.kind, "key": f.target_key} for f in services.visible(request.user)]})
+        return JsonResponse({"results": [services.serialize(f) for f in services.visible(request.user)]})
     except (ValueError, ValidationError):
         return JsonResponse({"error": "Некорректный запрос или недоступный объект."}, status=400)
