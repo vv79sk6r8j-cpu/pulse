@@ -7,7 +7,13 @@ from wagtail.admin.viewsets.model import ModelViewSet
 from .models import Story
 
 
+from apps.core.audience_forms import AudienceForm
+
 class StoryViewSet(ModelViewSet):
+    def get_form_class(self, for_update=False):
+        base = super().get_form_class(for_update=for_update)
+        return type("StoryAudienceForm", (AudienceForm, base), {})
+
     model = Story
     icon = "doc-full"
     add_to_admin_menu = False
