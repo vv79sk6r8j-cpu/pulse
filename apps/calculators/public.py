@@ -2,7 +2,7 @@ import base64
 
 from django.core.exceptions import ValidationError
 from django.shortcuts import render
-from django.utils.html import json_script
+from django.utils.html import json_script, format_html
 from django.views.decorators.cache import never_cache
 
 from .artifact_storage import read_verified_bundle
@@ -25,7 +25,7 @@ def render_calculator(request, revision, material, navigation, related):
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src data:; style-src \'unsafe-inline\'; connect-src \'none\'; form-action \'none\'; base-uri \'none\'">'
             '</head><body>' + str(texts) +
-            '<div id="root" data-django="true" data-page="qSOFA"></div>' +
+            str(format_html('<div id="root" data-django="true" data-page="{}"></div>', material.legacy_key)) +
             '<script type="module" src="data:text/javascript;base64,' + encoded + '"></script></body></html>'
         )
     except ValidationError:
