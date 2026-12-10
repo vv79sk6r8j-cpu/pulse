@@ -41,3 +41,16 @@
  .native-search-toggle,.topbar>.favorite-toggle{width:44px;height:44px}
  main{padding-inline:16px}
 }
+
+/* Match the React public shell typography and header treatment. */
+:root{font-synthesis:none}
+.workspace{display:flex;flex-direction:column}
+.topbar>nav{font-size:13px;line-height:1.5}
+.topbar>nav [aria-current="page"]{color:#d3f2f0}
+.version{border:1px solid #2b5260;border-radius:99px;padding:7px 12px}
+main{width:100%;flex:1}
+main>h1{font-size:clamp(27px,3vw,37px);line-height:1.2;margin:8px 0 18px}
+.sectioncard strong{font-size:16px}
+.sectioncard p{font-size:12px;color:#a4bec7;line-height:1.55;margin:9px 0 15px}
+@media(min-width:761px) and (max-width:950px){.sidebar{width:225px}}
+@media(max-width:760px){.topbar>.version{font-size:10px;padding:6px 8px}}
