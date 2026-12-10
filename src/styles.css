@@ -118,3 +118,9 @@
 .favorite-row>.favorite-toggle{margin:0 10px 0 2px;flex-shrink:0}
 .favorite-row:focus-within{border-color:#71ded1}
 .favorite-row>.favorite-toggle:focus-visible{outline-offset:-3px}
+
+.favorite-row>.favorite-toggle{margin:0 2px;width:44px;height:44px}
+.favorite-row>.favorite-open{display:grid;place-items:center;align-self:stretch;flex:0 0 44px;min-height:44px;color:#9bb6c0;text-decoration:none}
+.favorite-row>.favorite-open:hover{color:#71ded1;background:#1b4451}
+.favorite-row>.favorite-open:focus-visible{outline:2px solid #71ded1;outline-offset:-3px}
+.favorite-row>.tool-row:hover{transform:none}
