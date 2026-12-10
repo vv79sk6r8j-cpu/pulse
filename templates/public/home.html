@@ -1,0 +1,11 @@
+{% extends "public/base.html" %}{% load static %}
+{% block title %}PULSE — знания и инструменты под рукой{% endblock %}
+{% block shell_styles %}{% if frontend_ready %}<link rel="stylesheet" href="{% static 'pulse/frontend/pulse.css' %}">{% endif %}{{ block.super }}{% endblock %}
+{% block content %}
+<section class="hero"><div><div class="hero-kicker"><span class="status-dot"></span> КЛИНИЧЕСКАЯ ПЛАТФОРМА</div><h1>PULSE — знания и инструменты под рукой</h1><p>Рабочее пространство для анестезиологии и интенсивной терапии.</p></div><div class="hero-visual"><span>PULSE</span></div></section>
+{{ catalog_data|json_script:"pulse-catalog" }}{{ enabled_titles|json_script:"pulse-enabled" }}{{ home_features|json_script:"pulse-home-features" }}{{ home_communications|json_script:"pulse-home-communications" }}
+<div id="root" data-django="true" data-island="home" data-page="Главная"></div>
+{% if frontend_ready %}<script type="module" src="{% static 'pulse/frontend/pulse.js' %}"></script>{% endif %}
+<div class="section-heading"><div><span class="overline">НАВИГАЦИЯ</span><h2>Разделы платформы</h2></div></div>
+<div class="cards">{% for item in home_cards %}<a class="sectioncard {% if item.count %}sectioncard-ready{% else %}sectioncard-soon{% endif %}" href="{{ item.url }}"><strong>{{ item.title }}</strong><p>{{ item.description }}</p><span class="card-status"><span class="status-indicator"></span>{% if item.count %}Доступно · {{ item.count }}{% else %}Скоро{% endif %}</span></a>{% endfor %}</div>
+{% endblock %}
