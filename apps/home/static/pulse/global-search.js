@@ -25,6 +25,8 @@ document.querySelectorAll("[data-global-search]").forEach(root => {
    }catch{if(!current.signal.aborted)results.textContent="Поиск временно недоступен";}
   },300);
  }
+ document.addEventListener("click",event=>{if(!root.contains(event.target)&&(root.classList.contains("expanded")||!panel.hidden))close();});
+ window.addEventListener("pageshow",event=>{if(event.persisted)close();});
  input.addEventListener("input",search);
  filter.addEventListener("change",search);
 });
