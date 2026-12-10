@@ -1,0 +1,17 @@
+{% extends "wagtailadmin/base.html" %}
+{% block titletag %}Статистика опросов{% endblock %}
+{% block content %}
+{% include "wagtailadmin/shared/header.html" with title="Статистика опросов" icon="list-ul" %}
+<div class="nice-padding">
+<p>Количество сохранённых ответов. Персональные идентификаторы не отображаются.</p>
+{% for result in results %}
+<section>
+<h2>{{ result.survey.title }}</h2>
+<p>{{ result.survey.question }} · Всего ответов: {{ result.survey.total }}</p>
+<table class="listing"><thead><tr><th>Вариант ответа</th><th>Количество</th><th>Доля</th></tr></thead><tbody>
+{% for answer in result.answers %}<tr><td>{{ answer.answer }}</td><td>{{ answer.count }}</td><td>{% widthratio answer.count result.survey.total 100 %}%</td></tr>{% empty %}<tr><td colspan="3">Ответов пока нет.</td></tr>{% endfor %}
+</tbody></table>
+</section>
+{% empty %}<p>Опросов пока нет.</p>{% endfor %}
+</div>
+{% endblock %}
