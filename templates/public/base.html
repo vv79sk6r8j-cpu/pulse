@@ -2,7 +2,7 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}PULSE{% endblock %}</title>
-<link rel="stylesheet" href="{% static 'pulse/shell.css' %}">
+{% block shell_styles %}<link rel="stylesheet" href="{% static 'pulse/shell.css' %}">{% endblock %}
 <script defer src="{% static 'pulse/global-search.js' %}"></script>
 <script defer src="{% static 'pulse/favorites-api.js' %}"></script>
 <script defer src="{% static 'pulse/favorites.js' %}"></script>
