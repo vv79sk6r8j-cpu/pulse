@@ -1,5 +1,7 @@
 import json
 import re
+import time
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from django.core.exceptions import ValidationError
 
@@ -15,11 +17,19 @@ def _get(path, token):
         headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
                  "X-GitHub-Api-Version": "2022-11-28"},
     )
-    try:
-        with urlopen(request, timeout=15) as response:
-            return json.load(response)
-    except (OSError, ValueError) as exc:
-        raise ValidationError("Не удалось проверить запуск GitHub Actions.") from exc
+    for attempt in range(3):
+        try:
+            with urlopen(request, timeout=15) as response:
+                return json.load(response)
+        except HTTPError as exc:
+            if exc.code not in {429, 500, 502, 503, 504} or attempt == 2:
+                raise ValidationError("Не удалось проверить запуск GitHub Actions.") from exc
+        except OSError as exc:
+            if attempt == 2:
+                raise ValidationError("Не удалось проверить запуск GitHub Actions.") from exc
+        except ValueError as exc:
+            raise ValidationError("Не удалось проверить запуск GitHub Actions.") from exc
+        time.sleep(2 ** attempt)
 
 
 def verify_ci_run(run_id, commit, token):
