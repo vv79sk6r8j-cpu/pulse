@@ -1,4 +1,5 @@
 from django.db import models
+from apps.core.audience import MODES, validate_filters, validate_ids, matches_audience
 from apps.core.communication_images import validate_communication_image
 from wagtail.contrib.settings.models import BaseGenericSetting, register_setting
 
@@ -10,6 +11,13 @@ class BannersSettings(BaseGenericSetting):
 
 
 class Banner(models.Model):
+    audience_mode = models.CharField(max_length=16, choices=MODES, default="all", verbose_name="Аудитория")
+    audience_filters = models.JSONField(default=dict, blank=True, validators=[validate_filters], verbose_name="Фильтры аудитории")
+    audience_ids = models.JSONField(default=list, blank=True, validators=[validate_ids], verbose_name="ID пользователей")
+
+    def matches_user(self, user):
+        return matches_audience(user, self.audience_mode, self.audience_filters, self.audience_ids)
+
     image = models.ImageField(upload_to="banners/%Y/%m/", blank=True, validators=[validate_communication_image], verbose_name="Изображение", help_text="JPEG, PNG, WebP; до 2 МБ, до 4096 × 4096 px. Рекомендуется: широкий 1600 × 600, стандартный 1280 × 720, компактный 1200 × 400.")
     title = models.CharField(max_length=160, verbose_name="Заголовок")
     body = models.TextField(blank=True, verbose_name="Текст")
