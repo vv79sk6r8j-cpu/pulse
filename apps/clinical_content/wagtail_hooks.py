@@ -41,3 +41,26 @@ class PulseMaterialLinkHandler(LinkHandler):
 @hooks.register("register_rich_text_features")
 def register_pulse_material_links(features):
     features.register_link_type(PulseMaterialLinkHandler)
+
+    from wagtail.admin.rich_text.editors.draftail import features as draftail_features
+    from wagtail.admin.rich_text.converters.html_to_contentstate import InlineEntityElementHandler
+    from django.templatetags.static import static
+
+    class MaterialEntityHandler(InlineEntityElementHandler):
+        mutability = "MUTABLE"
+
+        def get_attribute_data(self, attrs):
+            return {"namespace": attrs.get("namespace"), "id": attrs.get("id")}
+
+    def entity_decorator(props):
+        return {"element": "a", "props": {"linktype": "pulse-material", "namespace": props["namespace"], "id": props["id"]}}
+
+    features.register_editor_plugin("draftail", "pulse-material", draftail_features.EntityFeature(
+        {"type": "PULSE_MATERIAL", "label": "PULSE", "description": "Ссылка на материал PULSE"},
+        js=["clinical_content/material-entity.js"],
+    ))
+    features.register_converter_rule("contentstate", "pulse-material", {
+        "from_database_format": {'a[linktype="pulse-material"]': MaterialEntityHandler("PULSE_MATERIAL")},
+        "to_database_format": {"entity_decorators": {"PULSE_MATERIAL": entity_decorator}},
+    })
+    features.default_features.append("pulse-material")
