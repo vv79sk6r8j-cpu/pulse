@@ -2,9 +2,9 @@ document.querySelectorAll("[data-global-search]").forEach(root => {
  const input=root.querySelector("input"), panel=root.querySelector("[data-results]"), results=root.querySelector("[data-search-items]"), filter=root.querySelector("select"), toggle=root.querySelector("button");
  let timer, controller;
  function clear(){clearTimeout(timer);controller?.abort();results.replaceChildren();panel.hidden=true;}
- function close(){clear();input.value="";root.classList.remove("expanded");toggle.setAttribute("aria-expanded","false");}
- toggle.addEventListener("click",()=>{if(root.classList.contains("expanded"))close();else{root.classList.add("expanded");toggle.setAttribute("aria-expanded","true");input.focus();}});
- root.addEventListener("keydown",event=>{if(event.key==="Escape"){close();if(toggle.offsetWidth)toggle.focus();else input.focus();}});
+ function close(){clear();input.value="";root.classList.remove("expanded");toggle?.setAttribute("aria-expanded","false");}
+ toggle?.addEventListener("click",()=>{if(root.classList.contains("expanded"))close();else{root.classList.add("expanded");toggle.setAttribute("aria-expanded","true");input.focus();}});
+ root.addEventListener("keydown",event=>{if(event.key==="Escape"){close();if(toggle?.offsetWidth)toggle.focus();else input.focus();}});
  function search(){
   clear();const q=input.value.trim();if(!q)return;
   panel.hidden=false;results.textContent="Поиск…";
