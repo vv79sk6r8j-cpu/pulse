@@ -15,4 +15,5 @@ const homeFlags = JSON.parse(document.getElementById("pulse-home-features")?.tex
 export const homeFeatures = {banners: homeFlags.banners === true, stories: homeFlags.stories === true, surveys: homeFlags.surveys === true};
 
 export type Communication = {id:number;title:string;body:string;image:string;url:string;format:string;presentation:string};
-export const homeCommunications: Record<string,Communication[]> = JSON.parse(document.getElementById("pulse-home-communications")?.textContent || "{}") || {};
+export type Survey = {id:number;title:string;question:string;options:string[];placement:string;delay:number};
+export const homeCommunications: {banners?:Communication[];stories?:Communication[];surveys?:Survey[];csrf?:string} = JSON.parse(document.getElementById("pulse-home-communications")?.textContent || "{}") || {};

@@ -58,6 +58,11 @@ def home_communications(request, flags):
                 "image": item.image.url if item.image else "", "url": url,
                 "format": getattr(item, "format", "standard"),
                 "presentation": getattr(item, "presentation", "builder")})
+    if flags.get('surveys'):
+        from apps.surveys.views import public_surveys
+        from django.middleware.csrf import get_token
+        result['surveys'] = public_surveys(request)
+        result['csrf'] = get_token(request)
     return result
 
 
