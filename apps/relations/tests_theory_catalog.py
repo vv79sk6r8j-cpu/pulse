@@ -5,7 +5,7 @@ from apps.clinical_content.models import Article
 from apps.calculators.models import Calculator
 from apps.core.sections.views import catalog_data
 from apps.core.sections.models import Section
-from .models import ArticleCalculatorLink
+from .models import MaterialLink
 from .services import create_revision, transition_revision, publish_revision
 from .availability import material_availability
 
@@ -16,7 +16,7 @@ class TheoryCatalogTests(TestCase):
         self.calc=Calculator.objects.filter(published=True).exclude(legacy_key="").first()
         self.snapshot={"title":self.article.title,"description":"Catalog description","clinical_enabled":True,"study_enabled":False,"clinical":[{"type":"heading","value":{"text":"Catalog clinical marker","level":"h2"}}],"study":[],"sources":[]}
         self.rev=create_revision("clinical_content",self.article.pk,"patch",self.actor,self.snapshot,"Initial")
-        ArticleCalculatorLink.objects.create(article=self.article,calculator=self.calc)
+        MaterialLink.objects.create(source_namespace="calculators", source_id=self.calc.pk, target_namespace="clinical_content", target_id=self.article.pk)
 
     def publish(self):
         transition_revision(self.rev.pk,"review",self.actor)
