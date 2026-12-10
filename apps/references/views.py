@@ -25,7 +25,7 @@ def published_dataset(request=None):
     dataset = ICD10Dataset.objects.filter(revision__namespace="references",
         revision__material_id=material.pk,
         revision__status=RevisionRecord.Status.PUBLISHED,
-        import_report__source_rights_verified=True).first()
+        import_report__source_rights_verified=True, nodes__isnull=False).distinct().first()
     if not dataset:
         raise Http404
     return dataset

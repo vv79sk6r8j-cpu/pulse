@@ -39,7 +39,7 @@ def material_availability(namespace, material_id):
             from apps.references.models import ICD10Dataset
             if not ICD10Dataset.objects.filter(revision__namespace=namespace,
                     revision__material_id=material_id, revision__status="published",
-                    import_report__source_rights_verified=True).exists():
+                    import_report__source_rights_verified=True, nodes__isnull=False).exists():
                 add("icd10_dataset", "Нет доступного проверенного набора МКБ-10",
                     "Проверить опубликованную редакцию и права на источник", "Редактор и валидатор")
         published = RevisionRecord.objects.filter(namespace=namespace, material_id=material_id,
