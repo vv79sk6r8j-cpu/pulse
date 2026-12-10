@@ -219,7 +219,7 @@ class ProfileChoicesMixin:
             original = self.fields[name]
             choices = [("", "— Не указано —"), *choices]
             old = getattr(self.instance, name, "") if self.instance.pk else ""
-            if old and old not in dict(choices) and name not in ("gender", "academic_degree"):
+            if old and old not in dict(choices):
                 choices.append((old, f"{old} (ранее сохранено)"))
             self.fields[name] = forms.ChoiceField(label=original.label,
                 required=original.required, choices=choices, help_text=original.help_text,
@@ -228,6 +228,20 @@ class ProfileChoicesMixin:
         if not self.instance.pk and "specialty" in self.fields:
             if not self.initial.get("specialty"):
                 self.initial["specialty"] = DEFAULT_SPECIALTY
+
+    def _get_validation_exclusions(self):
+        exclusions = super()._get_validation_exclusions()
+        # The form accepts only current choices or this user’s unchanged legacy value.
+        # Model choice validation must not reject that already stored value.
+        if self.instance.pk:
+            for name in ("gender", "academic_degree"):
+                if name not in self.fields or name not in self.cleaned_data:
+                    continue
+                old = getattr(self.instance, name)
+                field = self.instance._meta.get_field(name)
+                if old and self.cleaned_data[name] == old and old not in dict(field.choices):
+                    exclusions.add(name)
+        return exclusions
 
     class Media:
         js = ("pulse/profile-country.js",)
