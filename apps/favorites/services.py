@@ -50,10 +50,17 @@ def serialize(favorite):
         try:
             node = published_dataset().nodes.select_related("identity").filter(identity__key=favorite.target_key).first()
             if node:
-                data.update(serialize_node(node))
+                data.update({k: v for k, v in serialize_node(node).items() if k != "kind"})
         except Http404:
             pass
     return data
+
+def legacy_kes_key(region, group, code):
+    from apps.references.icd10 import normalize_code
+    if not all(isinstance(v, str) and 0 < len(v) <= 150 for v in (region, group, code)):
+        return None
+    key = json.dumps([region, group, normalize_code(code)], ensure_ascii=False, separators=(",", ":"))
+    return key if available("kes", key) else None
 
 def require_user(user):
     if not user.is_authenticated or not user.is_active:
@@ -82,6 +89,9 @@ def merge(user, targets):
         if not isinstance(target, dict):
             raise ValidationError("Некорректная запись.")
         kind, key = target.get("kind"), target.get("key")
+        if kind == "kes_legacy":
+            key = legacy_kes_key(target.get("region"), target.get("group"), key)
+            kind = "kes"
         if isinstance(kind, str) and available(kind, key):
             Favorite.objects.get_or_create(user=user, kind=kind, target_key=key)
     return visible(user)
