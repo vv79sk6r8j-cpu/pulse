@@ -210,6 +210,8 @@ class ProfileChoicesMixin:
             "country": [(x, x) for x in COUNTRIES],
             "region": [(x, x) for x in REGIONS],
             "specialty": specialty_choices(),
+            "gender": self.instance._meta.get_field("gender").choices,
+            "academic_degree": self.instance._meta.get_field("academic_degree").choices,
         }
         for name, choices in vocabularies.items():
             if name not in self.fields:
@@ -217,10 +219,12 @@ class ProfileChoicesMixin:
             original = self.fields[name]
             choices = [("", "— Не указано —"), *choices]
             old = getattr(self.instance, name, "") if self.instance.pk else ""
-            if old and old not in dict(choices):
+            if old and old not in dict(choices) and name not in ("gender", "academic_degree"):
                 choices.append((old, f"{old} (ранее сохранено)"))
             self.fields[name] = forms.ChoiceField(label=original.label,
-                required=original.required, choices=choices, help_text=original.help_text)
+                required=original.required, choices=choices, help_text=original.help_text,
+                disabled=original.disabled, initial=original.initial,
+                error_messages=original.error_messages)
         if not self.instance.pk and "specialty" in self.fields:
             if not self.initial.get("specialty"):
                 self.initial["specialty"] = DEFAULT_SPECIALTY
