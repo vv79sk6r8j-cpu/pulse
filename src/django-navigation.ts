@@ -9,3 +9,7 @@ export const related: {title:string;url:string;description?:string}[] = JSON.par
 if(djangoShell) for(const items of Object.values(catalog)) for(const item of items) if(item.key && !Object.prototype.hasOwnProperty.call(Object.prototype,item.key)) routes[item.key]=item.url;
 
 export const calculatorTexts = JSON.parse(document.getElementById("pulse-calculator-texts")?.textContent || "{}") || {};
+
+// Home modules are opt-in; absent settings and non-home pages stay disabled.
+const homeFlags = JSON.parse(document.getElementById("pulse-home-features")?.textContent || "{}") || {};
+export const homeFeatures = {banners: homeFlags.banners === true, stories: homeFlags.stories === true, surveys: homeFlags.surveys === true};

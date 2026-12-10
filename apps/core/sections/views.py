@@ -24,6 +24,20 @@ def catalog_data():
         for m in apps.get_model(key, model).objects.filter(published=True, visibility='normal', clinical_blocked=False).filter((legacy & ~Q(slug__in=["icd-10", "kes"]) if key == "references" else legacy) | (Q(pk__in=document_ids) if key == "documents" else Q(pk__in=[])) | (Q(pk__in=pocus_ids) if key == "pocus" else Q(pk__in=[])) | (Q(pk__in=constructor_ids) if key == "clinical_content" else ((Q(pk__in=icd_ids, slug="icd-10") | Q(pk__in=kes_ids, slug="kes")) if key == "references" else Q(pk__in=[])))).order_by("position", "id")
     ] for key, model in MATERIAL_MODELS.items() if key in enabled}
 
+def home_features():
+    # Missing settings must not create records during a public GET.
+    from apps.banners.models import BannersSettings
+    from apps.stories.models import StoriesSettings
+    from apps.surveys.models import SurveysSettings
+    return {
+        key: model.objects.filter(enabled=True).exists()
+        for key, model in (
+            ("banners", BannersSettings),
+            ("stories", StoriesSettings),
+            ("surveys", SurveysSettings),
+        )
+    }
+
 def section_page(request, key, page=None, related=None, calculator_texts=None):
     section = get_object_or_404(Section, key=key, enabled=True)
     ready = (settings.BASE_DIR / "frontend_build" / "pulse.js").is_file()
@@ -32,6 +46,7 @@ def section_page(request, key, page=None, related=None, calculator_texts=None):
         "page": page or Section.Key(key).label,
         "enabled_titles": [Section.Key(s.key).label for s in Section.objects.filter(enabled=True, show_in_navigation=True)],
         "frontend_ready": ready,
+        "home_features": home_features() if key == "home" else {},
         "catalog_data": catalog_data(),
         "related": related or [],
         "calculator_texts": calculator_texts or {},
