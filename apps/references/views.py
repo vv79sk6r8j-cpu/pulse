@@ -136,7 +136,7 @@ def kes_page(request, material, *, preview_revision=None):
         "related": related_materials("references", material) if not preview_revision else [],
         "material": material, "section": Section.objects.get(key="references", enabled=True),
         "navigation": navigation_items(), "dataset": dataset, "groups": groups,
-        "profile": profile, "age": age, "query": query,
+        "profile": profile, "age": age, "query": query, "preview_revision": preview_revision,
     })
 
 
