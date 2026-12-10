@@ -1,4 +1,5 @@
 from django.db import models
+from apps.core.communication_images import validate_communication_image
 from wagtail.contrib.settings.models import BaseGenericSetting, register_setting
 
 @register_setting
@@ -9,6 +10,7 @@ class BannersSettings(BaseGenericSetting):
 
 
 class Banner(models.Model):
+    image = models.ImageField(upload_to="banners/%Y/%m/", blank=True, validators=[validate_communication_image], verbose_name="Изображение", help_text="JPEG, PNG, WebP; до 2 МБ, до 4096 × 4096 px. Рекомендуется: широкий 1600 × 600, стандартный 1280 × 720, компактный 1200 × 400.")
     title = models.CharField(max_length=160, verbose_name="Заголовок")
     body = models.TextField(blank=True, verbose_name="Текст")
     enabled = models.BooleanField(default=False, verbose_name="Показывать")

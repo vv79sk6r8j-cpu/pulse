@@ -14,7 +14,7 @@ class StoryViewSet(ModelViewSet):
     list_display = ["title", "enabled", "position", "starts_at", "ends_at"]
     search_fields = ["title", "body"]
     list_filter = ["enabled"]
-    form_fields = ["title", "body", "enabled", "position", "starts_at", "ends_at"]
+    form_fields = ["title", "body", "image", "enabled", "position", "starts_at", "ends_at"]
 
 
 @hooks.register("register_admin_viewset")
