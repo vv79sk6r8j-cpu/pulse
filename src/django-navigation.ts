@@ -17,3 +17,5 @@ export const homeFeatures = {banners: homeFlags.banners === true, stories: homeF
 export type Communication = {id:number;title:string;body:string;image:string;url:string;format:string;presentation:string};
 export type Survey = {id:number;title:string;question:string;options:string[];placement:string;delay: number; repeatHours?: number};
 export const homeCommunications: {banners?:Communication[];stories?:Communication[];surveys?:Survey[];csrf?:string} = JSON.parse(document.getElementById("pulse-home-communications")?.textContent || "{}") || {};
+
+export const feedbackOptions = JSON.parse(document.getElementById("pulse-feedback")?.textContent || "{}") || {};

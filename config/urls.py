@@ -9,7 +9,9 @@ from apps.references.views import icd10_nodes, icd10_detail
 from apps.search.views import search_page
 from apps.surveys.views import vote
 from apps.core.communication_events import record_event
+from apps.feedback.views import submit as feedback_submit
 urlpatterns = [
+    path('feedback/<str:kind>/', feedback_submit, name='feedback-submit'),
     path('communications/<str:module>/<int:pk>/event/', record_event),
     path('surveys/<int:pk>/vote/', vote, name='survey-vote'),
     path("search/", search_page, name="public-search"),

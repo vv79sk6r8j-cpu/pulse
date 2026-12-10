@@ -1,0 +1,10 @@
+{% extends "public/base.html" %}
+{% block title %}Обратная связь — PULSE{% endblock %}
+{% block content %}
+<h1>{% if kind == "error" %}Сообщить об ошибке{% else %}Предложить идею{% endif %}</h1>
+{% if sent %}<p role="status">Спасибо! Обращение сохранено.</p>{% else %}
+<p>Не указывайте персональные данные пациентов.</p>
+<form method="post">{% csrf_token %}{{ form.as_p }}
+{% if captcha %}{% if site_key %}<script src="https://smartcaptcha.yandexcloud.net/captcha.js" defer></script><div class="smart-captcha" data-sitekey="{{ site_key }}"></div>{% else %}<p>Проверка безопасности временно недоступна.</p>{% endif %}{% endif %}
+<button type="submit" {% if captcha and not site_key %}disabled{% endif %}>Отправить</button></form>{% endif %}
+{% endblock %}
