@@ -25,12 +25,13 @@ exports.handler = async (event) => {
  const repo=await fetch(base,{headers:ghHeaders,signal:AbortSignal.timeout(5000)});
  if(!repo.ok||!(await repo.json()).private)return response(503,"Private storage required");
  const id=crypto.randomUUID();
- const saved=await fetch(base+"/issues",{method:"POST",headers:ghHeaders,body:JSON.stringify({title:"[Feedback] "+title.trim(),body:"ID: "+id+"\nТип: "+type+"\nКатегория: "+category+"\n\n"+description.trim(),labels:["feedback"]}),signal:AbortSignal.timeout(8000)});
+ const saved=await fetch(base+"/issues",{method:"POST",headers:ghHeaders,body:JSON.stringify({title:"[Feedback] "+title.trim(),body:"ID: "+id+"\nТип: "+type+"\nКатегория: "+category+"\n\n"+description.trim()+"\n\nКонтакт: "+(contact.trim()||"не указан"),labels:["feedback","notification-pending"]}),signal:AbortSignal.timeout(8000)});
  if(!saved.ok)return response(502,"Storage failed");
  const issue=await saved.json();
  try{
  const notified=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:("PULSE — "+title+"\n"+description+"\nКонтакты: "+contact+"\n"+issue.html_url).slice(0,4000),disable_web_page_preview:true}),signal:AbortSignal.timeout(5000)});
- if(!notified.ok)console.warn("Feedback notification failed",id);
+ if(!notified.ok || !(await notified.json()).ok)console.warn("Feedback notification failed",id);
+ else await fetch(base+"/issues/"+issue.number+"/labels/notification-pending",{method:"DELETE",headers:ghHeaders,signal:AbortSignal.timeout(5000)});
  }catch{console.warn("Feedback notification failed",id)}
  return response(200,"OK");
  }catch{ return response(503,"Service unavailable"); }
