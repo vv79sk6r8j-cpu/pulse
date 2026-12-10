@@ -1,0 +1,5 @@
+{% extends "wagtailadmin/generic/edit.html" %}
+{% block content %}
+{% if statistics_url %}<nav class="nice-padding" aria-label="Разделы материала"><strong aria-current="page">Настройки</strong> · <a href="{{ statistics_url }}">Статистика</a></nav>{% endif %}
+{{ block.super }}
+{% endblock %}
