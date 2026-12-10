@@ -11,6 +11,8 @@ def related_materials(namespace, material):
         target_namespace, field = "clinical_content", "article"
     else:
         return []
+    if not material_availability(namespace, material.pk)["available"]:
+        return []
     result = []
     for link in links:
         target = getattr(link, field)

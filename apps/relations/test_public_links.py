@@ -44,6 +44,12 @@ class PublicLinkTests(TestCase):
         Section.objects.filter(key="calculators").update(enabled=False)
         self.assertEqual(related_materials("clinical_content", self.article), [])
 
+    def test_unavailable_source(self):
+        self.article.clinical_blocked = True
+        self.article.save()
+        self.assertEqual(related_materials("clinical_content", self.article), [])
+        self.assertEqual(related_materials("calculators", self.sofa), [])
+
     def test_slug_change(self):
         self.sofa.slug = "sofa-renamed"
         self.sofa.save()
