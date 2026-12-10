@@ -418,7 +418,12 @@ def reference_record_browser(request, kind):
         query = form.cleaned_data["q"]
         records = ICD10Node.objects.filter(dataset=dataset) if icd else KESEntry.objects.filter(group__dataset=dataset).select_related("group")
         if query:
-            records = records.filter(Q(code__icontains=query) | Q(normalized_code__icontains=query) | Q(title__icontains=query))
+            from .icd10 import normalize_code
+            normalized = normalize_code(query)
+            criteria = Q(code__icontains=query) | Q(title__icontains=query)
+            if normalized:
+                criteria |= Q(normalized_code__icontains=normalized)
+            records = records.filter(criteria)
         page = Paginator(records.order_by("normalized_code", "pk"), 50).get_page(request.GET.get("page"))
     return render(request, "references/record_browser.html", {
         "form": form, "dataset": dataset, "page": page, "query": query,
