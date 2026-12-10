@@ -60,3 +60,8 @@ WAGTAIL_USER_CUSTOM_FIELDS = ["patronymic", "gender", "phone", "telegram", "coun
 
 WAGTAIL_USER_CREATION_FORM = "apps.core.users.forms.PulseUserCreationForm"
 WAGTAIL_USER_EDIT_FORM = "apps.core.users.forms.PulseUserEditForm"
+
+# Public captcha key and private validation secret; never expose the latter.
+import os
+FEEDBACK_CAPTCHA_SITE_KEY = os.environ.get("FEEDBACK_CAPTCHA_SITE_KEY", "")
+FEEDBACK_CAPTCHA_SERVER_KEY = os.environ.get("FEEDBACK_CAPTCHA_SERVER_KEY", "")

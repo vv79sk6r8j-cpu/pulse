@@ -49,5 +49,5 @@ def urls():
 
 @hooks.register("register_admin_menu_item")
 def module_menu():
-    items = [AdminFeedbackMenuItem("Обращения", reverse("pulse-feedback-inbox"), name="feedback-inbox", icon_name="mail"), PermissionMenuItem("Настройки", reverse("wagtailsettings:edit", args=["feedback", "feedbacksettings"]), name="feedback-settings", icon_name="cog", permissions=("feedback.change_feedbacksettings",))]
+    items = [AdminFeedbackMenuItem("Обращения", reverse("pulse-feedback-inbox"), name="feedback-inbox", icon_name="mail"), AdminFeedbackMenuItem("Настройки", reverse("wagtailsettings:edit", args=["feedback", "feedbacksettings"]), name="feedback-settings", icon_name="cog")]
     return SubmenuMenuItem("Обратная связь", Menu(items=items), name="pulse-feedback", icon_name="mail", order=208)

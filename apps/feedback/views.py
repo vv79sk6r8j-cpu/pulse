@@ -13,6 +13,7 @@ from urllib.request import urlopen, Request
 from urllib.parse import urlencode
 import json
 from .models import FeedbackSettings, FeedbackSubmission
+from apps.core.sections.navigation import navigation_items
 
 
 def feedback_flags(request):
@@ -70,7 +71,11 @@ def submit(request, kind):
                     # Per-IP cache limit; production requires a shared cache and trusted proxy configuration.
                     key = "feedback-rate:"+request.META.get("REMOTE_ADDR","unknown")
                     cache.add(key,0,3600)
-                    count = cache.incr(key)-1
+                    try:
+                        count = cache.incr(key)-1
+                    except ValueError:
+                        form.add_error(None,"Ограничитель запросов временно недоступен.")
+                        count = cfg.hourly_limit
                 if count >= cfg.hourly_limit:
                     form.add_error(None,"Превышен лимит обращений. Попробуйте позже.")
                 else:
@@ -78,4 +83,4 @@ def submit(request, kind):
                     request.session["feedback_sent"]=kind
                     return redirect("feedback-submit",kind=kind)
     sent = request.session.pop("feedback_sent",None)==kind if request.method=="GET" else False
-    return render(request,"feedback/public.html",{"form":form,"kind":kind,"sent":sent,"captcha":captcha,"site_key":site_key})
+    return render(request,"feedback/public.html",{"form":form,"kind":kind,"sent":sent,"captcha":captcha,"site_key":site_key,"navigation":navigation_items()})
