@@ -1,25 +1,9 @@
 from django import forms
 from apps.relations.admin_views import DraftForm
 
-DEFAULT_TEXTS = {
-    "respLabel": "Частота дыхания",
-    "sbpLabel": "Систолическое АД",
-    "mentalLabel": "Изменение сознания (GCS < 15)",
-    "placeholder": "Выберите",
-    "normalLabel": "Нет — 0 баллов",
-    "alteredLabel": "Да — 1 балл",
-    "invalidInput": "Проверьте введённые значения и единицы измерения.",
-    "resultLabel": "Результат",
-    "interpretationLabel": "ИНТЕРПРЕТАЦИЯ",
-    "highRisk": "2–3 балла: повышенный риск неблагоприятного исхода при подозрении на инфекцию. Требуется дальнейшая клиническая оценка.",
-    "lowRisk": "0–1 балл: критерий повышенного риска qSOFA не достигнут; сепсис этим не исключается.",
-    "calculateLabel": "Рассчитать",
-    "resetLabel": "Сбросить поля",
-    "copyLabel": "Копировать результат",
-    "copiedLabel": "Скопировано",
-    "copyError": "Не удалось скопировать результат.",
-    "missingOption": "Выберите вариант."
-}
+from .scale_texts import SCALE_TEXTS
+
+DEFAULT_TEXTS = SCALE_TEXTS["qSOFA"]
 LABELS = {
     "respLabel": "Подпись ЧДД",
     "sbpLabel": "Подпись САД",
@@ -100,7 +84,7 @@ class QsofaDraftForm(CalculatorDraftForm):
         for key,value in texts.items():
             if key not in DEFAULT_TEXTS:
                 continue
-            self.fields["text_"+key]=forms.CharField(label=LABELS[key],max_length=2000,initial=value,widget=forms.Textarea(attrs={"rows":3}) if len(value)>100 else forms.TextInput)
+            self.fields["text_"+key]=forms.CharField(label=interface_label(key, value),max_length=2000,initial=value,widget=forms.Textarea(attrs={"rows":3}) if len(value)>100 else forms.TextInput)
         from .models import CalculatorArtifact
         artifacts = CalculatorArtifact.objects.filter(calculator_id=material_id).order_by("-created_at", "-pk")
         pin = initial.get("calculator_artifact") or {}
