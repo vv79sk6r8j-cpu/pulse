@@ -54,3 +54,13 @@ main>h1{font-size:clamp(27px,3vw,37px);line-height:1.2;margin:8px 0 18px}
 .sectioncard p{font-size:12px;color:#a4bec7;line-height:1.55;margin:9px 0 15px}
 @media(min-width:761px) and (max-width:950px){.sidebar{width:225px}}
 @media(max-width:760px){.topbar>.version{font-size:10px;padding:6px 8px}}
+
+.pulse-native-menu{display:none}
+@media(max-width:760px){
+.pulse-native-menu{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;background:transparent;color:inherit;border:1px solid currentColor;border-radius:8px}
+.app>.sidebar{display:none}
+.app>.sidebar.pulse-menu-open{display:flex;position:fixed;inset:0 auto 0 0;width:min(280px,85vw);height:100dvh;overflow:auto;z-index:100;transform:none;background:#0e2734;flex-direction:column}
+}
+.sidebar-contact,.sidebar-note{display:block;padding:12px 15px;font-size:12px;color:#9bb6c0}.sidebar-contact{color:#9de9df}.pulse-mobile-nav{display:none}.pulse-native-menu:focus-visible{outline:2px solid #71ded1;outline-offset:2px}
+@media(max-width:760px){.app>.sidebar.pulse-menu-open{padding:20px 16px;box-shadow:0 0 0 100vmax #0008}.app>.sidebar nav{display:grid;overflow:visible}.app>.sidebar .nav-link{white-space:normal}.pulse-mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:10;background:#153b4a;border-top:2px solid #4c9f9a;padding:6px 4px max(6px,env(safe-area-inset-bottom));gap:3px}.pulse-mobile-nav a{flex:1;min-width:0;display:grid;place-items:center;text-align:center;min-height:44px;font-size:10px;overflow-wrap:anywhere;padding:4px;color:#b2cbd2}.pulse-mobile-nav a[aria-current=page]{background:#265c66;color:#a3fff0;border-radius:8px}main{padding-bottom:100px}}
+
