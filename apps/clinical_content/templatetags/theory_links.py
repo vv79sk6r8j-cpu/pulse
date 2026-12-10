@@ -1,7 +1,7 @@
 from django import template
 from django.apps import apps
 from apps.relations.availability import MODELS, material_availability
-from apps.relations.chooser import PREFIXES
+from django.urls import reverse
 
 register = template.Library()
 
@@ -12,4 +12,4 @@ def theory_link(value):
     if namespace not in MODELS or not material_availability(namespace,pk)["available"]:
         return ""
     item = apps.get_model(namespace,MODELS[namespace]).objects.filter(pk=pk).first()
-    return f"/{PREFIXES[namespace]}/{item.slug}/" if item else ""
+    return reverse("material-"+namespace, kwargs={"slug":item.slug}) if item else ""

@@ -43,7 +43,7 @@ class LinkForm(forms.Form):
 
     def clean(self):
         data = super().clean()
-        if "target" not in data:
+        if self.errors or "target" not in data:
             return data
         ns, pk = data["target"].split(":")
         other = (ns, int(pk))
@@ -70,7 +70,7 @@ def link_editor(request, namespace, material_id, link_id=None):
         raise Http404
     model = apps.get_model(namespace, MODELS[namespace])
     material = get_object_or_404(model, pk=material_id)
-    if not request.user.has_perms((f"{namespace}.change_{model._meta.model_name}", "relations.validate_revisionrecord")):
+    if not request.user.has_perm(f"{namespace}.view_{model._meta.model_name}") or not (request.user.has_perm("relations.validate_revisionrecord") or request.user.has_perm("relations.manage_material_visibility")):
         raise PermissionDenied
     instance = get_object_or_404(material_links(namespace, material), pk=link_id) if link_id is not None else None
     permission = "change" if instance else "add"

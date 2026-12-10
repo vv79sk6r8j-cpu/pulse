@@ -7,6 +7,9 @@ COMMON = {"wagtailadmin.access_admin","relations.view_revisionrecord"} | {f"{app
 EDITOR = COMMON | {"relations.add_revisionrecord","relations.change_revisionrecord"} | {f"{app}.add_{model}" for app,model in MATERIALS.items()}
 VALIDATOR = COMMON | {"relations.change_revisionrecord","relations.validate_revisionrecord","relations.publish_revisionrecord","relations.block_revisionrecord","relations.unblock_revisionrecord"}
 ADMIN = EDITOR | {"relations.block_revisionrecord","relations.unblock_revisionrecord","relations.publish_revisionrecord","relations.manage_material_visibility","relations.archive_material","relations.restore_archived_material","core.view_section","core.change_section","feedback.change_feedbacksettings","feedback.view_feedbacksettings"}
+LINK_PERMISSIONS = {f"relations.{action}_materiallink" for action in ("view","add","change","delete")}
+VALIDATOR |= LINK_PERMISSIONS
+ADMIN |= LINK_PERMISSIONS
 ROLES = {"Редактор":EDITOR,"Клинический валидатор":VALIDATOR,"Администратор":ADMIN}
 
 @transaction.atomic

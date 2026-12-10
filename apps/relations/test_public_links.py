@@ -9,7 +9,7 @@ from .link_admin import link_editor
 from apps.calculators.models import Calculator
 from apps.clinical_content.models import Article
 from apps.core.sections.models import Section
-from .models import ArticleCalculatorLink
+from .models import MaterialLink
 from .public_links import related_materials
 
 
@@ -18,8 +18,8 @@ class PublicLinkTests(TestCase):
         self.article = Article.objects.get(slug="pe")
         self.sofa = Calculator.objects.get(slug="sofa")
         self.gcs = Calculator.objects.get(slug="gcs")
-        self.link = ArticleCalculatorLink.objects.create(article=self.article, calculator=self.sofa, position=20, description="Test description")
-        self.other = ArticleCalculatorLink.objects.create(article=self.article, calculator=self.gcs, position=10)
+        self.link = MaterialLink.objects.create(source_namespace="calculators", source_id=self.sofa.pk, target_namespace="clinical_content", target_id=self.article.pk, position=20, target_description="Test description")
+        self.other = MaterialLink.objects.create(source_namespace="calculators", source_id=self.gcs.pk, target_namespace="clinical_content", target_id=self.article.pk, position=10)
 
     def test_order_and_reverse(self):
         items = related_materials("clinical_content", self.article)
@@ -57,11 +57,11 @@ class PublicLinkTests(TestCase):
 
     def test_duplicate(self):
         with self.assertRaises(IntegrityError), transaction.atomic():
-            ArticleCalculatorLink.objects.create(article=self.article, calculator=self.sofa)
+            MaterialLink.objects.create(source_namespace="calculators", source_id=self.sofa.pk, target_namespace="clinical_content", target_id=self.article.pk)
 
     def test_validator_required(self):
         user = get_user_model().objects.create_user(username="link-editor", password="test-password", is_staff=True)
-        user.user_permissions.add(*Permission.objects.filter(codename__in=["access_admin", "view_revisionrecord", "change_article", "change_articlecalculatorlink"]))
+        user.user_permissions.add(*Permission.objects.filter(codename__in=["access_admin", "view_revisionrecord", "change_article", "change_materiallink"]))
         request = RequestFactory().post("/", {"action": "delete"})
         request.user = user
         self.assertTrue(user.has_perm("relations.view_revisionrecord"))
@@ -69,7 +69,7 @@ class PublicLinkTests(TestCase):
         self.assertFalse(user.has_perm("relations.validate_revisionrecord"))
         with self.assertRaises(PermissionDenied):
             link_editor(request, "clinical_content", self.article.pk, self.link.pk)
-        self.assertTrue(ArticleCalculatorLink.objects.filter(pk=self.link.pk).exists())
+        self.assertTrue(MaterialLink.objects.filter(pk=self.link.pk).exists())
 
 
     def test_twix_roundtrip(self):
@@ -78,16 +78,16 @@ class PublicLinkTests(TestCase):
         self.link.delete()
         add = reverse("pulse_link_add", args=["clinical_content", self.article.pk])
         self.assertEqual(self.client.get(add).status_code, 200)
-        response = self.client.post(add, {"calculator": self.sofa.pk, "position": 5, "visible": "on", "description": "Roundtrip"})
+        response = self.client.post(add, {"target": "calculators:"+str(self.sofa.pk), "position": 5, "visible": "on", "description": "Roundtrip"})
         self.assertRedirects(response, reverse("pulse_material_card", args=["clinical_content", self.article.pk]))
-        link = ArticleCalculatorLink.objects.get(article=self.article, calculator=self.sofa)
+        link = MaterialLink.objects.get(source_namespace="calculators", source_id=self.sofa.pk, target_namespace="clinical_content", target_id=self.article.pk)
         card = reverse("pulse_material_card", args=["calculators", self.sofa.pk])
         self.assertContains(self.client.get(card), "Roundtrip")
         edit = reverse("pulse_link_edit", args=["calculators", self.sofa.pk, link.pk])
-        self.assertRedirects(self.client.post(edit, {"article": self.article.pk, "position": 7, "description": "Updated"}), card)
+        self.assertRedirects(self.client.post(edit, {"target": "clinical_content:"+str(self.article.pk), "position": 7, "description": "Updated"}), card)
         link.refresh_from_db()
         self.assertFalse(link.visible)
         self.assertEqual(link.position, 7)
-        self.assertEqual(link.description, "Updated")
+        self.assertEqual(link.source_description, "Updated")
         self.assertRedirects(self.client.post(edit, {"action": "delete"}), card)
-        self.assertFalse(ArticleCalculatorLink.objects.filter(pk=link.pk).exists())
+        self.assertFalse(MaterialLink.objects.filter(pk=link.pk).exists())
