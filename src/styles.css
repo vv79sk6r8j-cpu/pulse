@@ -124,3 +124,7 @@
 .favorite-row>.favorite-open:hover{color:#71ded1;background:#1b4451}
 .favorite-row>.favorite-open:focus-visible{outline:2px solid #71ded1;outline-offset:-3px}
 .favorite-row>.tool-row:hover{transform:none}
+
+.favorite-row>.tool-row{padding-right:92px;position:static}
+.favorite-row>.tool-row>.favorite-open{position:absolute;right:0;top:0;bottom:0;width:44px;display:grid;place-items:center;color:#9bb6c0}
+.favorite-row>.favorite-toggle{position:absolute;right:44px;top:50%;transform:translateY(-50%);margin:0;z-index:1}
