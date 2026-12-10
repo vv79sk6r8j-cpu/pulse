@@ -12,7 +12,7 @@ from .revision_validation import validate_calculator_revision
 @never_cache
 def render_calculator(request, revision, material, navigation, related):
     context = {"revision": revision, "material": material,
-               "navigation": navigation, "related": related}
+               "navigation": navigation, "related": related, "embedded": request.GET.get("embed") == "1"}
     try:
         if revision.status != "published" or revision.material_id != material.pk or revision.namespace != "calculators":
             raise ValidationError("Invalid published revision")

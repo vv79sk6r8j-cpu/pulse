@@ -98,10 +98,11 @@ def icd10_page(request, material, *, preview_revision=None):
     from django.shortcuts import render
     from apps.core.sections.models import Section
     from apps.core.sections.navigation import navigation_items
+    from apps.relations.public_links import related_materials
     dataset = published_dataset(request) if preview_revision is None else ICD10Dataset.objects.filter(revision=preview_revision).first()
     if preview_revision is not None and (not request.user.has_perm("references.view_reference") or not request.user.has_perm("relations.view_revisionrecord") or not dataset):
         raise Http404
-    return render(request, "references/icd10.html", {"material": material,
+    return render(request, "references/icd10.html", {"material": material, "related": related_materials("references", material) if not preview_revision else [],
         "section": Section.objects.get(key="references"), "navigation": navigation_items(),
         "dataset": dataset, "preview_revision": preview_revision})
 
@@ -132,6 +133,7 @@ def kes_page(request, material, *, preview_revision=None):
     query = request.GET.get("q", "").strip()[:150]
     groups = kes_groups(dataset, profile, age, query)
     return render(request, "references/kes.html", {
+        "related": related_materials("references", material) if not preview_revision else [],
         "material": material, "section": Section.objects.get(key="references", enabled=True),
         "navigation": navigation_items(), "dataset": dataset, "groups": groups,
         "profile": profile, "age": age, "query": query,

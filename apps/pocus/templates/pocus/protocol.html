@@ -26,4 +26,5 @@
 <button type="button" id="pocus-prev">Назад</button> <button type="button" id="pocus-next">Следующее окно</button>
 </section>
 <section id="act" hidden><h2>Оформить</h2><div id="pocus-warning" role="alert" tabindex="-1" hidden></div><div id="pocus-summary"></div><label>ФИО пациента <input id="pocus-patient" maxlength="150" autocomplete="off"></label><label>Дата исследования <input id="pocus-date" type="date" autocomplete="off"></label><label>ФИО врача <input id="pocus-doctor" maxlength="150" autocomplete="off"></label><label>Заключение врача <textarea id="pocus-conclusion" maxlength="2000" autocomplete="off"></textarea><small data-counter>0 / 2000</small></label><button type="button" id="pocus-copy">Копировать для МИС</button>{% if docx_exports.filled_docx %}<button type="button" id="pocus-docx">Скачать заполненный DOCX</button>{% endif %}{% if docx_exports.blank_docx %}<button type="button" id="pocus-blank">Скачать пустой DOCX</button>{% endif %}{{ docx_exports|json_script:"pocus-docx-templates" }}<p id="pocus-copy-status" role="status"></p></section>
+{% include "public/related_materials.html" %}
 {% endblock %}

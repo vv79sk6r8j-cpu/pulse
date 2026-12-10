@@ -12,7 +12,7 @@ a {color:LinkText}
 </style>
 </head>
 <body>
-<header><a href="/">PULSE</a> · <a href="{% url 'section-calculators' %}">Калькуляторы</a></header>
+{% if not embedded %}<header><a href="/">PULSE</a> · <a href="{% url 'section-calculators' %}">Калькуляторы</a></header>{% endif %}
 <main>
 <h1>{{ revision.snapshot.title|default:material.title }}</h1>
 <p>Версия {{ revision.version }}</p>
@@ -32,7 +32,7 @@ a {color:LinkText}
 </details>
 {% endif %}
 {% endif %}
-{% if related %}
+{% if related and not embedded %}
 <h2>Связанные материалы</h2>
 <ul>{% for item in related %}<li><a href="{{ item.url }}">{{ item.title }}</a>{% if item.description %}<p>{{ item.description }}</p>{% endif %}</li>{% endfor %}</ul>
 {% endif %}

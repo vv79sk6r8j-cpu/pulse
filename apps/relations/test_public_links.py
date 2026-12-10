@@ -78,7 +78,7 @@ class PublicLinkTests(TestCase):
         self.link.delete()
         add = reverse("pulse_link_add", args=["clinical_content", self.article.pk])
         self.assertEqual(self.client.get(add).status_code, 200)
-        response = self.client.post(add, {"target": "calculators:"+str(self.sofa.pk), "position": 5, "visible": "on", "description": "Roundtrip"})
+        response = self.client.post(add, {"target": "calculators:"+str(self.sofa.pk), "position": 5, "visible": "on", "description": "Roundtrip", "reverse_description": "Roundtrip"})
         self.assertRedirects(response, reverse("pulse_material_card", args=["clinical_content", self.article.pk]))
         link = MaterialLink.objects.get(source_namespace="calculators", source_id=self.sofa.pk, target_namespace="clinical_content", target_id=self.article.pk)
         card = reverse("pulse_material_card", args=["calculators", self.sofa.pk])

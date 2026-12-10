@@ -44,7 +44,9 @@ def render_protocol(request, revision, material, *, preview=False):
     for figure in figures:
         key = str(figure.get("image_id", ""))
         figure["image"] = images.get(int(key)) if key.isascii() and key.isdigit() and len(key) <= 9 else None
+    from apps.relations.public_links import related_materials
     return render(request, "pocus/protocol.html", {
+        "related": related_materials("pocus", material) if not preview else [],
         "section": Section.objects.get(key="pocus", enabled=True),
         "navigation": navigation_items(), "material": material,
         "revision": revision, "protocol": protocol, "docx_exports": exports,

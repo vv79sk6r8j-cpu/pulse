@@ -97,6 +97,14 @@ class MaterialLinkBlock(blocks.StructBlock):
     namespace = blocks.ChoiceBlock(choices=[("clinical_content", "Теория"), ("calculators", "Шкалы и расчёты"), ("references", "Справочники"), ("pocus", "POCUS"), ("documents", "Документы")])
     material_id = blocks.IntegerBlock(min_value=1, label="ID материала")
     description = blocks.CharBlock(required=False)
+    display = blocks.ChoiceBlock(choices=[("link", "Ссылка"), ("embed", "Интерактивный калькулятор")], default="link", required=False)
+
+    def clean(self, value):
+        from django.core.exceptions import ValidationError
+        result = super().clean(value)
+        if result.get("display") == "embed" and result["namespace"] != "calculators":
+            raise ValidationError("Встраивание доступно только для калькуляторов")
+        return result
 
 
 class ChartBlock(blocks.StructBlock):
