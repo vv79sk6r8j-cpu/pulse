@@ -24,3 +24,29 @@ from .editorial import RevisionRecord, RevisionEvent
 from .editorial import MaterialBlockEvent
 
 from .editorial import MaterialVisibilityEvent
+
+
+class MaterialLink(models.Model):
+    NAMESPACES = [(key, key) for key in ("clinical_content", "calculators", "documents", "pocus", "references")]
+    source_namespace = models.CharField(max_length=32, choices=NAMESPACES)
+    source_id = models.PositiveBigIntegerField()
+    target_namespace = models.CharField(max_length=32, choices=NAMESPACES)
+    target_id = models.PositiveBigIntegerField()
+    source_description = models.TextField(blank=True, default="")
+    target_description = models.TextField(blank=True, default="")
+    position = models.PositiveIntegerField(default=0)
+    visible = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["position", "pk"]
+        constraints = [models.UniqueConstraint(fields=["source_namespace", "source_id", "target_namespace", "target_id"], name="unique_material_link"), models.CheckConstraint(condition=models.Q(source_namespace__lt=models.F("target_namespace")) | (models.Q(source_namespace=models.F("target_namespace")) & models.Q(source_id__lt=models.F("target_id"))), name="canonical_material_link")]
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        from django.apps import apps
+        from .availability import MODELS
+        for namespace, pk in ((self.source_namespace, self.source_id), (self.target_namespace, self.target_id)):
+            if namespace not in MODELS or not apps.get_model(namespace, MODELS[namespace]).objects.filter(pk=pk).exists():
+                raise ValidationError("Связанный материал отсутствует")
+        if (self.source_namespace, self.source_id) >= (self.target_namespace, self.target_id):
+            raise ValidationError("Нарушен канонический порядок связи")
