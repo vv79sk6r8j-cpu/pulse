@@ -5,7 +5,7 @@ from django.db import transaction
 from django.http import Http404
 from apps.relations.availability import material_availability
 from apps.references.models import KESEntry, Reference
-from apps.references.views import published_dataset
+from apps.references.views import published_dataset, serialize_node
 from .models import Favorite
 
 MATERIAL_KINDS = {"clinical_content", "calculators", "documents", "pocus"}
@@ -14,7 +14,7 @@ def kes_key(entry):
     return json.dumps([entry.group.dataset.region.code, entry.group.key, entry.normalized_code], ensure_ascii=False, separators=(",", ":"))
 
 def available(kind, key):
-    if not isinstance(key, str) or not key or len(key) > 250:
+    if not isinstance(kind, str) or not isinstance(key, str) or not key or len(key) > 250:
         return False
     if kind in MATERIAL_KINDS:
         return key.isascii() and key.isdecimal() and len(key) <= 19 and 0 < int(key) <= 9223372036854775807 and str(int(key)) == key and material_availability(kind, int(key))["available"]
@@ -43,6 +43,17 @@ def available(kind, key):
             group__dataset__import_report__source_rights_verified=True,
             group__key=group, normalized_code=code).exists()
     return False
+
+def serialize(favorite):
+    data = {"kind": favorite.kind, "key": favorite.target_key}
+    if favorite.kind == "icd10":
+        try:
+            node = published_dataset().nodes.select_related("identity").filter(identity__key=favorite.target_key).first()
+            if node:
+                data.update(serialize_node(node))
+        except Http404:
+            pass
+    return data
 
 def require_user(user):
     if not user.is_authenticated or not user.is_active:
