@@ -14,7 +14,7 @@
   for (const button of buttons) {
    const active = keys.includes(button.dataset.favoriteKey);
    button.setAttribute("aria-pressed", String(active));
-   button.setAttribute("aria-label", active ? "Удалить из избранного" : "Добавить в избранное");
+   button.setAttribute("aria-label", (active ? "Удалить из избранного" : "Добавить в избранное") + (button.dataset.favoriteTitle ? ": " + button.dataset.favoriteTitle : ""));
    button.querySelector("svg").setAttribute("fill", active ? "currentColor" : "none");
    button.hidden = false;
   }
