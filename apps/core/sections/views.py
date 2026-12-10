@@ -70,6 +70,8 @@ def home_communications(request, flags):
 def section_page(request, key, page=None, related=None, calculator_texts=None, material=None):
     section = get_object_or_404(Section, key=key, enabled=True)
     ready = (settings.BASE_DIR / "frontend_build" / "pulse.js").is_file()
+    if key in MATERIAL_MODELS and material is None and page is None:
+        return render(request, "public/catalog.html", {"section": section, "navigation": navigation_items(), "catalog_items": catalog_data().get(key, [])})
     flags = home_features() if key == "home" else {}
     return render(request, "public/react.html" if ready else "public/section.html", {
         "section": section, "navigation": navigation_items(), "material": material, "section_route": "section-" + key,
