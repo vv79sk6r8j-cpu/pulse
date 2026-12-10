@@ -81,3 +81,10 @@ main>h1{font-size:clamp(27px,3vw,37px);line-height:1.2;margin:8px 0 18px}
  .app > .workspace > .topbar > nav{font-size:12px}
  .pulse-mobile-nav{box-shadow:0 -8px 25px #0008}
 }
+
+/* Material card: the star and link share one visible frame, without nested controls. */
+.favorite-row{position:relative;gap:0;border:1px solid #345463;border-radius:12px;background:transparent;overflow:hidden}
+.favorite-row>.tool-row{border:0;border-radius:0;background:transparent;box-shadow:none;margin:0;padding-right:8px}
+.favorite-row>.favorite-toggle{margin:0 10px 0 2px;flex-shrink:0}
+.favorite-row:focus-within{border-color:#71ded1}
+.favorite-row>.favorite-toggle:focus-visible{outline-offset:-3px}
