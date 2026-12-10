@@ -1,0 +1,7 @@
+{% extends "public/base.html" %}
+{% block content %}
+<h1>{{ material.title }}</h1>
+<p><a href="?pdf=1">Открыть PDF</a></p>
+<iframe title="{{ material.title }}" src="?pdf=1" style="width:100%;height:75vh;border:0" loading="lazy"></iframe>
+{% include "public/related_materials.html" %}
+{% endblock %}

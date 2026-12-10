@@ -118,6 +118,9 @@ def material_page(request, key, slug):
                 filename, data = verified_pdf(revision.snapshot)
             except ValidationError as exc:
                 raise Http404("PDF unavailable") from exc
+            if request.GET.get("pdf") != "1":
+                from apps.relations.public_links import related_materials
+                return render(request, "public/document_detail.html", {"material": material, "section": Section.objects.get(key=key), "navigation": navigation_items(), "related": related_materials(key, material)})
             response = HttpResponse(data, content_type="application/pdf")
             response["Content-Disposition"] = f'inline; filename="{filename}"'
             response["X-Content-Type-Options"] = "nosniff"
