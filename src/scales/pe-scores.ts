@@ -33,6 +33,6 @@ export function calculateSpesi(x:SpesiInput){
 }
 export function calculatePesi(x:PesiInput){
   if(!validCommon(x)||!flags([x.male,x.alteredMentalStatus])||!validNumber(x.respiratoryRate,0)||!Number.isFinite(x.temperature))return null;
-  const score=x.age+10*Number(x.male)+30*Number(x.cancer)+10*Number(x.heartFailure)+10*Number(x.lungDisease)+20*Number(x.heartRate>=110)+30*Number(x.sbp<100)+20*Number(x.respiratoryRate>30)+20*Number(x.temperature<36)+60*Number(x.alteredMentalStatus)+20*Number(x.saturation<90);
+  const score=x.age+10*Number(x.male)+30*Number(x.cancer)+10*Number(x.heartFailure)+10*Number(x.lungDisease)+20*Number(x.heartRate>=110)+30*Number(x.sbp<100)+20*Number(x.respiratoryRate>=30)+20*Number(x.temperature<36)+60*Number(x.alteredMentalStatus)+20*Number(x.saturation<90);
   return {score,riskClass:score<=65?"I":score<=85?"II":score<=105?"III":score<=125?"IV":"V"};
 }
