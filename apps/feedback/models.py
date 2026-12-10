@@ -36,7 +36,9 @@ class FeedbackSubmission(models.Model):
     title = models.CharField(max_length=120, verbose_name="Заголовок")
     description = models.TextField(verbose_name="Описание")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Получено")
-    status = models.CharField(max_length=12, choices=[("new", "Новое"), ("review", "В работе"), ("closed", "Закрыто")], default="new", verbose_name="Статус")
+    status = models.CharField(max_length=12, choices=[("new", "Новое"), ("review", "Отложено"), ("closed", "Обработано")], default="new", verbose_name="Статус")
+    processed_at = models.DateTimeField(null=True, blank=True, verbose_name="Обработано")
+    processed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="processed_feedback", verbose_name="Обработал")
     notification_pending = models.BooleanField(default=True, verbose_name="Ожидает уведомления")
 
     class Meta:

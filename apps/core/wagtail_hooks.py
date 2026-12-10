@@ -137,7 +137,11 @@ class PulseDashboardPanel:
             counts = dict(qs.order_by().values_list("status").annotate(total=Count("pk")))
             rows = [(key, label, counts.get(key, 0)) for key, label in RevisionRecord.Status.choices]
         can_open_queue = all(user.has_perm(p) for p in ("relations.view_revisionrecord", "relations.change_revisionrecord", "relations.validate_revisionrecord"))
-        return render_to_string("core/twix_dashboard.html", {"rows": rows, "can_open_queue": can_open_queue}, request=request)
+        from apps.feedback.wagtail_hooks import is_feedback_admin
+        from apps.feedback.models import FeedbackSubmission
+        show_feedback = is_feedback_admin(user)
+        feedback_count = FeedbackSubmission.objects.exclude(status="closed").count() if show_feedback else 0
+        return render_to_string("core/twix_dashboard.html", {"rows": rows, "can_open_queue": can_open_queue, "show_feedback": show_feedback, "feedback_count": feedback_count}, request=request)
 
 @hooks.register("construct_homepage_panels")
 def pulse_dashboard(request, panels):

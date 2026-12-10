@@ -4,6 +4,8 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.core.paginator import Paginator
 from django.views.decorators.http import require_http_methods
 from django.db.models import Q
+from django.utils import timezone
+from django.views.decorators.csrf import csrf_protect
 from wagtail import hooks
 from wagtail.admin.menu import Menu, SubmenuMenuItem, MenuItem
 from apps.core.wagtail_hooks import PermissionMenuItem
@@ -16,6 +18,7 @@ class AdminFeedbackMenuItem(MenuItem):
     def is_shown(self, request):
         return is_feedback_admin(request.user)
 
+@csrf_protect
 @require_http_methods(["GET", "POST"])
 def inbox(request, pk=None):
     if not is_feedback_admin(request.user):
@@ -23,11 +26,14 @@ def inbox(request, pk=None):
     if pk is not None:
         item = get_object_or_404(FeedbackSubmission, pk=pk)
         if request.method == "POST":
-            status = request.POST.get("status")
-            if status in ("new", "review", "closed"):
-                item.status = status
-                item.save(update_fields=["status"])
-            return redirect("pulse-feedback-detail", pk=pk)
+            action = request.POST.get("action")
+            if action == "processed":
+                FeedbackSubmission.objects.filter(pk=pk).exclude(status="closed").update(status="closed", processed_by=request.user, processed_at=timezone.now())
+            elif action == "defer":
+                FeedbackSubmission.objects.filter(pk=pk).exclude(status="closed").update(status="review")
+            elif action == "reopen":
+                FeedbackSubmission.objects.filter(pk=pk, status="closed").update(status="new", processed_by=None, processed_at=None)
+            return redirect(reverse("pulse-feedback-inbox")+"?status=pending")
         return render(request, "feedback/inbox.html", {"item":item})
     if request.method == "POST":
         raise PermissionDenied
@@ -35,7 +41,9 @@ def inbox(request, pk=None):
     status = request.GET.get("status", "")
     kind = request.GET.get("kind", "")
     query = request.GET.get("q", "").strip()[:200]
-    if status in ("new", "review", "closed"):
+    if status == "pending":
+        qs = qs.exclude(status="closed")
+    elif status in ("new", "review", "closed"):
         qs = qs.filter(status=status)
     if kind in ("error", "idea"):
         qs = qs.filter(kind=kind)
