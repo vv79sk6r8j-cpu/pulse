@@ -52,10 +52,12 @@ def icd10_nodes(request):
     if query:
         code = normalize_code(query)
         nodes = nodes.alias(synonym_text=Cast("synonyms", output_field=TextField()))
-        nodes = nodes.filter(Q(normalized_code__startswith=code) | Q(title__icontains=query) |
-                             Q(synonym_text__icontains=query))
+        matches = Q(title__icontains=query) | Q(synonym_text__icontains=query)
+        if code:
+            matches |= Q(normalized_code__startswith=code)
+        nodes = nodes.filter(matches)
         nodes = nodes.annotate(rank=Case(
-            When(normalized_code=code, then=Value(0)),
+            When(Q(normalized_code=code) & ~Q(normalized_code=""), then=Value(0)),
             When(is_codable=True, then=Value(1)),
             default=Value(2), output_field=IntegerField())).order_by("rank", "position", "pk")
     elif parent:
