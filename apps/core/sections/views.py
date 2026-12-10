@@ -73,14 +73,18 @@ def section_page(request, key, page=None, related=None, calculator_texts=None, m
     if key in MATERIAL_MODELS and material is None and page is None:
         return render(request, "public/catalog.html", {"section": section, "navigation": navigation_items(), "catalog_items": catalog_data().get(key, [])})
     flags = home_features() if key == "home" else {}
-    return render(request, "public/react.html" if ready else "public/section.html", {
+    data = catalog_data()
+    navigation = navigation_items()
+    home_cards = [{**item, "count": len(data.get(item["key"], []))} for item in navigation if item["key"] != "home"] if key == "home" else []
+    return render(request, "public/home.html" if key == "home" else ("public/react.html" if ready else "public/section.html"), {
         "section": section, "navigation": navigation_items(), "material": material, "section_route": "section-" + key,
         "page": page or Section.Key(key).label,
         "enabled_titles": [Section.Key(s.key).label for s in Section.objects.filter(enabled=True, show_in_navigation=True)],
         "frontend_ready": ready,
         "home_features": flags,
         "home_communications": home_communications(request, flags) if key == "home" else {},
-        "catalog_data": catalog_data(),
+        "catalog_data": data,
+        "home_cards": home_cards,
         "related": related or [],
         "calculator_texts": calculator_texts or {},
     })
