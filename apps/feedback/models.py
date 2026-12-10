@@ -4,6 +4,12 @@ from wagtail.contrib.settings.models import BaseGenericSetting, register_setting
 @register_setting
 class FeedbackSettings(BaseGenericSetting):
     enabled = models.BooleanField(default=False, verbose_name="Включено")
+    allow_errors = models.BooleanField(default=True, verbose_name="Разрешить сообщения об ошибках")
+    allow_ideas = models.BooleanField(default=True, verbose_name="Разрешить предложения идей")
+    allow_guests = models.BooleanField(default=True, verbose_name="Принимать обращения от гостей")
+    require_guest_contact = models.BooleanField(default=False, verbose_name="Требовать контакт гостя")
+    guest_captcha = models.BooleanField(default=True, verbose_name="SmartCaptcha для гостей")
+    hourly_limit = models.PositiveIntegerField(default=5, verbose_name="Лимит обращений в час")
     class Meta:
         verbose_name = "Обратная связь"
 
