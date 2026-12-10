@@ -28,6 +28,7 @@ class Survey(models.Model):
     ends_at = models.DateTimeField(null=True, blank=True, verbose_name="Окончание показа")
     placement = models.CharField(max_length=16, choices=[("center","По центру"),("corner","Справа снизу")], default="corner", verbose_name="Формат показа")
     delay_seconds = models.PositiveIntegerField(default=10, verbose_name="Задержка появления, с")
+    repeat_hours = models.PositiveIntegerField(default=24, verbose_name="Повтор после закрытия, ч", help_text="0 — не повторять в этом браузере.")
     audience_mode = models.CharField(max_length=16, choices=MODES, default="all", verbose_name="Аудитория")
     audience_filters = models.JSONField(default=dict, blank=True, validators=[validate_filters], verbose_name="Фильтры аудитории")
     audience_ids = models.JSONField(default=list, blank=True, validators=[validate_ids], verbose_name="ID пользователей")

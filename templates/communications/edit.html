@@ -1,5 +1,6 @@
 {% extends "wagtailadmin/generic/edit.html" %}
 {% block content %}
 {% if statistics_url %}<nav class="nice-padding" aria-label="Разделы материала"><strong aria-current="page">Настройки</strong> · <a href="{{ statistics_url }}">Статистика</a></nav>{% endif %}
+{% if preview_material %}<details class="nice-padding"><summary>Предпросмотр сохранённого материала</summary><div style="display:flex;flex-wrap:wrap;gap:16px">{% for device in "PM" %}<div style="box-sizing:border-box;width:{% if device == 'P' %}560{% else %}300{% endif %}px;max-width:100%;padding:16px;border:1px solid #54717c;border-radius:12px;background:#102e3c;color:#e7f7f6"><small>{% if device == 'P' %}ПК{% else %}Смартфон{% endif %}</small><h3 style="color:inherit">{{ preview_material.title }}</h3>{% if preview_material.image %}<img src="{{ preview_material.image.url }}" alt="" style="max-width:100%;max-height:300px;object-fit:contain">{% endif %}<p>{{ preview_material.body }}{{ preview_material.question }}</p>{% if preview_kind == "surveys" %}{% for option in preview_material.options %}<p>○ {{ option }}</p>{% endfor %}{% endif %}</div>{% endfor %}</div></details>{% endif %}
 {{ block.super }}
 {% endblock %}

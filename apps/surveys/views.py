@@ -25,7 +25,7 @@ def public_surveys(request):
             continue
         result.append({"id": survey.pk, "title": survey.title, "question": survey.question,
                        "options": survey.options, "placement": survey.placement,
-                       "delay": min(survey.delay_seconds, 3600)})
+                       "delay": min(survey.delay_seconds, 3600), "repeatHours": survey.repeat_hours})
     return result
 
 

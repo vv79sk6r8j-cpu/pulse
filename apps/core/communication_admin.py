@@ -13,6 +13,8 @@ class CommunicationEditView(EditView):
         permission = "surveys.view_surveyresponse" if app == "surveys" else f"{app}.view_{obj._meta.model_name}"
         if self.request.user.has_perm(permission):
             context["statistics_url"] = reverse(f"pulse-{app}-material-statistics", args=[obj.pk])
+        context["preview_material"] = obj
+        context["preview_kind"] = app
         return context
 
 

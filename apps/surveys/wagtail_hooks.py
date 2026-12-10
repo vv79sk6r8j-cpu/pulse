@@ -22,7 +22,7 @@ class SurveyViewSet(CommunicationViewSet):
     list_display = ["title", "enabled", "placement", "position"]
     search_fields = ["title", "question"]
     list_filter = ["enabled", "placement", "audience_mode"]
-    form_fields = ["title","question","options","enabled","position","starts_at","ends_at","placement","delay_seconds","audience_mode","audience_filters","audience_ids"]
+    form_fields = ["title","question","options","enabled","position","starts_at","ends_at","placement","delay_seconds","repeat_hours","audience_mode","audience_filters","audience_ids"]
 
 @hooks.register("register_admin_viewset")
 def register_surveys():
