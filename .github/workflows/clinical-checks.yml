@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/v0.4-scales-calculators
+      - feature/v0.5-django
   pull_request:
     branches:
       - main

@@ -6,7 +6,7 @@ from django.core.exceptions import ValidationError
 REPOSITORY = "vv79sk6r8j-cpu/pulse"
 BRANCH = "feature/v0.5-django"
 WORKFLOW = ".github/workflows/django-checks.yml"
-REQUIRED_JOBS = {"qsofa-bundle", "django (chromium)", "django (firefox)", "django (webkit)"}
+REQUIRED_JOBS = {"django (chromium)", "django (firefox)", "django (webkit)"}
 
 
 def _get(path, token):

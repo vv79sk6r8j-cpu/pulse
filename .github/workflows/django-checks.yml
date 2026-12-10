@@ -44,6 +44,24 @@ jobs:
       - run: npm install
       - run: npx vite build --config vite.django.config.ts
       - run: npx vite build --config vite.qsofa.config.ts
+      - name: Publish existing calculator bundle manifest
+        if: matrix.browser == 'chromium'
+        run: |
+          python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path("calculator_build/qsofa")
+          assert sorted(p.name for p in root.iterdir()) == ["bundle.js"]
+          payload = (root / "bundle.js").read_bytes()
+          assert payload
+          (root / "manifest.json").write_text(json.dumps({"calculator": "qSOFA", "sha256": hashlib.sha256(payload).hexdigest(), "git_commit": os.environ["GITHUB_SHA"], "ci_run": int(os.environ["GITHUB_RUN_ID"])}))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: matrix.browser == 'chromium'
+        with:
+          name: qsofa-bundle-${{ github.sha }}
+          path: calculator_build/qsofa/
+          if-no-files-found: error
       - run: npm run build:math
       - run: python -m pip install -r requirements-django.txt
       - run: python manage.py check

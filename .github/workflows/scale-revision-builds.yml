@@ -10,6 +10,7 @@ on:
       - 'scripts/browser_scale_revisions.py'
       - 'scripts/scale_manifests.py'
       - '.github/workflows/scale-revision-builds.yml'
+      - '.github/workflows/clinical-checks.yml'
   workflow_dispatch:
 permissions:
   contents: read
