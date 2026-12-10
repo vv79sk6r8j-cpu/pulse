@@ -7,7 +7,7 @@
  async function request(body){
   const response=await fetch(root.dataset.favoritesApi,{credentials:'same-origin',cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':token},body:JSON.stringify(body)}:{})});
   if(!response.ok)throw Error('Избранное недоступно');
-  return publish(await response.json());
+  const data=await response.json();publish(data);return body?.action==="merge"?data:items;
  }
  const run=body=>{const task=queue.then(()=>request(body));queue=task.catch(()=>{});return task;};
  window.pulseAccountFavorites={list:()=>items.slice(),refresh:()=>run(),add:(kind,key)=>run({action:'add',kind,key}),remove:(kind,key)=>run({action:'remove',kind,key}),merge:targets=>run({action:'merge',targets})};
@@ -21,22 +21,23 @@
    if(m)add('pulse.favorites.v1',raw,m[1],m[2]);
   }
   for(const raw of read('pulse.icd10.favorites'))if(raw&&typeof raw.key==='string')add('pulse.icd10.favorites',raw,'icd10',raw.key);
-  // Legacy KES keys use display codes; only migrate when a rendered row confirms the stable identity.
-  const region=document.querySelector('#kes-query')?.dataset.region;
-  if(region){
-   const name='pulse.kes.'+region+'.favorites';
-   const rows=[...document.querySelectorAll('[data-kes-favorite][data-normalized-code]')];
-   for(const raw of read(name)){
-    const row=rows.find(b=>b.dataset.kesFavorite===raw);
-    if(row)add(name,raw,'kes',JSON.stringify([region,row.dataset.group,row.dataset.normalizedCode]));
+  try{
+   for(let i=0;i<localStorage.length;i++){
+    const name=localStorage.key(i), match=/^pulse\.kes\.([^.]+)\.favorites$/.exec(name||'');
+    if(!match)continue;
+    for(const raw of read(name)){
+     if(typeof raw!=='string')continue;
+     const split=raw.indexOf(':');
+     if(split>0&&raw.length<=250)sources.push({name,raw,kind:'kes_legacy',region:match[1],group:raw.slice(0,split),key:raw.slice(split+1)});
+    }
    }
-  }
+  }catch{}
   for(let i=0;i<sources.length;i+=500){
    const batch=sources.slice(i,i+500);
-   const saved=await run({action:'merge',targets:batch.map(({kind,key})=>({kind,key}))});
-   const confirmed=new Set(saved.map(x=>JSON.stringify([x.kind,x.key])));
+   const saved=await run({action:'merge',targets:batch.map(({name,raw,...target})=>target)});
+   const confirmed=new Set(saved.accepted||[]);
    for(const name of new Set(batch.map(x=>x.name))){
-    const accepted=new Set(batch.filter(x=>x.name===name&&confirmed.has(JSON.stringify([x.kind,x.key]))).map(x=>JSON.stringify(x.raw)));
+    const accepted=new Set(batch.filter((x,index)=>x.name===name&&confirmed.has(index)).map(x=>JSON.stringify(x.raw)));
     try{localStorage.setItem(name,JSON.stringify(read(name).filter(x=>!accepted.has(JSON.stringify(x)))));}catch{}
    }
   }
