@@ -35,7 +35,7 @@
 <tbody>{% for entry in entries %}
 <tr><td style="padding:8px;vertical-align:top"><button type="button" data-kes-copy="{{ entry.code }}" aria-label="Копировать {{ entry.code }}">{{ entry.code }}</button></td>
 {% if group.key == "anesthesia-adult" %}<td style="padding:8px;vertical-align:top">{% for code in entry.nomenclature_codes %}<button type="button" data-kes-copy="{{ code }}" aria-label="Копировать {{ code }}">{{ code }}</button> {% empty %}—{% endfor %}</td>{% endif %}
-<td style="padding:8px;vertical-align:top">{{ entry.title }} <button type="button" data-kes-favorite="{{ group.key }}:{{ entry.code }}" data-code="{{ entry.code }}" aria-pressed="false" aria-label="В избранное: {{ entry.code }}">☆</button></td></tr>
+<td style="padding:8px;vertical-align:top">{{ entry.title }} <button type="button" data-kes-favorite="{{ group.key }}:{{ entry.code }}" data-group="{{ group.key }}" data-normalized-code="{{ entry.normalized_code }}" data-code="{{ entry.code }}" aria-pressed="false" aria-label="В избранное: {{ entry.code }}">☆</button></td></tr>
 {% endfor %}</tbody>
 </table>
 </div>
