@@ -239,7 +239,8 @@ def material_card(request, namespace, material_id):
         raise Http404
     material = get_object_or_404(apps.get_model(namespace,MATERIAL_TYPES[namespace][0]),pk=material_id)
     revisions = RevisionRecord.objects.filter(namespace=namespace,material_id=material_id).select_related("author","reviewer").order_by("-created_at","-pk")
-    return render(request,"relations/material_card.html",{"namespace":namespace,"material":material,"revisions":revisions,"availability":material_availability(namespace,material_id),"has_archive":revisions.filter(status="archived").exists(),"has_working":revisions.exclude(status__in=["published","archived","blocked"]).exists(),"can_archive":revisions.filter(status__in=["published","archived"]).exists()})
+    from .link_admin import link_rows
+    return render(request,"relations/material_card.html",{"links":link_rows(namespace,material),"namespace":namespace,"material":material,"revisions":revisions,"availability":material_availability(namespace,material_id),"has_archive":revisions.filter(status="archived").exists(),"has_working":revisions.exclude(status__in=["published","archived","blocked"]).exists(),"can_archive":revisions.filter(status__in=["published","archived"]).exists()})
 
 
 from .services import edit_revision, create_revision
