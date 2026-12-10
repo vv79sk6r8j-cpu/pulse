@@ -102,3 +102,9 @@ main>h1{font-size:clamp(27px,3vw,37px);line-height:1.2;margin:8px 0 18px}
 [data-catalog-row][hidden],[data-catalog-empty][hidden]{display:none!important}
 [data-catalog-row]:not(.favorite-row) .favorite-open{margin-left:auto;font-size:26px}
 [data-catalog-row] .favorite-open{font-size:26px}
+
+/* Native catalogs do not load the React stylesheet. */
+.page-heading{margin:5px 0 26px}.page-heading h1{font-size:clamp(27px,3vw,37px);margin:8px 0}.overline{font-size:11px;letter-spacing:.1em;color:#83d9cf;font-weight:600}
+.search:has([data-catalog-search]){display:flex;padding:13px 16px;background:#112e3c;border:1px solid #2a4c5c;border-radius:12px;margin-bottom:18px}.search [data-catalog-search]{width:100%;min-width:0;background:transparent;border:0;color:#edf7f9;font:inherit}.search:focus-within{border-color:#71ded1}
+[data-catalog-list]{display:grid;gap:12px}[data-catalog-row] .tool-row{display:flex;align-items:center;gap:16px;width:100%;padding:18px;text-align:left;color:#d8eff0;min-height:64px}[data-catalog-row]:not(.favorite-row) .tool-row{background:#102e3c;border:1px solid #284d5b;border-radius:15px}[data-catalog-row].favorite-row .tool-row{padding-right:92px}[data-catalog-row] .tool-copy{flex:1;min-width:0;display:grid;gap:6px;overflow-wrap:anywhere}[data-catalog-row] .tool-copy strong{font-size:16px}[data-catalog-row] .tool-copy small{font-size:12px;color:#9bb6c0;line-height:1.4}[data-catalog-empty]{padding:25px;border:1px dashed #355b69;border-radius:14px;color:#b7cbd1}
+@media(max-width:760px){[data-catalog-row] .tool-row{padding:14px;gap:11px}[data-catalog-row].favorite-row .tool-row{padding-right:92px}[data-catalog-row] .tool-copy strong{font-size:14px}}
