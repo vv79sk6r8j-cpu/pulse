@@ -6,3 +6,21 @@ class FeedbackSettings(BaseGenericSetting):
     enabled = models.BooleanField(default=False, verbose_name="Включено")
     class Meta:
         verbose_name = "Обратная связь"
+
+
+class FeedbackSubmission(models.Model):
+    from django.conf import settings
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, verbose_name="Пользователь")
+    contact = models.TextField(blank=True, verbose_name="Контакт на момент обращения")
+    kind = models.CharField(max_length=8, choices=[("error", "Ошибка"), ("idea", "Идея")], verbose_name="Тип")
+    category = models.CharField(max_length=120, blank=True, verbose_name="Категория")
+    title = models.CharField(max_length=120, verbose_name="Заголовок")
+    description = models.TextField(verbose_name="Описание")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Получено")
+    status = models.CharField(max_length=12, choices=[("new", "Новое"), ("review", "В работе"), ("closed", "Закрыто")], default="new", verbose_name="Статус")
+    notification_pending = models.BooleanField(default=True, verbose_name="Ожидает уведомления")
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Обращение"
+        verbose_name_plural = "Обращения"
