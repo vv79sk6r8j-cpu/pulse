@@ -28,3 +28,16 @@
 .favorite-toggle:focus-visible{outline:2px solid #71ded1;outline-offset:2px}
 .favorites-list{margin:18px 0;display:grid;gap:8px}
 @media(max-width:760px){.topbar>.favorite-toggle{width:36px;height:36px}}
+
+/* Shared shell: keep navigation usable on small screens and short viewports. */
+.sidebar{overflow-y:auto;overscroll-behavior:contain}
+.sectioncard{min-width:0;overflow-wrap:anywhere}
+.cards{grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
+@media(max-width:720px){
+ .sidebar{overflow:visible}
+ .sidebar nav{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding:4px 2px 8px;scroll-padding-inline:2px}
+ .nav-link{flex:0 0 auto;white-space:nowrap;min-height:44px;display:flex;align-items:center}
+ .topbar{padding-inline:16px;gap:8px}
+ .native-search-toggle,.topbar>.favorite-toggle{width:44px;height:44px}
+ main{padding-inline:16px}
+}
