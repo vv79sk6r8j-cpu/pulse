@@ -22,9 +22,12 @@
   keys = keys.includes(key) ? keys.filter(k => k !== key) : [...keys, key];
   try { localStorage.setItem(storageKey, JSON.stringify(keys)); } catch {}
   render();
+  window.dispatchEvent(new CustomEvent("pulse:favorites", {detail: keys}));
  });
  window.addEventListener("storage", event => {
   if (event.key === storageKey || event.key === null) { keys = read(); render(); }
  });
+ window.addEventListener("pulse:favorites", event => { keys = Array.isArray(event.detail) ? event.detail : read(); render(); });
+ window.addEventListener("pageshow", () => { keys = read(); render(); });
  render();
 })();
