@@ -41,8 +41,9 @@ export function oxygenationIndex(v:Values,units:Values={}):number|null{
  return Number.isFinite(pf)?pf:null;
 }
 export function calculateSofa(v:Values,units:Values={}):number[]|null{
- const pf=oxygenationIndex(v,units),pl=numeric(v.platelets??""),bil=numeric(v.bilirubin??""),map=numeric(v.map??""),gcs=numeric(v.gcs??""),cr=numeric(v.creatinine??""),ur=numeric(v.urine??"");
+ const pf=oxygenationIndex(v,units),pl=numeric(v.platelets??""),bil=numeric(v.bilirubin??""),mapRaw=numeric(v.map??""),gcs=numeric(v.gcs??""),cr=numeric(v.creatinine??""),ur=numeric(v.urine??"");
  if(pf===null||Object.entries(sofaMeta.validation).some(([id,rule])=>validateNumeric(v[id]??'',{...rule,required:requiredFor(id,v)},true)?.kind==='error')||!inputs.find(f=>f.id==='respSupport')?.options?.some(o=>o[0]===v.respSupport)||!inputs.find(f=>f.id==='pressor')?.options?.some(o=>o[0]===v.pressor))return null;
+ const map=mapRaw===null?null:mapRaw*(units.map==="alt"?7.50062:1);
  const respiratory=pf!<100&&v.respSupport==="yes"?4:pf!<200&&v.respSupport==="yes"?3:pf!<300?2:pf!<400?1:0;
  const coag=pl!<20?4:pl!<50?3:pl!<100?2:pl!<150?1:0;
  const liver=units.bilirubin==='alt'?(bil!>=12?4:bil!>=6?3:bil!>=2?2:bil!>=1.2?1:0):(bil!>204?4:bil!>=102?3:bil!>=33?2:bil!>=20?1:0);
@@ -59,10 +60,8 @@ export default function SofaTool({onBack}:{onBack:()=>void}){
  const [attempted,setAttempted]=useState(false);
  const issueFor=(id:string,type:string):FieldIssue|undefined=>{const raw=values[id]??'';if(type==='select')return attempted&&!raw?{kind:'error',message:sofaText("requiredSelection")}:undefined;const issue=validateNumeric(raw,{...sofaMeta.validation[id as keyof typeof sofaMeta.validation],required:requiredFor(id,values),factor:units[id]==='alt'?(id==='map'||id==='pao2'?7.50062:id==='bilirubin'?17.1:88.4):1},attempted);return issue;};
  const [units,setUnits]=useState<Values>({});
- const normalized={...values};
- for(const [id,factor] of Object.entries({map:7.50062})){if(units[id]==="alt"&&values[id]?.trim())normalized[id]=String(parseDecimal(values[id])*factor);}
  const pf=oxygenationIndex(values,units);
- const scores=calculateSofa(normalized,units),total=scores?.reduce((a,b)=>a+b,0)??null;
+ const scores=calculateSofa(values,units),total=scores?.reduce((a,b)=>a+b,0)??null;
  const note=total===null?"":`SOFA: ${total}/24 ${total%100>=11&&total%100<=14?"баллов":total%10===1?"балл":total%10>=2&&total%10<=4?"балла":"баллов"} (PaO₂/FiO₂ ${pf?.toFixed(1)} мм рт. ст.; дыхание ${scores![0]}, коагуляция ${scores![1]}, печень ${scores![2]}, ССС ${scores![3]}, ЦНС ${scores![4]}, почки ${scores![5]}).${!values.creatinine?.trim()||!values.urine?.trim()?" Почечный компонент по одному показателю; возможна недооценка.":""}`;
  const copy=async()=>{try{await navigator.clipboard.writeText(note);setCopied(true);setError(false);}catch{setError(true);}};
  return <><button className="back" onClick={onBack}><ArrowLeft size={17}/> {sofaText("backLabel")}</button><div className="page-heading"><span className="overline">{sofaMeta.category}</span><h1>{sofaMeta.title}</h1><p className="muted">{sofaMeta.subtitle}</p></div><section className="calculator">
