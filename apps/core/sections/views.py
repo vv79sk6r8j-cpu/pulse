@@ -72,7 +72,7 @@ def section_page(request, key, page=None, related=None, calculator_texts=None, m
     ready = (settings.BASE_DIR / "frontend_build" / "pulse.js").is_file()
     flags = home_features() if key == "home" else {}
     return render(request, "public/react.html" if ready else "public/section.html", {
-        "section": section, "navigation": navigation_items(), "material": material,
+        "section": section, "navigation": navigation_items(), "material": material, "section_route": "section-" + key,
         "page": page or Section.Key(key).label,
         "enabled_titles": [Section.Key(s.key).label for s in Section.objects.filter(enabled=True, show_in_navigation=True)],
         "frontend_ready": ready,
