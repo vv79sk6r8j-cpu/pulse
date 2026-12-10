@@ -6,3 +6,29 @@ class BannersSettings(BaseGenericSetting):
     enabled = models.BooleanField(default=False, verbose_name="Включено")
     class Meta:
         verbose_name = "Баннеры"
+
+
+class Banner(models.Model):
+    title = models.CharField(max_length=160, verbose_name="Заголовок")
+    body = models.TextField(blank=True, verbose_name="Текст")
+    enabled = models.BooleanField(default=False, verbose_name="Показывать")
+    position = models.PositiveIntegerField(default=0, verbose_name="Порядок")
+    starts_at = models.DateTimeField(null=True, blank=True, verbose_name="Начало показа")
+    ends_at = models.DateTimeField(null=True, blank=True, verbose_name="Окончание показа")
+
+    class Meta:
+        verbose_name = "Баннер"
+        ordering = ["position", "pk"]
+        constraints = [models.CheckConstraint(condition=models.Q(starts_at__isnull=True) | models.Q(ends_at__isnull=True) | models.Q(ends_at__gt=models.F("starts_at")), name="banners_valid_period")]
+
+    def __str__(self):
+        return self.title
+
+    @classmethod
+    def visible(cls, at=None):
+        from django.utils import timezone
+        at = timezone.now() if at is None else at
+        return cls.objects.filter(enabled=True).filter(
+            models.Q(starts_at__isnull=True) | models.Q(starts_at__lte=at),
+            models.Q(ends_at__isnull=True) | models.Q(ends_at__gt=at),
+        )
