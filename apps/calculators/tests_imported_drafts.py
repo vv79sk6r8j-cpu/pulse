@@ -61,3 +61,17 @@ class ImportedDraftTests(TestCase):
         with self.assertRaises(CommandError):
             self.run_import(apply=True, actor="outsider")
         self.assertFalse(RevisionRecord.objects.exists())
+
+    def test_qsofa_editor_exposes_entire_shared_dictionary(self):
+        from apps.calculators.editor import QsofaDraftForm
+        from apps.calculators.scale_texts import SCALE_TEXTS
+        defaults = SCALE_TEXTS["qSOFA"]
+        form = QsofaDraftForm(material_id=self.material.pk, initial={
+            "calculator_texts": {"respLabel": "Сохранённая подпись"}
+        })
+        self.assertEqual(
+            {name[5:] for name in form.fields if name.startswith("text_")},
+            set(defaults),
+        )
+        self.assertEqual(form.fields["text_respLabel"].initial, "Сохранённая подпись")
+        self.assertEqual(form.fields["text_disclaimer"].initial, defaults["disclaimer"])
