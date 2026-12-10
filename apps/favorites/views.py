@@ -12,6 +12,7 @@ from . import services
 def favorites(request):
     if not request.user.is_authenticated or not request.user.is_active:
         return JsonResponse({"error": "Требуется авторизация."}, status=401)
+    accepted = []
     try:
         if request.method == "POST":
             if request.content_type != "application/json":
@@ -23,7 +24,16 @@ def favorites(request):
                 raise ValueError()
             action = data.get("action")
             if action == "merge":
-                services.merge(request.user, data.get("targets"))
+                targets = data.get("targets")
+                saved = services.merge(request.user, targets)
+                confirmed = {(f.kind, f.target_key) for f in saved}
+                for index, target in enumerate(targets):
+                    kind, key = target.get("kind"), target.get("key")
+                    if kind == "kes_legacy":
+                        key = services.legacy_kes_key(target.get("region"), target.get("group"), key)
+                        kind = "kes"
+                    if isinstance(kind, str) and isinstance(key, str) and (kind, key) in confirmed:
+                        accepted.append(index)
             elif action in ("add", "remove"):
                 kind, key = data.get("kind"), data.get("key")
                 if not isinstance(kind, str) or not isinstance(key, str) or len(kind) > 32 or len(key) > 250:
@@ -34,6 +44,6 @@ def favorites(request):
                     services.remove(request.user, kind, key)
             else:
                 raise ValueError()
-        return JsonResponse({"results": [services.serialize(f) for f in services.visible(request.user)]})
+        return JsonResponse({"results": [services.serialize(f) for f in services.visible(request.user)], "accepted": accepted})
     except (ValueError, ValidationError):
         return JsonResponse({"error": "Некорректный запрос или недоступный объект."}, status=400)
