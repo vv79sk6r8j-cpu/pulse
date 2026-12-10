@@ -19,11 +19,11 @@ import InfusionTool, { infusionMeta } from "./calculators/infusion";
 import DocumentViewer, { documentTemplates, type DocumentId } from "./documents/DocumentViewer";
 import PeArticle from "./PeArticle";
 import { useState, useEffect } from "react";
-import { BookOpen, Calculator, ClipboardList, FileText, Search, House, ArrowUpRight, Menu, X, ChevronRight, ShieldCheck, Copy, Check, ArrowLeft, MessageSquareWarning, Lightbulb, Send, ExternalLink, Star } from "lucide-react";
+import { BookOpen, Calculator, ClipboardList, FileText, Search, House, ArrowUpRight, Menu, X, ChevronRight, ShieldCheck, Copy, Check, ArrowLeft, MessageSquareWarning, Lightbulb, Send, ExternalLink, Star, PulseMark as Mark, PocusIcon } from "./components/icons";
 
 type Section = "Главная" | "Теория" | "Шкалы и расчёты" | "POCUS" | "Документы" | "Справочники";
 type Page = Section | "GCS" | "RASS" | "qSOFA" | "ASA" | "FOUR" | "SOFA" | "IBW" | "Renal" | "Infusion" | "KDIGO" | DocumentId | "Feedback" | "Idea" | "PE";
-function PocusIcon({size=24}:{size?:number|string}){return <svg width={size} height={size} viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 25Q32 17 43 25L42 33Q41 38 37 42L36 54Q32 59 28 54L27 42Q23 38 22 33Z"/><path d="M21.5 29Q32 22 42.5 29"/><path d="M32 44V49"/><path d="M32 56C32 65 15 61 15 52V46"/><path d="M18 18L11 7Q32 -2 53 7L46 18"/><path d="M24 11Q32 6 40 11"/><path d="M28 16Q32 13 36 16"/></svg>}
+
 
 const sections = [
  {title:"Теория" as Exclude<Section,"Главная">,description:"Конспекты, клинические алгоритмы и рекомендации",icon:BookOpen},
@@ -34,7 +34,7 @@ const sections = [
 ];
 const navigation=[{title:"Главная" as Section,icon:House},...sections.map(s=>({title:s.title,icon:s.icon}))];
 
-function Mark({size=36}:{size?:number}){return <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#17485A"/><path d="M5 33h10c3 0 3-6 7-6s4 6 8 6h3l3 5 5-24 6 37 5-18h7" stroke="#71DED1" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"/></svg>}
+
 
 function countLabel(count:number, forms:readonly [string,string,string]){
  const lastTwo=count%100, last=count%10;
