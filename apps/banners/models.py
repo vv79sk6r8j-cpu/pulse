@@ -11,6 +11,10 @@ class BannersSettings(BaseGenericSetting):
 
 
 class Banner(models.Model):
+    target_url = models.URLField(blank=True, verbose_name="Целевая ссылка")
+    format = models.CharField(max_length=16, choices=[("wide","Широкий"),("standard","Стандартный"),("compact","Компактный")], default="wide", verbose_name="Формат")
+    placement = models.CharField(max_length=16, choices=[("home","Главная страница")], default="home", editable=False, verbose_name="Место показа")
+    presentation = models.CharField(max_length=16, choices=[("builder","Конструктор"),("image","Готовое изображение")], default="builder", verbose_name="Оформление")
     audience_mode = models.CharField(max_length=16, choices=MODES, default="all", verbose_name="Аудитория")
     audience_filters = models.JSONField(default=dict, blank=True, validators=[validate_filters], verbose_name="Фильтры аудитории")
     audience_ids = models.JSONField(default=list, blank=True, validators=[validate_ids], verbose_name="ID пользователей")

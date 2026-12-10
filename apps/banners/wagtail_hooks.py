@@ -14,7 +14,7 @@ class BannerViewSet(ModelViewSet):
     list_display = ["title", "enabled", "position", "starts_at", "ends_at"]
     search_fields = ["title", "body"]
     list_filter = ["enabled"]
-    form_fields = ["title", "body", "image", "enabled", "position", "starts_at", "ends_at"]
+    form_fields = ["title", "body", "image", "target_url", "audience_mode", "audience_filters", "audience_ids", "format", "presentation",  "enabled", "position", "starts_at", "ends_at"]
 
 
 @hooks.register("register_admin_viewset")

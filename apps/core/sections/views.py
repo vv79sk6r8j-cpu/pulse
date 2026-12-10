@@ -38,15 +38,40 @@ def home_features():
         )
     }
 
+def home_communications(request, flags):
+    from apps.banners.models import Banner
+    from apps.stories.models import Story
+    from django.utils.http import url_has_allowed_host_and_scheme
+    result = {}
+    for key, model in (("banners", Banner), ("stories", Story)):
+        result[key] = []
+        if not flags.get(key):
+            continue
+        # Public authentication is not yet released. Never serialize targeted content.
+        for item in model.visible().filter(audience_mode="all"):
+            if key == "banners" and item.placement != "home":
+                continue
+            url = item.target_url
+            if url and not url_has_allowed_host_and_scheme(url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+                url = ""
+            result[key].append({"id": item.pk, "title": item.title, "body": item.body,
+                "image": item.image.url if item.image else "", "url": url,
+                "format": getattr(item, "format", "standard"),
+                "presentation": getattr(item, "presentation", "builder")})
+    return result
+
+
 def section_page(request, key, page=None, related=None, calculator_texts=None):
     section = get_object_or_404(Section, key=key, enabled=True)
     ready = (settings.BASE_DIR / "frontend_build" / "pulse.js").is_file()
+    flags = home_features() if key == "home" else {}
     return render(request, "public/react.html" if ready else "public/section.html", {
         "section": section, "navigation": navigation_items(),
         "page": page or Section.Key(key).label,
         "enabled_titles": [Section.Key(s.key).label for s in Section.objects.filter(enabled=True, show_in_navigation=True)],
         "frontend_ready": ready,
-        "home_features": home_features() if key == "home" else {},
+        "home_features": flags,
+        "home_communications": home_communications(request, flags) if key == "home" else {},
         "catalog_data": catalog_data(),
         "related": related or [],
         "calculator_texts": calculator_texts or {},

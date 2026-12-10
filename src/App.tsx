@@ -1,5 +1,5 @@
 import { useFavorites, favoriteKey } from "./favorites";
-import { djangoShell, routes, initialPage, enabledSections, catalog, related, calculatorTexts } from "./django-navigation";
+import { djangoShell, routes, initialPage, enabledSections, catalog, related, calculatorTexts, homeCommunications } from "./django-navigation";
 import KdigoTool, { kdigoMeta } from "./scales/kdigo";
 import EarlyScaleTool from "./scales/ScaleTool";
 import QsofaTool from "./scales/QsofaTool";
@@ -125,6 +125,9 @@ export default function App(){
    <main>
     {page==="Главная"&&<>
      <section className="hero"><div><div className="hero-kicker"><span className="status-dot"/> КЛИНИЧЕСКАЯ ПЛАТФОРМА</div><h1>PULSE — знания и инструменты под рукой</h1><p>Рабочее пространство для анестезиологии и интенсивной терапии.</p></div><div className="hero-visual"><Mark size={72}/><span>PULSE</span></div></section>
+     {!!homeCommunications.banners?.length&&<section aria-label="Объявления" className="pulse-banners">{homeCommunications.banners.map(item=><article key={item.id} className={"pulse-banner pulse-banner-"+item.format}>{item.image&&<img src={item.image} alt={item.presentation==="image"?item.title:""}/>}<div>{item.presentation!=="image"||!item.image?<><h2>{item.title}</h2><p>{item.body}</p></>:null}{item.url&&<a href={item.url}>Подробнее</a>}</div></article>)}</section>}
+     {!!homeCommunications.stories?.length&&<section aria-label="Сторис" className="pulse-stories">{homeCommunications.stories.map(item=><details key={item.id}><summary>{item.image&&<img src={item.image} alt=""/>}{item.title}</summary><p>{item.body}</p>{item.url&&<a href={item.url}>Подробнее</a>}</details>)}</section>}
+
      {djangoShell&&<GlobalSearch/>}
      {djangoShell&&savedMaterials.length>0&&<section className="favorites-list"><h2>Избранное</h2>{savedMaterials.map(m=><div className="favorite-row" key={favoriteKey(m)}><a className="tool-row" href={m.url}><span className="tool-copy"><strong>{m.title}</strong><small>{m.description}</small></span><ChevronRight size={20}/></a><button type="button" className="favorite-toggle" aria-label={"Удалить из избранного: "+m.title} aria-pressed={true} onClick={()=>favorites.toggle(m)}><Star size={20} fill="currentColor"/></button></div>)}</section>}
      <div className="section-heading"><div><span className="overline">НАВИГАЦИЯ</span><h2>Разделы платформы</h2></div><span className="muted-label">{countLabel(filtered.length,["направление","направления","направлений"])}</span></div>

@@ -11,6 +11,7 @@ class StoriesSettings(BaseGenericSetting):
 
 
 class Story(models.Model):
+    target_url = models.URLField(blank=True, verbose_name="Целевая ссылка")
     audience_mode = models.CharField(max_length=16, choices=MODES, default="all", verbose_name="Аудитория")
     audience_filters = models.JSONField(default=dict, blank=True, validators=[validate_filters], verbose_name="Фильтры аудитории")
     audience_ids = models.JSONField(default=list, blank=True, validators=[validate_ids], verbose_name="ID пользователей")
