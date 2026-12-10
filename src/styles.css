@@ -111,3 +111,10 @@
 .pulse-carousel-controls{display:flex;align-items:center;justify-content:center;gap:14px}.pulse-carousel-controls button,.pulse-story-dialog button{min-width:44px;min-height:44px;background:#173e4a;color:#e7f7f6;border:1px solid #315361;border-radius:10px;cursor:pointer}.pulse-banner-image{flex-direction:column}.pulse-banner-image img{width:100%;max-height:360px}.pulse-banner-image>div:empty{display:none}.pulse-story-tile{flex:0 0 100px;background:#102e3c;color:#e7f7f6;border:1px solid #315361;border-radius:12px;padding:10px;cursor:pointer;overflow-wrap:anywhere}.pulse-story-dialog{box-sizing:border-box;width:min(440px,100%);max-height:95dvh;background:#102e3c;color:#e7f7f6;border:1px solid #315361;border-radius:16px;padding:16px;overflow:auto}.pulse-story-dialog::backdrop{background:#000b}.pulse-story-dialog header,.pulse-story-dialog footer{display:flex;justify-content:space-between;align-items:center;gap:12px}.pulse-story-dialog img{display:block;width:100%;max-height:60dvh;object-fit:contain;margin:12px auto}.pulse-story-dialog a{color:#71ded1}.pulse-story-dialog p{white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:600px){.pulse-story-dialog{width:100%;max-width:100%;height:100dvh;max-height:100dvh;margin:0;border-radius:0}}
 
 .legacy-main{width:100%;max-width:1300px;margin:0 auto;padding:32px clamp(20px,4vw,58px) 50px;flex:1}.pulse-content,.pulse-content-workspace,.pulse-content-body{min-width:0;width:100%}.skip{position:absolute;left:-9999px}.skip:focus{left:10px;top:10px;background:#0e2734;padding:10px;z-index:110;color:#edf7f9}@media(max-width:760px){.legacy-main{padding:18px 15px 105px}}
+
+/* Material card: the star and link share one visible frame, without nested controls. */
+.favorite-row{position:relative;gap:0;border:1px solid #345463;border-radius:12px;background:transparent;overflow:hidden}
+.favorite-row>.tool-row{border:0;border-radius:0;background:transparent;box-shadow:none;margin:0;padding-right:8px}
+.favorite-row>.favorite-toggle{margin:0 10px 0 2px;flex-shrink:0}
+.favorite-row:focus-within{border-color:#71ded1}
+.favorite-row>.favorite-toggle:focus-visible{outline-offset:-3px}
