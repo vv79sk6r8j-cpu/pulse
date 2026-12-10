@@ -14,7 +14,6 @@ from urllib.parse import urlencode
 import json
 from .models import FeedbackSettings, FeedbackSubmission
 
-CATEGORIES = ["Новый функционал","Калькуляторы и шкалы","Клинические материалы","Документы","Дизайн и удобство использования","Другое"]
 
 def feedback_flags(request):
     cfg = FeedbackSettings.objects.first()
@@ -25,7 +24,7 @@ class SubmissionForm(forms.Form):
     title = forms.CharField(max_length=120, label="Заголовок")
     description = forms.CharField(max_length=4000, widget=forms.Textarea, label="Описание")
     contact = forms.CharField(max_length=200, required=False, label="Контакты")
-    category = forms.ChoiceField(choices=[(x,x) for x in CATEGORIES], required=False, label="Категория")
+    category = forms.ChoiceField(choices=[], required=False, label="Категория")
 
 @csrf_protect
 @require_http_methods(["GET","POST"])
@@ -36,6 +35,7 @@ def submit(request, kind):
     cfg = FeedbackSettings.objects.first()
     authenticated = request.user.is_authenticated
     form = SubmissionForm(request.POST if request.method=="POST" else None)
+    form.fields["category"].choices = cfg.category_choices()
     if authenticated:
         form.fields.pop("contact")
     else:

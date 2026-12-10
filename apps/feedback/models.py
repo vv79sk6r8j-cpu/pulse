@@ -1,5 +1,13 @@
 from django.db import models
+from django.core.exceptions import ValidationError
 from wagtail.contrib.settings.models import BaseGenericSetting, register_setting
+
+DEFAULT_CATEGORIES = "Новый функционал\nКалькуляторы и шкалы\nКлинические материалы\nДокументы\nДизайн и удобство использования\nДругое"
+
+def validate_categories(value):
+    items = [line.strip() for line in value.splitlines() if line.strip()]
+    if not items or len(items) > 50 or any(len(item) > 120 for item in items) or len({item.casefold() for item in items}) != len(items):
+        raise ValidationError("Укажите от 1 до 50 уникальных категорий, не более 120 символов каждая.")
 
 @register_setting
 class FeedbackSettings(BaseGenericSetting):
@@ -10,6 +18,11 @@ class FeedbackSettings(BaseGenericSetting):
     require_guest_contact = models.BooleanField(default=False, verbose_name="Требовать контакт гостя")
     guest_captcha = models.BooleanField(default=True, verbose_name="SmartCaptcha для гостей")
     hourly_limit = models.PositiveIntegerField(default=5, verbose_name="Лимит обращений в час")
+    idea_categories = models.TextField(default=DEFAULT_CATEGORIES, validators=[validate_categories], verbose_name="Категории предложений", help_text="Одна категория на строку. Порядок строк определяет порядок в форме.")
+
+    def category_choices(self):
+        return [(line.strip(), line.strip()) for line in self.idea_categories.splitlines() if line.strip()]
+
     class Meta:
         verbose_name = "Обратная связь"
 
