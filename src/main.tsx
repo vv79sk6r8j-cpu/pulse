@@ -1,8 +1,9 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-import App from "./App";
-import HomeIsland from "./HomeIsland";
-import MaterialIsland from "./MaterialIsland";
 import "./styles.css";
 const root=document.getElementById("root")!;
-createRoot(root).render(<React.StrictMode>{root.dataset.island==="home"?<HomeIsland/>:root.dataset.island==="material"?<MaterialIsland/>:<App/>}</React.StrictMode>);
+const mount=async()=>{
+ const {default: Component}=await (root.dataset.island==="home"?import("./HomeIsland"):root.dataset.island==="material"?import("./MaterialIsland"):import("./App"));
+ createRoot(root).render(<React.StrictMode><Component/></React.StrictMode>);
+};
+void mount().catch(()=>{root.textContent="Не удалось загрузить интерфейс. Обновите страницу.";});
