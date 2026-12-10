@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     "apps.billing",
     "apps.relations",
     "apps.search",
+    "apps.favorites",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
