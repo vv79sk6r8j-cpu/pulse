@@ -76,7 +76,7 @@ export default function App(){
  const materials=Object.values(catalog).flat();
  const currentMaterial=materials.find(m=>m.url===window.location.pathname);
  const savedMaterials=materials.filter(m=>favorites.keys.includes(favoriteKey(m)));
- const catalogRows=(namespace:string,search:string="")=>(catalog[namespace]||[]).filter(m=>(m.title+" "+m.description).toLocaleLowerCase("ru").includes(search.toLocaleLowerCase("ru"))).map(m=>{
+ const catalogRows=(namespace:string,search:string="")=>(catalog[namespace]||[]).filter(m=>(m.title+" "+m.description).toLocaleLowerCase("ru").includes(search.trim().toLocaleLowerCase("ru"))).map(m=>{
   const active=favorites.keys.includes(favoriteKey(m));
   return <div className="favorite-row" key={favoriteKey(m)}><a className="tool-row" href={m.url}><span className="tool-copy"><strong>{m.title}</strong><small>{m.description}</small></span><ChevronRight size={20}/></a><button type="button" className="favorite-toggle" aria-label={(active?"Удалить из избранного: ":"Добавить в избранное: ")+m.title} aria-pressed={active} onClick={()=>favorites.toggle(m)}><Star size={20} fill={active?"currentColor":"none"}/></button></div>;
  });
@@ -103,11 +103,11 @@ export default function App(){
  const visibleDocuments=djangoShell?(catalog.documents||[]).flatMap(m=>{const d=documentTemplates.find(d=>d.id===m.key);return d?[{...d,title:m.title===m.key?d.title:m.title}]:[]}):documentTemplates;
  const filteredScales=scales.filter(s=>(s.title+" "+s.description+" "+("keywords" in s?s.keywords:"")).toLocaleLowerCase("ru").includes(query.toLocaleLowerCase("ru")));
  const catalogs:Record<Exclude<Section,"Главная">,{items:readonly unknown[];forms:readonly [string,string,string]}>={
-  "Теория":{items:articles,forms:["статья","статьи","статей"]},
-  "Шкалы и расчёты":{items:scales.filter(s=>s.status==="Доступно"),forms:["инструмент","инструмента","инструментов"]},
-  "Документы":{items:visibleDocuments,forms:["шаблон","шаблона","шаблонов"]},
-  "POCUS":{items:[],forms:["протокол","протокола","протоколов"]},
-  "Справочники":{items:[],forms:["справочник","справочника","справочников"]}
+  "Теория":{items:djangoShell?(catalog.clinical_content||[]):articles,forms:["статья","статьи","статей"]},
+  "Шкалы и расчёты":{items:djangoShell?(catalog.calculators||[]):scales.filter(s=>s.status==="Доступно"),forms:["инструмент","инструмента","инструментов"]},
+  "Документы":{items:djangoShell?(catalog.documents||[]):visibleDocuments,forms:["шаблон","шаблона","шаблонов"]},
+  "POCUS":{items:djangoShell?(catalog.pocus||[]):[],forms:["протокол","протокола","протоколов"]},
+  "Справочники":{items:djangoShell?(catalog.references||[]):[],forms:["справочник","справочника","справочников"]}
  };
  const go=(next:Page)=>{if(feedbackState==="sending")return;if(djangoShell&&routes[next]){window.location.assign(routes[next]);return;}if(next!==page&&(next==="Feedback"||next==="Idea")){setFeedbackTitle("");setFeedbackDescription("");setFeedbackContact("");setCategory("");setCategoryOpen(false);setFeedbackAttempted(false);setFeedbackState("idle");}setPage(next);setMenuOpen(false);setQuery("");window.scrollTo({top:0,behavior:"smooth"});};
  const submitFeedback=async(e:React.FormEvent<HTMLFormElement>)=>{e.preventDefault();if(feedbackState==="sending")return;setFeedbackAttempted(true);if(idea&&!category){setCategoryOpen(true);document.getElementById("idea-category-trigger")?.focus();return;}if(!feedbackTitle.trim()||!feedbackDescription.trim())return;const endpoint="https://pulse-feedback.s78cj9knjj.workers.dev";if(!endpoint){setFeedbackState("error");return;}setFeedbackState("sending");const controller=new AbortController();const timeout=window.setTimeout(()=>controller.abort(),15000);try{const response=await fetch(endpoint,{signal:controller.signal,method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({type:idea?"idea":"error",category:idea?category:undefined,title:feedbackTitle.trim(),description:feedbackDescription.trim(),contact:feedbackContact.trim(),page:window.location.href})});if(!response.ok)throw Error("Feedback unavailable");setFeedbackState("success");setFeedbackAttempted(false);setFeedbackTitle("");setFeedbackDescription("");setFeedbackContact("");setCategory("");setCategoryOpen(false);}catch{setFeedbackState("error");}finally{window.clearTimeout(timeout);}};
