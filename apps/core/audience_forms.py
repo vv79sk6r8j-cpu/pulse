@@ -13,6 +13,8 @@ class AudienceForm(WagtailAdminModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if "options" in self.fields:
+            self.fields["options"] = SurveyOptionsField(label="Варианты ответа", initial=getattr(self.instance, "options", []))
         user = get_user_model()
         for field in sorted(FILTER_FIELDS):
             values = list(user.objects.exclude(**{field:""}).order_by(field).values_list(field, flat=True).distinct())
@@ -40,6 +42,12 @@ class AudienceForm(WagtailAdminModelForm):
 
     def clean(self):
         data = super().clean()
+        image = data.get("image")
+        kind = self.instance._meta.model_name
+        if image and kind in ("banner", "story"):
+            expected = (1080, 1920) if kind == "story" else {"wide": (1600, 600), "standard": (1280, 720), "compact": (1200, 400)}.get(data.get("format"))
+            if expected and (image.width, image.height) != expected:
+                self.add_error("image", f"Требуется изображение {expected[0]} × {expected[1]} px.")
         filters = {field:data.get("target_"+field) for field in FILTER_FIELDS if data.get("target_"+field)}
         data["audience_filters"] = filters
         upload = data.get("audience_id_file")
@@ -80,3 +88,20 @@ class AudienceForm(WagtailAdminModelForm):
         if mode in ("ids","both") and not ids:
             self.add_error("audience_mode","Укажите ID пользователей.")
         return data
+
+
+class SurveyOptionsField(forms.CharField):
+    widget = forms.Textarea
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("help_text", "От 2 до 20 вариантов, каждый с новой строки.")
+        super().__init__(*args, **kwargs)
+
+    def prepare_value(self, value):
+        return "\n".join(value) if isinstance(value, list) else value
+
+    def clean(self, value):
+        from apps.surveys.models import validate_options
+        options = [line.strip() for line in super().clean(value).splitlines() if line.strip()]
+        validate_options(options)
+        return options
