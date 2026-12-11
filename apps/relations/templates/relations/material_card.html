@@ -26,6 +26,7 @@
 <a href="{% url 'pulse_revision_compare' namespace material.pk %}?right={{ r.pk }}">Сравнить</a>
 {% if perms.relations.change_revisionrecord %}{% if r.status == "draft" or r.status == "changes" %}<a href="{% url 'pulse_draft_edit' r.pk %}">Редактировать</a>{% endif %}{% endif %}
 {% if perms.relations.change_revisionrecord %}{% if perms.relations.validate_revisionrecord or r.status == "validated" or r.status == "changes" %}<a href="{% url 'pulse_revision_review' r.pk %}">Просмотр / валидация</a>{% endif %}{% endif %}
+{% if r.status == "validated" and perms.relations.change_revisionrecord %}<a href="{% url 'pulse_revision_review' r.pk %}#notes">Вернуть к редактированию</a>{% endif %}
 {% if r.status == "validated" and perms.relations.publish_revisionrecord %}
 {% if material.visibility == "archived" and r.restored_from_id and perms.relations.restore_archived_material %}<a href="{% url 'pulse_restore_publish' r.pk %}">Публикация с восстановлением</a>
 {% elif material.clinical_blocked and material.visibility != "archived" and perms.relations.unblock_revisionrecord %}<a href="{% url 'pulse_material_unblock' r.pk %}">Публикация со снятием блокировки</a>{% elif not material.clinical_blocked and material.visibility != "archived" %}<a href="{% url 'pulse_revision_publish' r.pk %}">Опубликовать редакцию</a>{% endif %}
