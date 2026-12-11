@@ -35,5 +35,4 @@ def survey_statistics_urls():
 
 @hooks.register("register_admin_menu_item")
 def module_menu():
-    item = PermissionMenuItem("Настройки", reverse("wagtailsettings:edit", args=["surveys", "surveyssettings"]), name="surveys-settings", icon_name="cog", permissions=("surveys.change_surveyssettings",))
-    return SubmenuMenuItem("Опросы", Menu(items=[PermissionMenuItem("Материалы", reverse("pulse_surveys_content:index"), name="surveys-content", icon_name="doc-full", permissions=("surveys.view_survey","surveys.add_survey","surveys.change_survey","surveys.delete_survey")), item]), name="pulse-surveys", icon_name="cog", order=207)
+    return PermissionMenuItem("Опросы", reverse("pulse_surveys_content:index"), name="pulse-surveys", icon_name="doc-full", permissions=("surveys.view_survey", "surveys.add_survey", "surveys.change_survey", "surveys.delete_survey"), order=205)

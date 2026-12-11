@@ -27,8 +27,7 @@ def register_content():
 
 @hooks.register("register_admin_menu_item")
 def module_menu():
-    item = PermissionMenuItem("Настройки", reverse("wagtailsettings:edit", args=["stories", "storiessettings"]), name="stories-settings", icon_name="cog", permissions=("stories.change_storiessettings",))
-    return SubmenuMenuItem("Сторис", Menu(items=[PermissionMenuItem("Материалы", reverse("pulse_stories_content:index"), name="stories-content", icon_name="doc-full", permissions=("stories.view_story", "stories.add_story", "stories.change_story", "stories.delete_story")), item]), name="pulse-stories", icon_name="cog", order=206)
+    return PermissionMenuItem("Сторис", reverse("pulse_stories_content:index"), name="pulse-stories", icon_name="doc-full", permissions=("stories.view_story", "stories.add_story", "stories.change_story", "stories.delete_story"), order=205)
 
 @permission_required("stories.view_story", raise_exception=True)
 def material_statistics(request, pk):

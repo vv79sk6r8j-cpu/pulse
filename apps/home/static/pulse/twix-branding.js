@@ -30,7 +30,10 @@
             if (items.length >= 2) {
                 const module = document.createElement("li");
                 module.dataset.pulseModule = "true";
-                module.textContent = labels[match[1]];
+                const link = document.createElement("a");
+                link.href = "/twix/pulse_" + match[1] + "_content/";
+                link.textContent = labels[match[1]];
+                module.append(link, document.createTextNode(" › "));
                 crumbs.insertBefore(module, items[1]);
                 if (!match[2]) {
                     const last = items[items.length - 1];
@@ -40,8 +43,8 @@
             }
         }
         for (const node of document.querySelectorAll(".w-breadcrumbs li, .w-breadcrumbs a, .w-header h1, .sidebar-menu-item__label")) {
-            if (node.childElementCount === 0 && /сторисs/i.test(node.textContent)) {
-                node.textContent = node.textContent.replace(/сторисs/gi, "Сторис");
+            if (node.childElementCount === 0 && /(сторисs|баннерs)/i.test(node.textContent)) {
+                node.textContent = node.textContent.replace(/сторисs/gi, "Сторис").replace(/баннерs/gi, "Баннеры");
             }
         }
     }

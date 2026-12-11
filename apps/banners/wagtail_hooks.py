@@ -26,8 +26,7 @@ def register_content():
 
 @hooks.register("register_admin_menu_item")
 def module_menu():
-    item = PermissionMenuItem("Настройки", reverse("wagtailsettings:edit", args=["banners", "bannerssettings"]), name="banners-settings", icon_name="cog", permissions=("banners.change_bannerssettings",))
-    return SubmenuMenuItem("Баннеры", Menu(items=[PermissionMenuItem("Материалы", reverse("pulse_banners_content:index"), name="banners-content", icon_name="doc-full", permissions=("banners.view_banner", "banners.add_banner", "banners.change_banner", "banners.delete_banner")), item]), name="pulse-banners", icon_name="cog", order=205)
+    return PermissionMenuItem("Баннеры", reverse("pulse_banners_content:index"), name="pulse-banners", icon_name="doc-full", permissions=("banners.view_banner", "banners.add_banner", "banners.change_banner", "banners.delete_banner"), order=205)
 
 @permission_required("banners.view_banner", raise_exception=True)
 def material_statistics(request, pk):

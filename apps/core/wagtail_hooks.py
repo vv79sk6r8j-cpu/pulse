@@ -62,7 +62,7 @@ def organize_pulse_menu(request, menu_items):
     for label, name, icon, order, names in [
         ("Редакция", "pulse-editorial", "tasks", 120, ("pulse-create-material", "pulse-review")),
         ("Коммуникации", "pulse-communications", "mail", 130,
-         ("pulse-banners", "pulse-stories", "pulse-surveys", "pulse-feedback", "pulse-billing")),
+         ("pulse-communication-settings", "pulse-banners", "pulse-stories", "pulse-surveys", "pulse-feedback", "pulse-billing")),
         ("Медиатека", "pulse-media", "image", 140, ("images", "documents")),
     ]:
         children = [by_name[n] for n in names if n in by_name]
@@ -313,3 +313,32 @@ def pulse_users_view(request):
 @hooks.register("register_admin_urls")
 def pulse_users_urls():
     return [path("pulse-users/", pulse_users_view, name="pulse_users")]
+
+@hooks.register("register_admin_menu_item")
+def communication_settings_menu():
+    return PermissionMenuItem("Настройки коммуникаций", reverse("pulse_communication_settings"), name="pulse-communication-settings", icon_name="cog", permissions=tuple(f"{app}.change_{app}settings" for app in ("banners","stories","surveys","feedback")))
+
+@require_http_methods(["GET", "POST"])
+def communication_settings_view(request):
+    from django.apps import apps
+    from django.core.exceptions import PermissionDenied
+    from django.db import transaction
+    modules = []
+    for app, label in (("banners","Баннеры"),("stories","Сторис"),("surveys","Опросы"),("feedback","Обратная связь")):
+        if request.user.has_perm(f"{app}.change_{app}settings"):
+            model = apps.get_model(app, app + "settings")
+            modules.append((app, label, model.load()))
+    if not modules:
+        raise PermissionDenied
+    if request.method == "POST":
+        with transaction.atomic():
+            for app, label, setting in modules:
+                setting.enabled = request.POST.get(app) == "on"
+                setting.save(update_fields=["enabled"])
+        messages.success(request, "Настройки сохранены.")
+        return redirect("pulse_communication_settings")
+    return render(request, "core/communication_settings.html", {"modules": modules})
+
+@hooks.register("register_admin_urls")
+def communication_settings_urls():
+    return [path("communications/settings/", communication_settings_view, name="pulse_communication_settings")]
