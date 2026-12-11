@@ -44,7 +44,8 @@ with sync_playwright() as p:
         assert validator.request.get(base+urls["publish"],max_redirects=0).status==403
         validator.locator('button[value="validated"]').click()
         validator.goto(base+urls["card"])
-        expect(validator.get_by_role("link",name="Опубликовать редакцию")).to_be_visible()
+        expect(validator.get_by_role("link",name="Опубликовать редакцию")).to_have_count(0)
+        assert validator.request.get(base+urls["publish"],max_redirects=0).status==403
         assert validator.request.get(public).status==404
         validator.screenshot(path=str(out/"roles-validator.png"),full_page=True)
     finally:
