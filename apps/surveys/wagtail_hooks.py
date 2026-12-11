@@ -10,13 +10,7 @@ from apps.core.wagtail_hooks import PermissionMenuItem
 from apps.core.communication_admin import CommunicationViewSet
 from .models import Survey
 
-from apps.core.audience_forms import AudienceForm
-
 class SurveyViewSet(CommunicationViewSet):
-    def get_form_class(self, for_update=False):
-        base = super().get_form_class(for_update=for_update)
-        return type("SurveyAudienceForm", (AudienceForm, base), {})
-
     model = Survey
     add_to_admin_menu = False
     list_display = ["title", "enabled", "placement", "position"]

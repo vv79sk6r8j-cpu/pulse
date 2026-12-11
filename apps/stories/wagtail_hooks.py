@@ -9,14 +9,9 @@ from apps.core.communication_admin import CommunicationViewSet
 from .models import Story
 
 
-from apps.core.audience_forms import AudienceForm
-
 class StoryViewSet(CommunicationViewSet):
-    def get_form_class(self, for_update=False):
-        base = super().get_form_class(for_update=for_update)
-        return type("StoryAudienceForm", (AudienceForm, base), {})
-
     model = Story
+    verbose_name_plural = "Сторис"
     icon = "doc-full"
     add_to_admin_menu = False
     list_display = ["title", "enabled", "position", "starts_at", "ends_at"]
@@ -33,7 +28,7 @@ def register_content():
 @hooks.register("register_admin_menu_item")
 def module_menu():
     item = PermissionMenuItem("Настройки", reverse("wagtailsettings:edit", args=["stories", "storiessettings"]), name="stories-settings", icon_name="cog", permissions=("stories.change_storiessettings",))
-    return SubmenuMenuItem("Stories", Menu(items=[PermissionMenuItem("Материалы", reverse("pulse_stories_content:index"), name="stories-content", icon_name="doc-full", permissions=("stories.view_story", "stories.add_story", "stories.change_story", "stories.delete_story")), item]), name="pulse-stories", icon_name="cog", order=206)
+    return SubmenuMenuItem("Сторис", Menu(items=[PermissionMenuItem("Материалы", reverse("pulse_stories_content:index"), name="stories-content", icon_name="doc-full", permissions=("stories.view_story", "stories.add_story", "stories.change_story", "stories.delete_story")), item]), name="pulse-stories", icon_name="cog", order=206)
 
 @permission_required("stories.view_story", raise_exception=True)
 def material_statistics(request, pk):
