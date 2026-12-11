@@ -8,7 +8,8 @@ from .models import Article
 
 class MaterialViewSet(MaterialColumns, SnippetViewSet):
     model = Article
-    panels = [FieldPanel("slug"), FieldPanel("position")]
+    panels = [FieldPanel("title"), FieldPanel("slug"), FieldPanel("position")]
+    search_fields = ["title", "slug", "description"]
     list_display = MaterialColumns.list_display
 
 register_snippet(MaterialViewSet)

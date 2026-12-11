@@ -46,10 +46,22 @@ def review_view(request, revision_id):
         if target not in ("validated","changes") or (not can_validate and (target != "changes" or revision.status != "validated")):
             return HttpResponseForbidden()
         try:
-            transition_revision(revision.pk,target,request.user,request.POST.get("notes","").strip())
+            from django.db import transaction
+            with transaction.atomic():
+                auto_publish = (target == "validated" and revision.namespace == "clinical_content"
+                                and request.user.has_perm("relations.publish_revisionrecord"))
+                if auto_publish:
+                    material = apps.get_model("clinical_content", "Article").objects.select_for_update().get(pk=revision.material_id)
+                    auto_publish = not material.clinical_blocked and material.visibility != "archived"
+                transition_revision(revision.pk,target,request.user,request.POST.get("notes","").strip())
+                if auto_publish:
+                    publish_revision(revision.pk, request.user)
         except ValidationError as exc:
             error = "; ".join(exc.messages)
         else:
+            if auto_publish:
+                messages.success(request, "Редакция валидирована и опубликована.")
+                return redirect("pulse_material_card", namespace=revision.namespace, material_id=revision.material_id)
             messages.success(request, "Решение по валидации сохранено.")
             return redirect("pulse_revision_review",revision_id=revision.pk)
     return render(request,"relations/review.html",{"revision":revision,"can_validate":can_validate,"error":error,"notes":request.POST.get("notes",""),"availability":material_availability(revision.namespace,revision.material_id),"events":RevisionEvent.objects.filter(revision=revision)})
