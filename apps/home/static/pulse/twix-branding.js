@@ -21,11 +21,18 @@
         link.classList.add("pulse-branded");
     }
     function polish() {
+        let favicon = document.querySelector("link[rel=icon],link[rel=\"shortcut icon\"]");
+        if (!favicon) { favicon = document.createElement("link"); favicon.rel = "icon"; document.head.append(favicon); }
+        if (favicon.href !== logoUrl) { favicon.href = logoUrl; favicon.type = "image/svg+xml"; }
         brand();
         const search = document.querySelector(".sidebar-search, .sidebar__search");
         if (search) search.hidden = true;
         const path = location.pathname;
         const routes = [
+            [/^\/twix\/snippets\/clinical_content\/article\//, "Контент", "Теория", "/twix/snippets/clinical_content/article/"],
+            [/^\/twix\/snippets\/calculators\/calculator\//, "Контент", "Шкалы и расчёты", "/twix/snippets/calculators/calculator/"],
+            [/^\/twix\/snippets\/documents\/document\//, "Контент", "Документы", "/twix/snippets/documents/document/"],
+            [/^\/twix\/snippets\/references\/reference\//, "Контент", "Справочники", "/twix/snippets/references/reference/"],
             [/^\/twix\/snippets\/pocus\/protocol\//, "Контент", "POCUS", "/twix/snippets/pocus/protocol/"],
             [/^\/twix\/pulse-feedback\/inbox\//, "Коммуникации", "Обратная связь", "/twix/pulse-feedback/inbox/"]
         ];
