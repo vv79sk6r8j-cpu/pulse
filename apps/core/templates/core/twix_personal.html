@@ -1,13 +1,30 @@
 {% extends "wagtailadmin/base.html" %}{% load static %}
 {% block titletag %}Мой профиль{% endblock %}
 {% block content %}
+<style>
+.pulse-profile-page .pulse-profile-layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:24px;align-items:start}
+.pulse-profile-page .pulse-profile-card{border:1px solid var(--w-color-border-furniture,#ddd);border-radius:8px;padding:24px;min-width:0}
+.pulse-profile-page aside{text-align:center}
+.pulse-profile-page .pulse-profile-avatar{width:112px!important;height:112px!important;object-fit:cover;border-radius:50%;margin:0 auto 12px;display:block}
+.pulse-profile-page .pulse-avatar-placeholder{display:grid;place-items:center;background:#17485a;color:white;font-size:42px}
+.pulse-profile-page .pulse-avatar-input{position:absolute;width:1px!important;height:1px!important;opacity:0;padding:0;overflow:hidden}
+.pulse-profile-page .pulse-avatar-button{display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;font-size:13px;cursor:pointer}
+.pulse-profile-page .pulse-avatar-clear{display:block;font-size:12px;margin:12px 0}
+.pulse-profile-page .pulse-personal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.pulse-profile-page .pulse-profile-security{margin:24px 0 0 264px}
+.pulse-profile-page .pulse-password-toggle{cursor:pointer;display:inline-flex;align-items:center;list-style:none}
+.pulse-profile-page .pulse-password-toggle::-webkit-details-marker{display:none}
+.pulse-profile-page .pulse-profile-security form{margin-top:20px}
+@media(max-width:850px){.pulse-profile-page .pulse-profile-layout{grid-template-columns:1fr}.pulse-profile-page .pulse-profile-security{margin-left:0}}
+@media(max-width:550px){.pulse-profile-page .pulse-personal-grid{grid-template-columns:1fr}}
+</style>
 {{ form.media }}
 {% include "wagtailadmin/shared/header.html" with title="Мой профиль" icon="user" %}
 <div class="nice-padding pulse-profile-page">
 <form method="post" enctype="multipart/form-data" class="pulse-profile-layout">
 {% csrf_token %}
 <aside class="pulse-profile-card">
-{% if profile.avatar %}<img class="pulse-profile-avatar" src="{{ profile.avatar.url }}" alt="Фото профиля">{% else %}<div class="pulse-profile-avatar pulse-avatar-placeholder">{{ request.user.username|first|upper }}</div>{% endif %}
+{% if profile.avatar %}<img class="pulse-profile-avatar" width="112" height="112" src="{{ profile.avatar.url }}" alt="Фото профиля">{% else %}<div class="pulse-profile-avatar pulse-avatar-placeholder">{{ request.user.username|first|upper }}</div>{% endif %}
 <label class="button button-secondary pulse-avatar-button" for="id_avatar">Изменить фото</label>
 {{ avatar_form.avatar.errors }}
 <input type="file" name="avatar" id="id_avatar" accept="image/jpeg,image/png,image/webp" class="pulse-avatar-input">
@@ -27,7 +44,7 @@
 <div class="pulse-form-actions"><button type="submit" class="button">Сохранить</button> <a class="button button-secondary" href="{% url 'wagtailadmin_account' %}">Отменить изменения</a></div>
 </section>
 </form>
-<section class="pulse-profile-card pulse-profile-security"><h2>Безопасность аккаунта</h2><details {% if password_form.errors %}open{% endif %}><summary>Изменить пароль</summary><form method="post">{% csrf_token %}<input type="hidden" name="action" value="password">{{ password_form.as_p }}<button class="button" type="submit">Изменить пароль</button></form></details></section>
+<section class="pulse-profile-card pulse-profile-security"><h2>Безопасность аккаунта</h2><details {% if password_form.errors %}open{% endif %}><summary class="button button-secondary pulse-password-toggle">Изменить пароль</summary><form method="post">{% csrf_token %}<input type="hidden" name="action" value="password">{{ password_form.as_p }}<button class="button" type="submit">Изменить пароль</button></form></details></section>
 </div>
 <script>document.getElementById("id_avatar").addEventListener("change",function(){const file=this.files[0];document.getElementById("pulse-avatar-filename").textContent=file?file.name:"";if(file){const img=document.querySelector("img.pulse-profile-avatar");if(img){const url=URL.createObjectURL(file);img.onload=()=>URL.revokeObjectURL(url);img.src=url;}}});</script>
 {% endblock %}
