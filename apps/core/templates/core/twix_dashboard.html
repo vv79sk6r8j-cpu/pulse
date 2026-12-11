@@ -1,5 +1,5 @@
 <section class="pulse-dashboard">
-<h2>Рабочий стол PULSE</h2>
+<div class="pulse-dashboard-profile">{% if dashboard_profile.avatar %}<img src="{{ dashboard_profile.avatar.url }}" alt="Фотография профиля" width="64" height="64">{% else %}<span class="pulse-avatar-placeholder" aria-hidden="true">{{ dashboard_user.username|first|upper }}</span>{% endif %}<div><h2>Рабочий стол PULSE</h2><p>{{ dashboard_user.get_full_name|default:dashboard_user.username }}</p></div></div>
 <h3>Материалы</h3>
 <p>Фактическая доступность материалов в пределах ваших прав доступа.</p>
 <div class="pulse-dashboard-grid">{% for label, count in material_rows %}<div class="pulse-dashboard-stat"><span>{{ label }}</span><strong>{{ count }}</strong></div>{% endfor %}</div>

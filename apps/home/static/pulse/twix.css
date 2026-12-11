@@ -47,3 +47,8 @@ footer .actions { box-shadow:none; }
   .w-filtered-listing > .w-filtered-listing__filters { flex:0 0 250px; }
   .w-filtered-listing > .w-filtered-listing__results { flex:1 1 auto; min-width:0; }
 }
+
+.pulse-dashboard-profile {display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem}
+.pulse-dashboard-profile img,.pulse-avatar-placeholder {width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none}
+.pulse-avatar-placeholder {display:grid;place-items:center;background:#173d4d;color:white;font-size:1.5rem}
+.pulse-dashboard-profile h2,.pulse-dashboard-profile p {margin:0}

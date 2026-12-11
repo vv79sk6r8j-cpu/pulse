@@ -158,7 +158,7 @@ class PulseDashboardPanel:
         from apps.feedback.models import FeedbackSubmission
         show_feedback = is_feedback_admin(user)
         feedback_count = FeedbackSubmission.objects.exclude(status="closed").count() if show_feedback else 0
-        return render_to_string("core/twix_dashboard.html", {"rows": rows, "material_rows": material_rows, "can_open_queue": can_open_queue, "show_feedback": show_feedback, "feedback_count": feedback_count}, request=request)
+        return render_to_string("core/twix_dashboard.html", {"dashboard_user": user, "dashboard_profile": UserProfile.get_for_user(user), "rows": rows, "material_rows": material_rows, "can_open_queue": can_open_queue, "show_feedback": show_feedback, "feedback_count": feedback_count}, request=request)
 
 @hooks.register("construct_homepage_panels")
 def pulse_dashboard(request, panels):
