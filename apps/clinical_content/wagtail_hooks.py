@@ -2,13 +2,25 @@ from wagtail.snippets.models import register_snippet
 from wagtail.snippets.views.snippets import SnippetViewSet
 from apps.relations.twix_columns import MaterialColumns
 from wagtail.admin.panels import FieldPanel
+from wagtail.admin.views.generic.models import CreateView
+from django.shortcuts import redirect
+
+
+class ArticleCreateView(CreateView):
+    def get(self, request, *args, **kwargs):
+        return redirect(reverse('pulse_material_create') + '?namespace=clinical_content')
+
+    def post(self, request, *args, **kwargs):
+        return self.get(request, *args, **kwargs)
+
 from django.urls import reverse
 from django.utils.html import format_html
 from .models import Article
 
 class MaterialViewSet(MaterialColumns, SnippetViewSet):
     model = Article
-    panels = [FieldPanel("title"), FieldPanel("slug"), FieldPanel("position")]
+    panels = [FieldPanel("slug"), FieldPanel("position")]
+    add_view_class = ArticleCreateView
     search_fields = ["title", "slug", "description"]
     list_display = MaterialColumns.list_display
 
