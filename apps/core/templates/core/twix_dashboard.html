@@ -1,5 +1,9 @@
 <section class="pulse-dashboard">
 <h2>Рабочий стол PULSE</h2>
+<h3>Материалы</h3>
+<p>Фактическая доступность материалов в пределах ваших прав доступа.</p>
+<div class="pulse-dashboard-grid">{% for label, count in material_rows %}<div class="pulse-dashboard-stat"><span>{{ label }}</span><strong>{{ count }}</strong></div>{% endfor %}</div>
+<h3>Редакционный процесс</h3>
 <p>Редакции материалов в пределах ваших прав доступа</p>
 <div class="pulse-dashboard-grid">{% for key, label, count in rows %}{% if can_open_queue %}<a class="pulse-dashboard-stat" href="{% url 'pulse_review_queue' %}?status={{ key|urlencode }}"><span>{{ label }}</span><strong>{{ count }}</strong></a>{% else %}<div class="pulse-dashboard-stat"><span>{{ label }}</span><strong>{{ count }}</strong></div>{% endif %}{% empty %}<p>Нет доступной редакционной статистики.</p>{% endfor %}</div>
 {% if perms.relations.validate_revisionrecord and perms.relations.change_revisionrecord and perms.relations.view_revisionrecord %}<p><a class="button" href="{% url 'pulse_review_queue' %}">Клиническая валидация</a></p>{% endif %}

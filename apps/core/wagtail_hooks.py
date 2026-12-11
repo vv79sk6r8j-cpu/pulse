@@ -128,6 +128,22 @@ class PulseDashboardPanel:
         request = parent_context["request"]
         user = request.user
         rows = []
+        material_rows = []
+        from django.apps import apps
+        from apps.relations.availability import material_availability
+        totals = dict(available=0, draft=0, hidden=0, blocked=0, archived=0, unavailable=0)
+        for namespace, (model, label) in MATERIAL_TYPES.items():
+            if not user.has_perm(f"{namespace}.view_{model.lower()}"):
+                continue
+            for material in apps.get_model(namespace, model).objects.all().iterator():
+                status = material.effective_status
+                if status == "available" and not material_availability(namespace, material.pk)["available"]:
+                    status = "unavailable"
+                totals[status] += 1
+        material_rows = [(label, totals[key]) for key, label in (
+            ("available", "Доступны на сайте"), ("draft", "Черновики"),
+            ("hidden", "Скрыты"), ("blocked", "Заблокированы"),
+            ("archived", "Архив"), ("unavailable", "Недоступны по другим причинам"))]
         if user.has_perm("relations.view_revisionrecord"):
             namespaces = [key for key, (model, label) in MATERIAL_TYPES.items()
                           if user.has_perm(f"{key}.view_{model.lower()}")]
@@ -141,7 +157,7 @@ class PulseDashboardPanel:
         from apps.feedback.models import FeedbackSubmission
         show_feedback = is_feedback_admin(user)
         feedback_count = FeedbackSubmission.objects.exclude(status="closed").count() if show_feedback else 0
-        return render_to_string("core/twix_dashboard.html", {"rows": rows, "can_open_queue": can_open_queue, "show_feedback": show_feedback, "feedback_count": feedback_count}, request=request)
+        return render_to_string("core/twix_dashboard.html", {"rows": rows, "material_rows": material_rows, "can_open_queue": can_open_queue, "show_feedback": show_feedback, "feedback_count": feedback_count}, request=request)
 
 @hooks.register("construct_homepage_panels")
 def pulse_dashboard(request, panels):
