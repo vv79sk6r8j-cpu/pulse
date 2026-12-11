@@ -4,7 +4,7 @@
     if (!script) return;
     const logoUrl = new URL("twix-logo.svg", script.src).href;
     function brand() {
-        const link = document.querySelector(".sidebar__branding a, a.sidebar__branding, .sidebar__branding");
+        const link = document.querySelector(".sidebar__branding a, a.sidebar__branding, .sidebar__branding, .sidebar__logo, .sidebar-logo, .sidebar a[href='/twix/']") || Array.from(document.querySelectorAll("aside a, [class*=sidebar] a")).find(a => a.querySelector("svg, img") && new URL(a.href, location.href).pathname === "/twix/");
         if (!link || link.querySelector(".pulse-twix-brand")) return;
         const mark = document.createElement("span");
         mark.className = "pulse-twix-brand";
@@ -17,7 +17,7 @@
         const title = document.createElement("span");
         title.textContent = "TWIX";
         mark.append(img, title);
-        link.append(mark);
+        link.replaceChildren(mark);
         link.classList.add("pulse-branded");
     }
     function polish() {
@@ -26,7 +26,13 @@
         if (favicon.href !== logoUrl) { favicon.href = logoUrl; favicon.type = "image/svg+xml"; }
         brand();
         const search = document.querySelector(".sidebar-search, .sidebar__search");
-        if (search) search.hidden = true;
+        if (search) search.style.setProperty("display", "none", "important");
+        for (const el of document.querySelectorAll("aside a, aside button, [class*=sidebar] a, [class*=sidebar] button")) {
+            if (el.textContent.trim() === "Поиск" || el.getAttribute("aria-label") === "Поиск") {
+                const row = el.closest("li") || el;
+                row.style.setProperty("display", "none", "important");
+            }
+        }
         const path = location.pathname;
         const routes = [
             [/^\/twix\/snippets\/clinical_content\/article\//, "Контент", "Теория", "/twix/snippets/clinical_content/article/"],
