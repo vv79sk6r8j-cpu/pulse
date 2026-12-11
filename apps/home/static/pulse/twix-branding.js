@@ -24,6 +24,28 @@
         brand();
         const search = document.querySelector(".sidebar-search, .sidebar__search");
         if (search) search.hidden = true;
+        const path = location.pathname;
+        const routes = [
+            [/^\/twix\/snippets\/pocus\/protocol\//, "Контент", "POCUS", "/twix/snippets/pocus/protocol/"],
+            [/^\/twix\/pulse-feedback\/inbox\//, "Коммуникации", "Обратная связь", "/twix/pulse-feedback/inbox/"]
+        ];
+        const route = routes.find(r => r[0].test(path));
+        if (route && !document.querySelector("[data-pulse-custom-crumbs]")) {
+            const old = document.querySelector(".w-breadcrumbs");
+            const header = document.querySelector("main .w-header, main header, .w-header");
+            if (old || header) {
+                const nav = document.createElement("nav");
+                nav.dataset.pulseCustomCrumbs = "true";
+                nav.setAttribute("aria-label", "Хлебные крошки");
+                nav.className = "pulse-custom-crumbs";
+                const home = document.createElement("a");
+                home.href = "/twix/"; home.textContent = "Начало";
+                const section = document.createElement("a");
+                section.href = route[3]; section.textContent = route[2];
+                nav.append(home, document.createTextNode(" › " + route[1] + " › "), section);
+                if (old) old.replaceWith(nav); else header.before(nav);
+            }
+        }
         const match = location.pathname.match(/\/twix\/pulse_(banners|stories|surveys)_content\/(.*)/);
         const crumbs = document.querySelector(".w-breadcrumbs ol, ol.w-breadcrumbs, ul.w-breadcrumbs");
         if (match && crumbs && !crumbs.querySelector("[data-pulse-module]")) {

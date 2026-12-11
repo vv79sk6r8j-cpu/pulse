@@ -71,3 +71,5 @@ footer .actions { box-shadow:none; }
 
 .sidebar-search,.sidebar__search{display:none!important}
 @media(min-width:1024px){.w-filtered-listing__filters{display:block!important;visibility:visible!important;position:static!important;transform:none!important}.w-filtered-listing__filters [hidden]{display:block!important}}
+
+.pulse-custom-crumbs{padding: .75rem 1.5rem;font-size:.875rem;display:block}
