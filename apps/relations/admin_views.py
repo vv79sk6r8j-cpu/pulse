@@ -268,6 +268,21 @@ class DraftForm(forms.Form):
     changelog_internal = forms.CharField(label="Техническое описание изменений",widget=forms.Textarea)
     changelog_public = forms.CharField(label="Публичное описание изменений",required=False,widget=forms.Textarea)
 
+class DocumentDraftForm(DraftForm):
+    pdf_upload = forms.FileField(label="PDF документа", required=False,
+        widget=forms.ClearableFileInput(attrs={"accept": "application/pdf,.pdf"}),
+        help_text="До 10 МБ. Без нового файла сохраняется PDF текущей редакции.")
+
+    def clean_pdf_upload(self):
+        from apps.documents.revision_pdf import snapshot_from_upload
+        upload = self.cleaned_data.get("pdf_upload")
+        return snapshot_from_upload(upload) if upload else self.initial.get("pdf")
+
+    def content_snapshot(self):
+        pdf = self.cleaned_data.get("pdf_upload")
+        return {"pdf": pdf} if pdf else {}
+
+
 class PocusDraftForm(DraftForm):
     protocol = forms.JSONField(label="Структура протокола POCUS", widget=forms.Textarea(attrs={"rows": 24}))
 
@@ -413,14 +428,14 @@ def draft_edit_view(request, revision_id):
         except ValidationError as exc:
             messages.error(request, "; ".join(exc.messages))
         return redirect("pulse_draft_edit", revision_id=revision.pk)
-    form_class = TheoryDraftForm if revision.namespace == "clinical_content" else PocusDraftForm if revision.namespace == "pocus" else QsofaDraftForm if is_qsofa else ScaleDraftForm if is_scale else DraftForm
+    form_class = TheoryDraftForm if revision.namespace == "clinical_content" else DocumentDraftForm if revision.namespace == "documents" else PocusDraftForm if revision.namespace == "pocus" else QsofaDraftForm if is_qsofa else ScaleDraftForm if is_scale else DraftForm
     form = form_class(request.POST if request.method == "POST" else None,files=request.FILES if request.method == "POST" else None,initial={**revision.snapshot,"changelog_internal":revision.changelog_internal,"changelog_public":revision.changelog_public}, **({"material_id": revision.material_id} if is_qsofa or is_scale else {}))
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         try:
             from django.db import transaction
             with transaction.atomic():
-                snapshot = {**revision.snapshot,"title":data["title"],"description":data["description"],"search_keywords":data["search_keywords"],**(form.content_snapshot() if isinstance(form,(TheoryDraftForm,PocusDraftForm,QsofaDraftForm,ScaleDraftForm)) else {})}
+                snapshot = {**revision.snapshot,"title":data["title"],"description":data["description"],"search_keywords":data["search_keywords"],**(form.content_snapshot() if isinstance(form,(TheoryDraftForm,DocumentDraftForm,PocusDraftForm,QsofaDraftForm,ScaleDraftForm)) else {})}
                 action = request.POST.get("action","save")
                 if action.startswith("transfer:"):
                     from apps.clinical_content.mode_copy import transfer_blocks
