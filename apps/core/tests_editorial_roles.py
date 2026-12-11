@@ -24,3 +24,10 @@ class EditorialRoleTests(TestCase):
         self.assertTrue(user.has_perm("relations.block_revisionrecord"))
         self.assertTrue(user.has_perm("relations.unblock_revisionrecord"))
         self.assertFalse(user.has_perm("relations.validate_revisionrecord"))
+
+    def test_validator_can_validate_and_publish(self):
+        sync_editorial_roles()
+        user = get_user_model().objects.create_user(username="validator-publish")
+        user.groups.add(Group.objects.get(name="Клинический валидатор"))
+        self.assertTrue(user.has_perm("relations.validate_revisionrecord"))
+        self.assertTrue(user.has_perm("relations.publish_revisionrecord"))

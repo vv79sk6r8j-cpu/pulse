@@ -26,7 +26,7 @@
 <section><h3>Решение валидатора</h3><form method="post">{% csrf_token %}
 <label for="notes">Комментарий (обязателен при возврате на доработку)</label>
 <textarea id="notes" name="notes" rows="4">{{ notes }}</textarea>
-{% if revision.status == "review" and can_validate %}<button class="button" name="decision" value="validated">Валидировать</button>{% endif %}
+{% if revision.status == "review" and can_validate %}<button class="button" name="decision" value="validated">Валидировать, но не публиковать</button>{% if perms.relations.publish_revisionrecord %}<button class="button" name="decision" value="validated_publish">Валидировать и опубликовать</button>{% endif %}{% endif %}
 {% if revision.status == "validated" %}<p>Возврат аннулирует текущую валидацию. Перед публикацией потребуется повторная проверка.</p>{% endif %}
 <button class="button button-secondary" name="decision" value="changes">Отправить на доработку</button>
 </form></section>

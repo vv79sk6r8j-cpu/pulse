@@ -41,11 +41,12 @@ with sync_playwright() as p:
     try:
         validator.goto(base+urls["review"])
         expect(validator.locator('button[value="validated"]')).to_be_visible()
+        expect(validator.locator('button[value="validated_publish"]')).to_be_visible()
         assert validator.request.get(base+urls["publish"],max_redirects=0).status==403
         validator.locator('button[value="validated"]').click()
         validator.goto(base+urls["card"])
-        expect(validator.get_by_role("link",name="Опубликовать редакцию")).to_have_count(0)
-        assert validator.request.get(base+urls["publish"],max_redirects=0).status==403
+        expect(validator.get_by_role("link",name="Опубликовать редакцию")).to_be_visible()
+        assert validator.request.get(base+urls["publish"],max_redirects=0).status==200
         assert validator.request.get(public).status==404
         validator.screenshot(path=str(out/"roles-validator.png"),full_page=True)
     finally:

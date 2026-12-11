@@ -94,15 +94,15 @@ with sync_playwright() as p:
                 page.get_by_text("Заголовок",exact=True).filter(visible=True).click()
                 mode.locator('input[name$="-value-text"]').fill(marker)
             page.locator('button[value="review"]').click()
-        def validate(version):
+        def validate(version, publish=False):
             page.goto(card)
             row=page.locator("tr").filter(has=page.get_by_role("cell",name=version,exact=True))
             row.get_by_role("link",name="Просмотр / валидация").click()
-            page.locator('button[value="validated"]').click()
+            page.locator('button[value="validated_publish"]' if publish else 'button[value="validated"]').click()
             page.goto(card)
         edit_and_submit("Lifecycle first")
         assert page.request.get(public).status==404
-        validate("1.0.0")
+        validate("1.0.0", publish=True)
         # Approval by a reviewer with publication rights publishes atomically.
         assert page.request.get(public).status == 200
         response=page.request.get(public)
@@ -114,7 +114,7 @@ with sync_playwright() as p:
         edit_and_submit("Lifecycle second",existing=True)
         assert "Lifecycle first" in page.request.get(public).text()
         assert "Lifecycle second" not in page.request.get(public).text()
-        validate("1.0.1")
+        validate("1.0.1", publish=True)
         # Approval by a reviewer with publication rights publishes atomically.
         assert page.request.get(public).status == 200
         assert "Lifecycle second" in page.request.get(public).text()

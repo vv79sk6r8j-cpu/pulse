@@ -43,16 +43,19 @@ def review_view(request, revision_id):
     error = ""
     if request.method == "POST":
         target = request.POST.get("decision")
-        if target not in ("validated","changes") or (not can_validate and (target != "changes" or revision.status != "validated")):
+        if target not in ("validated","validated_publish","changes") or (not can_validate and (target != "changes" or revision.status != "validated")):
+            return HttpResponseForbidden()
+        auto_publish = target == "validated_publish"
+        if auto_publish and not request.user.has_perm("relations.publish_revisionrecord"):
             return HttpResponseForbidden()
         try:
             from django.db import transaction
             with transaction.atomic():
-                auto_publish = (target == "validated" and revision.namespace == "clinical_content"
-                                and request.user.has_perm("relations.publish_revisionrecord"))
                 if auto_publish:
-                    material = apps.get_model("clinical_content", "Article").objects.select_for_update().get(pk=revision.material_id)
-                    auto_publish = not material.clinical_blocked and material.visibility != "archived"
+                    material = apps.get_model(revision.namespace, material_type[0]).objects.select_for_update().get(pk=revision.material_id)
+                    if material.clinical_blocked or material.visibility == "archived":
+                        raise ValidationError("Для заблокированного или архивного материала используйте специальную процедуру публикации.")
+                    target = "validated"
                 transition_revision(revision.pk,target,request.user,request.POST.get("notes","").strip())
                 if auto_publish:
                     publish_revision(revision.pk, request.user)
