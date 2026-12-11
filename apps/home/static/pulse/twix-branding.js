@@ -22,6 +22,23 @@
     }
     function polish() {
         brand();
+        const match = location.pathname.match(/\/twix\/pulse_(banners|stories|surveys)_content\/(.*)/);
+        const crumbs = document.querySelector(".w-breadcrumbs ol, ol.w-breadcrumbs, ul.w-breadcrumbs");
+        if (match && crumbs && !crumbs.querySelector("[data-pulse-module]")) {
+            const labels = {banners:"Баннеры",stories:"Сторис",surveys:"Опросы"};
+            const items = Array.from(crumbs.children);
+            if (items.length >= 2) {
+                const module = document.createElement("li");
+                module.dataset.pulseModule = "true";
+                module.textContent = labels[match[1]];
+                crumbs.insertBefore(module, items[1]);
+                if (!match[2]) {
+                    const last = items[items.length - 1];
+                    const label = last.querySelector("a, span") || last;
+                    label.textContent = "Материалы";
+                }
+            }
+        }
         for (const node of document.querySelectorAll(".w-breadcrumbs li, .w-breadcrumbs a, .w-header h1, .sidebar-menu-item__label")) {
             if (node.childElementCount === 0 && /сторисs/i.test(node.textContent)) {
                 node.textContent = node.textContent.replace(/сторисs/gi, "Сторис");
