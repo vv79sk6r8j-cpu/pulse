@@ -115,7 +115,7 @@ from django.db.models import Count
 
 @hooks.register("insert_global_admin_css")
 def twix_css():
-    return format_html('<link rel="stylesheet" href="{}">', static("pulse/twix.css"))
+    return format_html('<link rel="stylesheet" href="{}">', static("pulse/twix.css") + "?v=20261212-2")
 
 from django.forms import Media
 
@@ -166,7 +166,7 @@ class PulseDashboardPanel:
         from apps.feedback.models import FeedbackSubmission
         show_feedback = is_feedback_admin(user)
         feedback_count = FeedbackSubmission.objects.exclude(status="closed").count() if show_feedback else 0
-        return render_to_string("core/twix_dashboard.html", {"dashboard_user": user, "dashboard_roles": list(user.groups.order_by("name").values_list("name", flat=True)), "legacy_available": legacy_available, "dashboard_profile": UserProfile.get_for_user(user), "rows": rows, "material_rows": material_rows, "can_open_queue": can_open_queue, "show_feedback": show_feedback, "feedback_count": feedback_count}, request=request)
+        return render_to_string("core/twix_dashboard.html", {"dashboard_environment": "DEV" if request.get_host().split(":")[0] == "dev.pulse-air.ru" else "", "dashboard_user": user, "dashboard_roles": list(user.groups.order_by("name").values_list("name", flat=True)), "legacy_available": legacy_available, "dashboard_profile": UserProfile.get_for_user(user), "rows": rows, "material_rows": material_rows, "can_open_queue": can_open_queue, "show_feedback": show_feedback, "feedback_count": feedback_count}, request=request)
 
 @hooks.register("construct_homepage_panels")
 def pulse_dashboard(request, panels):
@@ -261,7 +261,7 @@ def pulse_search_menu():
 
 @hooks.register("insert_global_admin_js")
 def twix_branding_script():
-    return format_html('<script defer src="{}"></script>', static("pulse/twix-branding.js"))
+    return format_html('<script defer src="{}"></script>', static("pulse/twix-branding.js") + "?v=20261212-2")
 
 
 @require_http_methods(["GET"])

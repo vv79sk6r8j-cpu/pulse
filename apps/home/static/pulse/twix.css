@@ -62,3 +62,5 @@ footer .actions { box-shadow:none; }
 .pulse-feedback-counter {margin-top:1rem;padding:.8rem;border:1px solid currentColor;border-radius:8px}.pulse-feedback-alert {color:var(--w-color-text-error,#b42318);font-weight:bold}
 .pulse-compact-dashboard .pulse-dashboard-profile img,.pulse-compact-dashboard .pulse-avatar-placeholder{width:48px;height:48px}
 @media(max-width:800px){.pulse-dashboard-columns{grid-template-columns:1fr}.pulse-dashboard-top{flex-wrap:wrap}}
+
+.pulse-home .pulse-dashboard-top h1 {font-size:1.75rem;margin:0}.pulse-home .pulse-dashboard-top h1 small{font-size:.9rem;font-weight:600;margin-left:.75rem}.pulse-home .pulse-dashboard-profile{margin-bottom:0}.pulse-home .pulse-dashboard-columns{margin-top:1rem}
