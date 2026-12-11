@@ -208,13 +208,25 @@ class PulsePersonalForm(ProfileChoicesMixin, forms.ModelForm):
 
 @require_http_methods(["GET", "POST"])
 def pulse_personal_view(request):
-    form = PulsePersonalForm(request.POST if request.method == "POST" else None,
+    from django.core.exceptions import PermissionDenied
+    from django.contrib.auth.forms import PasswordChangeForm
+    from django.contrib.auth import update_session_auth_hash
+    if not request.user.is_authenticated or not request.user.has_perm("wagtailadmin.access_admin"):
+        raise PermissionDenied
+    password_action = request.method == "POST" and request.POST.get("action") == "password"
+    password_form = PasswordChangeForm(request.user, request.POST if password_action else None)
+    if password_action and password_form.is_valid():
+        user = password_form.save()
+        update_session_auth_hash(request, user)
+        messages.success(request, "Пароль изменён.")
+        return redirect("wagtailadmin_account")
+    form = PulsePersonalForm(request.POST if request.method == "POST" and not password_action else None,
                              instance=request.user)
     profile = UserProfile.get_for_user(request.user)
-    avatar_form = PulseAvatarForm(request.POST if request.method == "POST" else None,
+    avatar_form = PulseAvatarForm(request.POST if request.method == "POST" and not password_action else None,
                                   request.FILES if request.method == "POST" else None,
                                   instance=profile)
-    if request.method == "POST":
+    if request.method == "POST" and not password_action:
         personal_valid = form.is_valid()
         avatar_valid = avatar_form.is_valid()
     else:
@@ -225,16 +237,16 @@ def pulse_personal_view(request):
             form.save()
             avatar_form.save()
         messages.success(request, "Персональные данные сохранены.")
-        return redirect("pulse_personal")
-    return render(request, "core/twix_personal.html", {"form": form, "avatar_form": avatar_form})
+        return redirect("wagtailadmin_account")
+    return render(request, "core/twix_personal.html", {"form": form, "avatar_form": avatar_form, "profile": profile, "password_form": password_form})
 
 @hooks.register("register_admin_urls")
 def pulse_personal_urls():
-    return [path("personal/", pulse_personal_view, name="pulse_personal")]
+    return [path("personal/", lambda request: redirect("wagtailadmin_account"), name="pulse_personal")]
 
 @hooks.register("register_admin_menu_item")
 def pulse_personal_menu():
-    return MenuItem("Мой профиль", reverse("pulse_personal"), name="pulse-personal",
+    return MenuItem("Мой профиль", reverse("wagtailadmin_account"), name="pulse-personal",
                     icon_name="user", order=980)
 
 
@@ -344,13 +356,3 @@ def communication_settings_view(request):
 def communication_settings_urls():
     return [path("communications/settings/", communication_settings_view, name="pulse_communication_settings")]
 
-
-from wagtail.admin.views.account import BaseSettingsPanel
-
-@hooks.register("register_account_settings_panel")
-class PulseAccountPanel(BaseSettingsPanel):
-    name = "pulse_profile"
-    title = "Персональные и профессиональные данные"
-    order = 10
-    form_class = PulsePersonalForm
-    form_object = "user"

@@ -11,7 +11,9 @@ from apps.surveys.views import vote
 from apps.core.communication_events import record_event
 from apps.feedback.views import submit as feedback_submit
 from apps.favorites.views import favorites
+from apps.core.wagtail_hooks import pulse_personal_view
 urlpatterns = [
+    path("twix/account/", pulse_personal_view, name="pulse_account"),
     path('favorites/api/', favorites, name='favorites-api'),
     path('feedback/<str:kind>/', feedback_submit, name='feedback-submit'),
     path('communications/<str:module>/<int:pk>/event/', record_event),

@@ -1,22 +1,33 @@
-{% extends "wagtailadmin/base.html" %}
+{% extends "wagtailadmin/base.html" %}{% load static %}
 {% block titletag %}Мой профиль{% endblock %}
 {% block content %}
 {{ form.media }}
 {% include "wagtailadmin/shared/header.html" with title="Мой профиль" icon="user" %}
-<div class="nice-padding">
-<form method="post" enctype="multipart/form-data" class="pulse-personal-form">
+<div class="nice-padding pulse-profile-page">
+<form method="post" enctype="multipart/form-data" class="pulse-profile-layout">
 {% csrf_token %}
-{{ form.non_field_errors }}
-{{ avatar_form.non_field_errors }}
-{% if form.errors or avatar_form.errors %}<p role="alert">Не удалось сохранить данные. Исправьте отмеченные поля.</p>{% endif %}
-<div class="pulse-personal-field pulse-form-field{% if avatar_form.avatar.errors %} pulse-field-invalid{% endif %}">{{ avatar_form.avatar.label_tag }}{{ avatar_form.avatar }}{{ avatar_form.avatar.errors }}<p>{{ avatar_form.avatar.help_text }}</p></div>
-<p>Здесь можно изменить персональные и профессиональные данные. Настройки учётной записи и пароль доступны в <a href="{% url 'wagtailadmin_account' %}">настройках аккаунта</a>.</p>
+<aside class="pulse-profile-card">
+{% if profile.avatar %}<img class="pulse-profile-avatar" src="{{ profile.avatar.url }}" alt="Фото профиля">{% else %}<div class="pulse-profile-avatar pulse-avatar-placeholder">{{ request.user.username|first|upper }}</div>{% endif %}
+<label class="button button-secondary pulse-avatar-button" for="id_avatar">Изменить фото</label>
+{{ avatar_form.avatar.errors }}
+<input type="file" name="avatar" id="id_avatar" accept="image/jpeg,image/png,image/webp" class="pulse-avatar-input">
+<span id="pulse-avatar-filename" aria-live="polite"></span>
+{% if profile.avatar %}<label class="pulse-avatar-clear"><input type="checkbox" name="avatar-clear"> Удалить фото</label>{% endif %}
+<h2>{{ request.user.get_full_name|default:request.user.username }}</h2>
+<p>{{ request.user.specialty }}</p><p>{{ request.user.workplace }}</p>
+{% if request.user.is_superuser %}<p>Суперпользователь</p>{% endif %}
+{% for group in request.user.groups.all %}<p>{{ group.name }}</p>{% endfor %}
+</aside>
+<section class="pulse-profile-card pulse-profile-fields">
+<h2>Персональные и профессиональные данные</h2>
+{{ form.non_field_errors }}{{ avatar_form.non_field_errors }}
 <div class="pulse-personal-grid">
-{% for field in form %}
-<div class="pulse-personal-field pulse-form-field{% if field.errors %} pulse-field-invalid{% endif %}">{{ field.label_tag }}{% if field.field.required %}<span class="pulse-required" aria-hidden="true"> *</span>{% endif %}{{ field }}{{ field.errors }}{% if field.help_text %}<p>{{ field.help_text }}</p>{% endif %}</div>
-{% endfor %}
+{% for field in form %}<div class="pulse-personal-field pulse-form-field{% if field.errors %} pulse-field-invalid{% endif %}">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
 </div>
-<div class="pulse-form-actions"><button type="submit" class="button">Сохранить</button> <a class="button button-secondary" href="{% url 'pulse_personal' %}">Отменить изменения</a></div>
+<div class="pulse-form-actions"><button type="submit" class="button">Сохранить</button> <a class="button button-secondary" href="{% url 'wagtailadmin_account' %}">Отменить изменения</a></div>
+</section>
 </form>
+<section class="pulse-profile-card pulse-profile-security"><h2>Безопасность аккаунта</h2><details {% if password_form.errors %}open{% endif %}><summary>Изменить пароль</summary><form method="post">{% csrf_token %}<input type="hidden" name="action" value="password">{{ password_form.as_p }}<button class="button" type="submit">Изменить пароль</button></form></details></section>
 </div>
+<script>document.getElementById("id_avatar").addEventListener("change",function(){const file=this.files[0];document.getElementById("pulse-avatar-filename").textContent=file?file.name:"";if(file){const img=document.querySelector("img.pulse-profile-avatar");if(img){const url=URL.createObjectURL(file);img.onload=()=>URL.revokeObjectURL(url);img.src=url;}}});</script>
 {% endblock %}

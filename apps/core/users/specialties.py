@@ -177,4 +177,8 @@ def specialty_choices(on_date=None):
     higher = [name for i, name in enumerate(HIGHER_SPECIALTIES, 1)
               if HIGHER_START.get(i, EFFECTIVE_FROM) <= on_date
               and (i not in HIGHER_END or on_date < HIGHER_END[i])]
-    return tuple((name, name) for name in dict.fromkeys(higher + list(SECONDARY_SPECIALTIES)))
+    names = list(dict.fromkeys(higher + list(SECONDARY_SPECIALTIES)))
+    if DEFAULT_SPECIALTY in names:
+        names.remove(DEFAULT_SPECIALTY)
+        names.insert(0, DEFAULT_SPECIALTY)
+    return tuple((name, name) for name in names)
