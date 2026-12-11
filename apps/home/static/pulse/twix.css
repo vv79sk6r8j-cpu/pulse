@@ -64,3 +64,7 @@ footer .actions { box-shadow:none; }
 @media(max-width:800px){.pulse-dashboard-columns{grid-template-columns:1fr}.pulse-dashboard-top{flex-wrap:wrap}}
 
 .pulse-home .pulse-dashboard-top h1 {font-size:1.75rem;margin:0}.pulse-home .pulse-dashboard-top h1 small{font-size:.9rem;font-weight:600;margin-left:.75rem}.pulse-home .pulse-dashboard-profile{margin-bottom:0}.pulse-home .pulse-dashboard-columns{margin-top:1rem}
+
+/* Emphasize dashboard metrics without increasing label sizes. */
+.pulse-compact-dashboard .pulse-count-row strong {font-size:1.375rem;line-height:1.35;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.pulse-compact-dashboard .pulse-feedback-counter strong {font-size:1.75rem;line-height:1.2;font-variant-numeric:tabular-nums}
