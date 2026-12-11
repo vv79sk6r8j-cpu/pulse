@@ -33,6 +33,17 @@
                 row.style.setProperty("display", "none", "important");
             }
         }
+        // Wagtail can render the search label outside its button.
+        for (const el of document.querySelectorAll("[class*=sidebar] label, [class*=sidebar] span, [class*=sidebar] div, [class*=sidebar] form")) {
+            if (el.textContent.trim() !== "Поиск") continue;
+            const row = el.closest("form, li, [class*=sidebar-search], [class*=sidebar__search]") || el;
+            if (!row.textContent.includes("Поиск по PULSE")) row.style.setProperty("display", "none", "important");
+        }
+        const brandLink = document.querySelector(".pulse-branded");
+        if (brandLink) {
+            const wrapper = brandLink.closest(".sidebar__branding") || brandLink.parentElement;
+            if (wrapper && !wrapper.querySelector(".sidebar-menu-item")) wrapper.classList.add("pulse-brand-compact");
+        }
         const path = location.pathname;
         const routes = [
             [/^\/twix\/snippets\/references\/kesregion\//, ["Работа со справочниками","КЭС","Регионы"]],
