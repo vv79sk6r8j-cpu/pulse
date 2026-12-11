@@ -25,9 +25,9 @@
 {% if revision.status == "review" or revision.status == "validated" %}
 <section><h3>Решение валидатора</h3><form method="post">{% csrf_token %}
 <label for="notes">Комментарий (обязателен при возврате на доработку)</label>
-<textarea id="notes" name="notes" rows="4">{{ notes }}</textarea>
+<textarea id="notes" name="notes" rows="4"{% if error and not notes %} aria-invalid="true" aria-describedby="notes-error" style="border:2px solid #b42318"{% endif %}>{{ notes }}</textarea>{% if error and not notes %}<p id="notes-error" role="alert" style="color:#b42318">Укажите комментарий при возврате на доработку.</p>{% endif %}
 {% if revision.status == "review" and can_validate %}<button class="button" name="decision" value="validated">Валидировать, но не публиковать</button>{% if perms.relations.publish_revisionrecord %}<button class="button" name="decision" value="validated_publish">Валидировать и опубликовать</button>{% endif %}{% endif %}
-{% if revision.status == "validated" %}<p>Возврат аннулирует текущую валидацию. Перед публикацией потребуется повторная проверка.</p>{% endif %}
+{% if revision.status == "validated" %}{% if perms.relations.publish_revisionrecord and availability.available or perms.relations.publish_revisionrecord and not revision.restored_from_id %}<a class="button" href="{% url 'pulse_revision_publish' revision.pk %}">Опубликовать редакцию</a>{% endif %}<p>Возврат аннулирует текущую валидацию. Перед публикацией потребуется повторная проверка.</p>{% endif %}
 <button class="button button-secondary" name="decision" value="changes">Отправить на доработку</button>
 </form></section>
 {% endif %}
