@@ -103,8 +103,8 @@ with sync_playwright() as p:
         edit_and_submit("Lifecycle first")
         assert page.request.get(public).status==404
         validate("1.0.0")
-        page.get_by_role("link",name="Опубликовать редакцию",exact=True).click()
-        page.get_by_role("button",name="Подтвердить публикацию").click()
+        # Approval by a reviewer with publication rights publishes atomically.
+        assert page.request.get(public).status == 200
         response=page.request.get(public)
         assert response.status==200 and "Lifecycle first" in response.text()
         page.goto(card)
@@ -115,8 +115,8 @@ with sync_playwright() as p:
         assert "Lifecycle first" in page.request.get(public).text()
         assert "Lifecycle second" not in page.request.get(public).text()
         validate("1.0.1")
-        page.get_by_role("link",name="Опубликовать редакцию",exact=True).click()
-        page.get_by_role("button",name="Подтвердить публикацию").click()
+        # Approval by a reviewer with publication rights publishes atomically.
+        assert page.request.get(public).status == 200
         assert "Lifecycle second" in page.request.get(public).text()
         page.goto(card)
         page.get_by_role("link",name="Архивировать",exact=True).click()
