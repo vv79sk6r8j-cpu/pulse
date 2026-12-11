@@ -225,7 +225,7 @@ def pulse_personal_view(request):
             form.save()
             avatar_form.save()
         messages.success(request, "Персональные данные сохранены.")
-        return redirect("wagtailadmin_account")
+        return redirect("pulse_personal")
     return render(request, "core/twix_personal.html", {"form": form, "avatar_form": avatar_form})
 
 @hooks.register("register_admin_urls")
