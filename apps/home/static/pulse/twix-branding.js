@@ -22,6 +22,8 @@
     }
     function polish() {
         brand();
+        const search = document.querySelector(".sidebar-search, .sidebar__search");
+        if (search) search.hidden = true;
         const match = location.pathname.match(/\/twix\/pulse_(banners|stories|surveys)_content\/(.*)/);
         const crumbs = document.querySelector(".w-breadcrumbs ol, ol.w-breadcrumbs, ul.w-breadcrumbs");
         if (match && crumbs && !crumbs.querySelector("[data-pulse-module]")) {

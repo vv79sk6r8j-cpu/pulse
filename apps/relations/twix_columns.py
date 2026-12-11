@@ -2,6 +2,7 @@ from wagtail.admin.ui.tables import Column
 
 class MaterialColumns:
     """Shared Russian column labels without changing persisted status values."""
+    list_filter = ["published", "visibility", "clinical_blocked"]
     search_backend_name = None
     search_fields = ["title", "slug", "description"]
     list_display = [

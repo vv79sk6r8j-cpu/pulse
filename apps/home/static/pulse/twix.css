@@ -68,3 +68,6 @@ footer .actions { box-shadow:none; }
 /* Emphasize dashboard metrics without increasing label sizes. */
 .pulse-compact-dashboard .pulse-count-row strong {font-size:1.375rem;line-height:1.35;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
 .pulse-compact-dashboard .pulse-feedback-counter strong {font-size:1.75rem;line-height:1.2;font-variant-numeric:tabular-nums}
+
+.sidebar-search,.sidebar__search{display:none!important}
+@media(min-width:1024px){.w-filtered-listing__filters{display:block!important;visibility:visible!important;position:static!important;transform:none!important}.w-filtered-listing__filters [hidden]{display:block!important}}

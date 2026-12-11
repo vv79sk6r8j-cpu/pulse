@@ -102,7 +102,7 @@ def organize_pulse_menu(request, menu_items):
             reference_groups.append(SubmenuMenuItem(label, Menu(items=children),
                 name="pulse-reference-" + ("icd10" if label == "МКБ-10" else "kes"), icon_name="list-ul"))
     group("Работа со справочниками", "pulse-reference-tools", "list-ul", 125, reference_groups)
-    menu_items[:] = [item for item in menu_items if item.name not in ("explorer", "pages")]
+    menu_items[:] = [item for item in menu_items if item.name not in ("explorer", "pages", "reports")]
     # Keep stock settings and reports until their remaining tools are audited.
     if content:
         menu_items[:] = [item for item in menu_items if item.name != "snippets"]

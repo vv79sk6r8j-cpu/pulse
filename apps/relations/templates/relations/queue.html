@@ -15,12 +15,13 @@
 .pulse-filters label {display:inline-flex;align-items:center;gap:.35rem;}
 .pulse-filters legend {font-weight:600;}
 .pulse-filter-actions {grid-column:1/-1;}
+@media(min-width:1024px){.pulse-queue-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:1.5rem;align-items:start}.pulse-queue-results{grid-column:1;grid-row:1;min-width:0}.pulse-queue-layout .pulse-filters{grid-column:2;grid-row:1;display:flex;flex-direction:column}.pulse-queue-layout fieldset{flex-direction:column}}
 </style>{% endblock %}
 {% block content %}
 {% include "wagtailadmin/shared/header.html" with title="Клиническая валидация" %}
 <div class="nice-padding pulse-editor">
 <p>Ожидают проверки: <strong>{{ pending }}</strong></p>
-<form method="get" class="pulse-filters">
+<div class="pulse-queue-layout"><form method="get" class="pulse-filters">
 <input type="hidden" name="filters" value="1">
 <fieldset><legend>Статусы</legend>
 <label><input type="checkbox" id="all-statuses" {% if not selected_statuses %}checked{% endif %}> Все статусы</label>
@@ -44,13 +45,13 @@ bind("all-statuses","status");
 })();
 </script>
 <div class="pulse-filter-actions"><button class="button" type="submit">Применить</button> <a class="button button-secondary" href="?status=all">Сбросить фильтры</a></div>
-</form>
+</form><div class="pulse-queue-results">
 <p role="status">Найдено редакций: {{ page.paginator.count }}</p>
 <div style="overflow-x:auto"><table class="listing"><thead><tr><th>Материал</th><th>Раздел</th><th>Редакция</th><th>Автор</th><th>Отправлена</th><th>Валидатор</th></tr></thead><tbody>
 {% for r in page %}<tr><td><a href="{% url 'pulse_revision_review' r.pk %}">{{ r.material_title }}</a></td><td>{{ r.material_type }}</td><td>{{ r.version }} — {{ r.get_status_display }}</td><td>{{ r.author|default:"—" }}</td><td>{{ r.submitted|default:"—" }}</td><td>{{ r.reviewer|default:"—" }}</td></tr>{% empty %}<tr><td colspan="6">Нет редакций</td></tr>{% endfor %}
 </tbody></table></div>
 <nav aria-label="Страницы">{% if page.has_previous %}<a href="?filters=1{% for key in selected_statuses %}&amp;status={{ key|urlencode }}{% endfor %}{% for key in namespaces %}&amp;namespace={{ key|urlencode }}{% endfor %}&amp;page={{ page.previous_page_number }}">Назад</a>{% endif %}
 Страница {{ page.number }} из {{ page.paginator.num_pages }}
-{% if page.has_next %}<a href="?filters=1{% for key in selected_statuses %}&amp;status={{ key|urlencode }}{% endfor %}{% for key in namespaces %}&amp;namespace={{ key|urlencode }}{% endfor %}&amp;page={{ page.next_page_number }}">Далее</a>{% endif %}</nav>
+{% if page.has_next %}<a href="?filters=1{% for key in selected_statuses %}&amp;status={{ key|urlencode }}{% endfor %}{% for key in namespaces %}&amp;namespace={{ key|urlencode }}{% endfor %}&amp;page={{ page.next_page_number }}">Далее</a>{% endif %}</nav></div></div>
 </div>
 {% endblock %}
