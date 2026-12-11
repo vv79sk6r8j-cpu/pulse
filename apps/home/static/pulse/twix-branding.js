@@ -35,12 +35,24 @@
         }
         const path = location.pathname;
         const routes = [
-            [/^\/twix\/snippets\/clinical_content\/article\//, "Контент", "Теория", "/twix/snippets/clinical_content/article/"],
-            [/^\/twix\/snippets\/calculators\/calculator\//, "Контент", "Шкалы и расчёты", "/twix/snippets/calculators/calculator/"],
-            [/^\/twix\/snippets\/documents\/document\//, "Контент", "Документы", "/twix/snippets/documents/document/"],
-            [/^\/twix\/snippets\/references\/reference\//, "Контент", "Справочники", "/twix/snippets/references/reference/"],
-            [/^\/twix\/snippets\/pocus\/protocol\//, "Контент", "POCUS", "/twix/snippets/pocus/protocol/"],
-            [/^\/twix\/pulse-feedback\/inbox\//, "Коммуникации", "Обратная связь", "/twix/pulse-feedback/inbox/"]
+            [/^\/twix\/snippets\/references\/kesregion\//, ["Работа со справочниками","КЭС","Регионы"]],
+            [/^\/twix\/pulse[-_]kes.*records/, ["Работа со справочниками","КЭС","Записи"]],
+            [/^\/twix\/pulse[-_]kes.*import/, ["Работа со справочниками","КЭС","Импорт"]],
+            [/^\/twix\/pulse[-_]icd10.*records/, ["Работа со справочниками","МКБ-10","Записи"]],
+            [/^\/twix\/pulse[-_]icd10.*import/, ["Работа со справочниками","МКБ-10","Импорт"]],
+            [/^\/twix\/snippets\/clinical_content\/article\//, ["Контент","Статьи"]],
+            [/^\/twix\/snippets\/calculators\/calculator\//, ["Контент","Шкалы и расчёты"]],
+            [/^\/twix\/snippets\/documents\/document\//, ["Контент","Документы"]],
+            [/^\/twix\/snippets\/references\/reference\//, ["Контент","Справочники"]],
+            [/^\/twix\/snippets\/pocus\/protocol\//, ["Контент","POCUS"]],
+            [/^\/twix\/pulse_banners_content\//, ["Коммуникации","Баннеры"]],
+            [/^\/twix\/pulse_stories_content\//, ["Коммуникации","Сторис"]],
+            [/^\/twix\/pulse_surveys_content\//, ["Коммуникации","Опросы"]],
+            [/^\/twix\/pulse-feedback\//, ["Коммуникации","Обратная связь"]],
+            [/^\/twix\/communications\/settings\//, ["Коммуникации","Настройки коммуникаций"]],
+            [/^\/twix\/pulse-users\//, ["Система","Пользователи"]],
+            [/^\/twix\/permissions\//, ["Система","Права"]],
+            [/^\/twix\/account\//, ["Мой профиль"]]
         ];
         const route = routes.find(r => r[0].test(path));
         if (route && !document.querySelector("[data-pulse-custom-crumbs]")) {
@@ -53,30 +65,14 @@
                 nav.className = "pulse-custom-crumbs";
                 const home = document.createElement("a");
                 home.href = "/twix/"; home.textContent = "Начало";
-                const section = document.createElement("a");
-                section.href = route[3]; section.textContent = route[2];
-                nav.append(home, document.createTextNode(" › " + route[1] + " › "), section);
-                if (old) old.replaceWith(nav); else header.before(nav);
-            }
-        }
-        const match = location.pathname.match(/\/twix\/pulse_(banners|stories|surveys)_content\/(.*)/);
-        const crumbs = document.querySelector(".w-breadcrumbs ol, ol.w-breadcrumbs, ul.w-breadcrumbs");
-        if (match && crumbs && !crumbs.querySelector("[data-pulse-module]")) {
-            const labels = {banners:"Баннеры",stories:"Сторис",surveys:"Опросы"};
-            const items = Array.from(crumbs.children);
-            if (items.length >= 2) {
-                const module = document.createElement("li");
-                module.dataset.pulseModule = "true";
-                const link = document.createElement("a");
-                link.href = "/twix/pulse_" + match[1] + "_content/";
-                link.textContent = labels[match[1]];
-                module.append(link, document.createTextNode(" › "));
-                crumbs.insertBefore(module, items[1]);
-                if (!match[2]) {
-                    const last = items[items.length - 1];
-                    const label = last.querySelector("a, span") || last;
-                    label.textContent = "Материалы";
+                nav.append(home);
+                for (const label of route[1]) {
+                    nav.append(document.createTextNode(" › "));
+                    const link = Array.from(document.querySelectorAll("aside a, [class*=sidebar] a")).find(a => a.textContent.trim() === label);
+                    if (link) { const a = document.createElement("a"); a.href = link.href; a.textContent = label; nav.append(a); }
+                    else nav.append(document.createTextNode(label));
                 }
+                if (old) old.replaceWith(nav); else header.before(nav);
             }
         }
         for (const node of document.querySelectorAll(".w-breadcrumbs li, .w-breadcrumbs a, .w-header h1, .sidebar-menu-item__label")) {

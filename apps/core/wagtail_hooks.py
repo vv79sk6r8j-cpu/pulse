@@ -102,7 +102,8 @@ def organize_pulse_menu(request, menu_items):
             reference_groups.append(SubmenuMenuItem(label, Menu(items=children),
                 name="pulse-reference-" + ("icd10" if label == "МКБ-10" else "kes"), icon_name="list-ul"))
     group("Работа со справочниками", "pulse-reference-tools", "list-ul", 125, reference_groups)
-    menu_items[:] = [item for item in menu_items if item.name not in ("explorer", "pages", "reports")]
+    menu_items[:] = [item for item in menu_items if item.name not in ("explorer", "pages", "reports", "search")]
+    request.pulse_menu_items = menu_items
     # Keep stock settings and reports until their remaining tools are audited.
     if content:
         menu_items[:] = [item for item in menu_items if item.name != "snippets"]
@@ -115,7 +116,7 @@ from django.db.models import Count
 
 @hooks.register("insert_global_admin_css")
 def twix_css():
-    return format_html('<link rel="stylesheet" href="{}">', static("pulse/twix.css") + "?v=20261212-3")
+    return format_html('<link rel="stylesheet" href="{}">', static("pulse/twix.css") + "?v=20261212-4")
 
 from django.forms import Media
 
@@ -201,7 +202,7 @@ class PulseAvatarForm(forms.ModelForm):
 class PulsePersonalForm(ProfileChoicesMixin, forms.ModelForm):
     class Meta:
         model = get_user_model()
-        fields = ("last_name", "first_name", "patronymic", "gender", "phone",
+        fields = ("last_name", "first_name", "patronymic", "email", "gender", "phone",
                   "telegram", "workplace", "job_title", "specialty",
                   "academic_degree", "country", "region", "city")
 
@@ -224,7 +225,7 @@ def pulse_personal_view(request):
             form.save()
             avatar_form.save()
         messages.success(request, "Персональные данные сохранены.")
-        return redirect("pulse_personal")
+        return redirect("wagtailadmin_account")
     return render(request, "core/twix_personal.html", {"form": form, "avatar_form": avatar_form})
 
 @hooks.register("register_admin_urls")
@@ -261,7 +262,7 @@ def pulse_search_menu():
 
 @hooks.register("insert_global_admin_js")
 def twix_branding_script():
-    return format_html('<script defer src="{}"></script>', static("pulse/twix-branding.js") + "?v=20261212-3")
+    return format_html('<script defer src="{}"></script>', static("pulse/twix-branding.js") + "?v=20261212-4")
 
 
 @require_http_methods(["GET"])
@@ -342,3 +343,14 @@ def communication_settings_view(request):
 @hooks.register("register_admin_urls")
 def communication_settings_urls():
     return [path("communications/settings/", communication_settings_view, name="pulse_communication_settings")]
+
+
+from wagtail.admin.views.account import BaseSettingsPanel
+
+@hooks.register("register_account_settings_panel")
+class PulseAccountPanel(BaseSettingsPanel):
+    name = "pulse_profile"
+    title = "Персональные и профессиональные данные"
+    order = 10
+    form_class = PulsePersonalForm
+    form_object = "user"
