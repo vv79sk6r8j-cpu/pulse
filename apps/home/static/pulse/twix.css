@@ -38,3 +38,12 @@ footer .actions { box-shadow:none; }
 .pulse-form-field input:not([type=checkbox]):not([type=radio]), .pulse-form-field select, .pulse-form-field textarea { max-width:100%; box-sizing:border-box; }
 .pulse-field-invalid input[type=checkbox], .pulse-field-invalid input[type=radio] { outline:2px solid var(--w-color-text-error,#b42318); outline-offset:3px; }
 .pulse-personal-field { min-width:0; overflow-wrap:anywhere; }
+
+/* Native listing filters remain functional, with a right-hand desktop rail. */
+.pulse-branded > :not(.pulse-twix-brand) { display:none !important; }
+.sidebar__branding:has(.pulse-twix-brand) svg { display:none; }
+@media (min-width: 1024px) {
+  .w-filtered-listing { display:flex; flex-direction:row-reverse; align-items:flex-start; gap:1.5rem; }
+  .w-filtered-listing > .w-filtered-listing__filters { flex:0 0 250px; }
+  .w-filtered-listing > .w-filtered-listing__results { flex:1 1 auto; min-width:0; }
+}

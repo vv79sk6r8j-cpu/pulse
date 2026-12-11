@@ -21,6 +21,7 @@ class MaterialViewSet(MaterialColumns, SnippetViewSet):
     model = Article
     panels = [FieldPanel("slug"), FieldPanel("position")]
     add_view_class = ArticleCreateView
+    search_backend_name = None
     search_fields = ["title", "slug", "description"]
     list_display = MaterialColumns.list_display
 

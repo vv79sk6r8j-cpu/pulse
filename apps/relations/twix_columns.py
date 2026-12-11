@@ -2,6 +2,8 @@ from wagtail.admin.ui.tables import Column
 
 class MaterialColumns:
     """Shared Russian column labels without changing persisted status values."""
+    search_backend_name = None
+    search_fields = ["title", "slug", "description"]
     list_display = [
         Column("id", label="ID", sort_key="id"),
         Column("title", label="Название", sort_key="title"),
