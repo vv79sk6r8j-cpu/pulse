@@ -12,6 +12,11 @@
 {% if perms.relations.add_revisionrecord and has_archive and not has_working %}<a class="button button-secondary" href="{% url 'pulse_material_restore' namespace material.pk %}">Создать черновик из архивной редакции</a>{% endif %}
 <h3>Связанные материалы</h3>
 {% include "relations/link_list.html" %}
+{% if namespace == "references" %}<h3>Наполнение справочника</h3>
+{% if material.slug == "icd-10" %}<a class="button button-secondary" href="{% url 'pulse_icd10_records' %}">Записи МКБ-10</a>{% if perms.references.change_reference and perms.relations.change_revisionrecord %} <a class="button button-secondary" href="{% url 'pulse_icd10_import' %}">Импорт набора данных</a>{% endif %}
+{% elif material.slug == "kes" %}<a class="button button-secondary" href="{% url 'pulse_kes_records' %}">Записи КЭС</a>{% if perms.references.change_reference and perms.relations.change_revisionrecord %} <a class="button button-secondary" href="{% url 'pulse_kes_import' %}">Импорт набора данных</a>{% endif %}
+{% else %}<p>Для этого справочника пока нет подключённого формата набора данных.</p>{% endif %}
+<p>Набор данных привязывается к конкретной редакции. Для изменения опубликованного набора создайте черновик.</p>{% endif %}
 <h3>История редакций</h3>
 {% if perms.relations.add_revisionrecord and not has_working and material.visibility != "archived" %}<a class="button" href="{% url 'pulse_draft_create' namespace material.pk %}">Создать редакцию</a>{% endif %}
 {% if revisions %}

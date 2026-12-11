@@ -5,9 +5,19 @@ from wagtail.admin.panels import FieldPanel
 from django.urls import reverse
 from django.utils.html import format_html
 from .models import Reference
+from django.shortcuts import redirect
+from wagtail.admin.views.generic.models import CreateView
+
+class ReferenceCreateView(CreateView):
+    def get(self, request, *args, **kwargs):
+        return redirect(reverse("pulse_material_create") + "?namespace=references")
+
+    def post(self, request, *args, **kwargs):
+        return self.get(request, *args, **kwargs)
 
 class MaterialViewSet(MaterialColumns, SnippetViewSet):
     model = Reference
+    add_view_class = ReferenceCreateView
     panels = [FieldPanel("slug"), FieldPanel("position")]
     list_display = MaterialColumns.list_display
 

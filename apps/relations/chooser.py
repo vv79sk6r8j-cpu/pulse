@@ -21,7 +21,20 @@ def material_search(request):
         if not request.user.has_perm(f"{key}.view_{name.lower()}"):
             continue
         model = apps.get_model(key,name)
-        match = Q(title__icontains=query) | Q(slug__icontains=term)
+        match = Q(title__icontains=query) | Q(slug__icontains=term) | Q(description__icontains=query)
+        if query:
+            from .editorial import RevisionRecord
+            revisions = RevisionRecord.objects.filter(namespace=key)
+            if not (request.user.is_superuser or request.user.has_perm("relations.validate_revisionrecord") or request.user.has_perm("relations.manage_material_visibility")):
+                revisions = revisions.filter(Q(author=request.user) | Q(status="published"))
+            terms = [query]
+            if key == "clinical_content" and ("тэла" in query.casefold() or "тромбоэмбол" in query.casefold()):
+                terms.extend(["ТЭЛА", "тромбоэмбол", "pulmonary embolism"])
+            revision_match = Q()
+            for word in terms:
+                match |= Q(title__icontains=word) | Q(description__icontains=word)
+                revision_match |= Q(snapshot__title__icontains=word) | Q(snapshot__description__icontains=word) | Q(snapshot__search_keywords__icontains=word)
+            match |= Q(pk__in=revisions.filter(revision_match).values("material_id"))
         if term.isdecimal() and len(term)<10:
             match |= Q(pk=int(term))
         if request.GET.get("exact_id") == "1":
