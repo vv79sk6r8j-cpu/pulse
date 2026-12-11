@@ -111,3 +111,5 @@ main>h1{font-size:clamp(27px,3vw,37px);line-height:1.2;margin:8px 0 18px}
 @media(max-width:760px){[data-catalog-row] .tool-row{padding:14px;gap:11px}[data-catalog-row].favorite-row .tool-row{padding-right:92px}[data-catalog-row] .tool-copy strong{font-size:14px}}
 
 .global-search-home [data-results][hidden]{display:none!important}.global-search-home [data-search-items] a{display:grid;gap:4px;padding:12px;border-bottom:1px solid #376272;overflow-wrap:anywhere}.global-search-home [data-search-items] small{color:var(--pulse-muted,#9bb6c0)}.global-search-home .search input{width:100%;min-width:0;color:var(--pulse-text,#edf7f9);background:transparent;border:0;font:inherit}.global-search-home .search{display:flex;padding:13px 16px;border:1px solid #2a4c5c;border-radius:12px;background:#112e3c}
+
+.pulse-section-icon{flex:none;vertical-align:middle;margin-right:.65rem}.sidebar .nav-feedback{border:1px dashed currentColor;background:transparent;margin-top:.5rem;font-size:.875rem}.footer-feedback{display:inline-block;margin-left:1rem;text-decoration:underline}.sectioncard strong{display:flex;align-items:center}
