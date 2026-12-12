@@ -15,12 +15,13 @@
         img.width = 36;
         img.height = 36;
         const title = document.createElement("span");
-        title.textContent = "TWIX";
+        title.textContent = location.hostname === "dev.pulse-air.ru" ? "TWIX · DEV" : "TWIX";
         mark.append(img, title);
         link.replaceChildren(mark);
         link.classList.add("pulse-branded");
     }
     function polish() {
+        if (location.hostname === "dev.pulse-air.ru") document.body.classList.add("pulse-dev");
         let favicon = document.querySelector("link[rel=icon],link[rel=\"shortcut icon\"]");
         if (!favicon) { favicon = document.createElement("link"); favicon.rel = "icon"; document.head.append(favicon); }
         if (favicon.href !== logoUrl) { favicon.href = logoUrl; favicon.type = "image/svg+xml"; }

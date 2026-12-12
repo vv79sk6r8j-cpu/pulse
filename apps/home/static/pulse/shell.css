@@ -117,3 +117,7 @@ main>h1{font-size:clamp(27px,3vw,37px);line-height:1.2;margin:8px 0 18px}
 .sidebar nav .nav-link{display:flex;align-items:center;gap:12px;line-height:1.4}.sidebar nav .nav-link .pulse-section-icon{flex:0 0 22px;width:22px;height:22px;margin:0}.pulse-public-footer .footer-feedback{display:block;width:fit-content;margin:12px 0 0;color:var(--accent,#008b91);font-weight:600;text-decoration:underline}
 
 .pulse-mobile-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.pulse-mobile-nav .pulse-section-icon{margin:0;flex:none}
+
+/* Environment marker is independent of clinical status colors. */
+.pulse-dev .topbar{border-top:3px solid var(--pulse-dev-accent,#a6b8ff)}
+.pulse-dev .version{color:var(--pulse-dev-accent,#a6b8ff);font-weight:700}
