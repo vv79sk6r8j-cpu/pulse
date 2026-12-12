@@ -15,7 +15,8 @@ def pulse_wordmark(context):
     if image is None:
         return fallback
     try:
-        return image.get_rendition("max-440x102").url
+        rendition = image.get_rendition("max-440x102|format-png")
+        return rendition.url
     except Exception:
         logging.getLogger(__name__).exception("PULSE wordmark rendition unavailable")
         return fallback
