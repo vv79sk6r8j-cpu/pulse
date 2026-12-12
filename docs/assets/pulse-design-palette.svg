@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="316" viewBox="0 0 1000 316" role="img" aria-labelledby="t d">
+<title id="t">Палитра PULSE</title><desc id="d">Семь базовых токенов: фон, боковая панель, карточка, граница, основной и вторичный текст, акцент.</desc>
+<rect width="1000" height="316" rx="20" fill="#ffffff"/><text x="30" y="46" font-family="Arial,sans-serif" font-size="26" font-weight="700" fill="#102e3c">PULSE — базовая палитра</text>
+<g font-family="Arial,sans-serif" font-size="18"><rect x="30" y="76" width="128" height="112" rx="12" fill="#091a25"/><text x="30" y="218" fill="#102e3c" font-weight="700">Фон</text><text x="30" y="247" fill="#284d5b">#091A25</text>
+<rect x="170" y="76" width="128" height="112" rx="12" fill="#0e2734"/><text x="170" y="218" fill="#102e3c" font-weight="700">Панель</text><text x="170" y="247" fill="#284d5b">#0E2734</text>
+<rect x="310" y="76" width="128" height="112" rx="12" fill="#102e3c"/><text x="310" y="218" fill="#102e3c" font-weight="700">Карточка</text><text x="310" y="247" fill="#284d5b">#102E3C</text>
+<rect x="450" y="76" width="128" height="112" rx="12" fill="#284d5b"/><text x="450" y="218" fill="#102e3c" font-weight="700">Граница</text><text x="450" y="247" fill="#284d5b">#284D5B</text>
+<rect x="590" y="76" width="128" height="112" rx="12" fill="#edf7f9" stroke="#284d5b"/><text x="590" y="218" fill="#102e3c" font-weight="700">Текст</text><text x="590" y="247" fill="#284d5b">#EDF7F9</text>
+<rect x="730" y="76" width="108" height="112" rx="12" fill="#9bb6c0"/><text x="730" y="218" fill="#102e3c" font-weight="700">Втор.</text><text x="730" y="247" fill="#284d5b">#9BB6C0</text>
+<rect x="850" y="76" width="120" height="112" rx="12" fill="#71ded1"/><text x="850" y="218" fill="#102e3c" font-weight="700">Акцент</text><text x="850" y="247" fill="#284d5b">#71DED1</text>
+</g><text x="30" y="286" font-family="Arial,sans-serif" font-size="16" fill="#526773">Примеры цвета, не заменяют проверку контрастности рабочих компонентов.</text></svg>
