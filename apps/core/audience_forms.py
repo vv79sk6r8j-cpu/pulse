@@ -46,8 +46,20 @@ class AudienceForm(WagtailAdminModelForm):
         kind = self.instance._meta.model_name
         if image and kind in ("banner", "story"):
             expected = (1080, 1920) if kind == "story" else {"wide": (1600, 600), "standard": (1280, 720), "compact": (1200, 400)}.get(data.get("format"))
-            if expected and (image.width, image.height) != expected:
-                self.add_error("image", f"Требуется изображение {expected[0]} × {expected[1]} px.")
+            if expected:
+                from PIL import Image
+                from django.core.files.uploadedfile import UploadedFile
+                try:
+                    if isinstance(image, UploadedFile):
+                        with Image.open(image) as decoded:
+                            dimensions = decoded.size
+                        image.seek(0)
+                    else:
+                        dimensions = (image.width, image.height)
+                except (OSError, ValueError, AttributeError):
+                    dimensions = None
+                if dimensions != expected:
+                    self.add_error("image", f"Требуется изображение {expected[0]} × {expected[1]} px.")
         filters = {field:data.get("target_"+field) for field in FILTER_FIELDS if data.get("target_"+field)}
         data["audience_filters"] = filters
         upload = data.get("audience_id_file")
