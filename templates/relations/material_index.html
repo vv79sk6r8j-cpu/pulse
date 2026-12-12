@@ -1,0 +1,15 @@
+{% extends "wagtailadmin/generic/index.html" %}
+{% block listing %}
+<div class="pulse-material-list-layout">
+<div class="pulse-material-list-results">{{ block.super }}</div>
+<aside class="pulse-material-filter-rail">
+<h2>Фильтры</h2>
+<form method="get" action="{{ request.path }}">
+{% for key,value in pulse_filter_query %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+{% for field in pulse_filter_form %}<div class="pulse-material-filter-field">{{ field.label_tag }}{{ field }}</div>{% endfor %}
+<button class="button" type="submit">Применить</button>
+<a class="button button-secondary" href="{{ request.path }}">Сбросить</a>
+</form>
+</aside>
+</div>
+{% endblock %}

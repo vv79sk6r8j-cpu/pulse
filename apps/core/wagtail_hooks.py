@@ -116,7 +116,7 @@ from django.db.models import Count
 
 @hooks.register("insert_global_admin_css")
 def twix_css():
-    return format_html('<link rel="stylesheet" href="{}">', static("pulse/twix.css") + "?v=20261212-9")
+    return format_html('<link rel="stylesheet" href="{}">', static("pulse/twix.css") + "?v=20261212-10")
 
 from django.forms import Media
 
@@ -274,7 +274,7 @@ def pulse_search_menu():
 
 @hooks.register("insert_global_admin_js")
 def twix_branding_script():
-    return format_html('<script defer src="{}"></script>', static("pulse/twix-branding.js") + "?v=20261212-9")
+    return format_html('<script defer src="{}"></script>', static("pulse/twix-branding.js") + "?v=20261212-10")
 
 
 @require_http_methods(["GET"])
