@@ -12,6 +12,11 @@ class MaterialFilterForm(forms.Form):
 class MaterialIndexView(IndexView):
     template_name = "relations/material_index.html"
 
+    def get_template_names(self):
+        if getattr(self, "is_searching", False) and self.request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            return super().get_template_names()
+        return ["relations/material_index.html"]
+
     def get_queryset(self):
         queryset = super().get_queryset()
         form = MaterialFilterForm(self.request.GET)
@@ -32,6 +37,7 @@ class MaterialColumns:
     """Shared Russian column labels without changing persisted status values."""
     list_filter = None
     index_view_class = MaterialIndexView
+    index_template_name = "relations/material_index.html"
     search_backend_name = None
     search_fields = ["title", "slug", "description"]
     list_display = [
