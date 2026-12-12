@@ -1,3 +1,4 @@
+@import url('./tokens.css');
 /* Shared TWIX presentation; no changes to public site. */
 .pulse-dashboard { margin: 1.5rem 0; }
 .pulse-dashboard-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:1rem; margin:1rem 0; }
@@ -27,7 +28,7 @@ footer .actions { box-shadow:none; }
 .pulse-form-field .help { margin-top:.35rem; }
 
 /* Brand accents are shared by all TWIX environments. */
-.sidebar { --w-color-primary: #102d3b; --w-color-primary-200: #173d4d; background-color:#102d3b; }
+.sidebar { --w-color-primary: var(--pulse-twix-sidebar,#102d3b); --w-color-primary-200: var(--pulse-twix-sidebar-active,#173d4d); background-color:var(--pulse-twix-sidebar,#102d3b); }
 .pulse-twix-brand { display:flex; align-items:center; justify-content:center; gap:.6rem; color:#f4ffff; font-weight:800; letter-spacing:.12em; }
 .pulse-twix-brand img { flex:none; border-radius:8px; }
 .sidebar__branding:has(.pulse-twix-brand) > svg { display:none; }

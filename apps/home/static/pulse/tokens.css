@@ -6,4 +6,12 @@
   --pulse-text:#edf7f9;
   --pulse-muted:#9bb6c0;
   --pulse-accent:#71ded1;
+  --pulse-font:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --pulse-focus-width:2px;
+  --pulse-focus-offset:3px;
+  --pulse-sidebar-width:260px;
+  --pulse-nav-radius:12px;
+  --pulse-card-radius:17px;
+  --pulse-twix-sidebar:#102d3b;
+  --pulse-twix-sidebar-active:#173d4d;
 }

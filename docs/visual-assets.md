@@ -1,17 +1,57 @@
-# Реестр визуальных ресурсов PULSE v0.5
+# Реестр визуальных ресурсов PULSE 0.5
 
-Правила: [Design Guide](../standards/design-guide.md). Инвентаризация системных ресурсов публичной оболочки; не является полной инвентаризацией клинических изображений.
+Дата сверки: 12.12.2026. Стандарт: [Design Guide](../standards/design-guide.md). Область: ветка feature/v0.5-django, отслеживаемые Git файлы. Содержимое серверной media не инвентаризировано.
 
-| ID | Назначение | Путь | Источник / права | Статус |
-|---|---|---|---|---|
-| brand-mark | Фирменный знак, декоративный | apps/home/static/pulse/brand/mark.svg; src/components/icons/PulseMark.tsx | существующая графика PULSE; происхождение требует подтверждения | перенесено; визуальная проверка ожидается |
-| brand-wordmark | Логотип меню | apps/home/static/pulse/brand/wordmark.svg | существующая графика PULSE; происхождение требует подтверждения | Django перенесён; legacy React сохранён |
-| pocus-icon | Декоративная графема POCUS | src/components/icons/PocusIcon.tsx | существующий SVG; права на референсы не подтверждены | извлечён без изменения геометрии |
-| lucide-ui | UI-графемы | src/components/icons/index.ts; lucide-react | upstream https://github.com/lucide-icons/lucide/blob/main/LICENSE (ISC и унаследованные MIT notices); установленную версию проверить | единая точка экспорта; остальные импорты мигрировать постепенно |
-| palette | Общая базовая палитра | apps/home/static/pulse/tokens.css | существующие цвета PULSE | Django и React подключены; fallback для изолированных сборок |
+## Системные ресурсы
 
-## Правила хранения
-Системные ресурсы Django — static; пользовательские изображения и контент — media/CMS. React использует компоненты для автономных сборок, не зависящих от сети. Не менять геометрию, цвета или клинические иллюстрации без отдельной проверки. Для новых записей фиксировать ID, назначение, путь, alt, подпись, автора, источник, лицензию, дату, версию и статус проверки. Не публиковать материалы с идентификаторами пациентов.
+| ID | Путь | Назначение | Источник / статус прав |
+|---|---|---|---|
+| brand-mark | apps/home/static/pulse/brand/mark.svg; src/components/icons/PulseMark.tsx | Фирменный знак | Существующая графика PULSE; авторство подтвердить |
+| brand-wordmark | apps/home/static/pulse/brand/wordmark.svg | Логотип публичного меню | Существующая графика PULSE; авторство подтвердить |
+| brand-app | public/icon.svg; apps/home/static/pulse/twix-logo.svg | Значок приложения и TWIX | Совпадающие SVG; авторство подтвердить |
+| brand-test | public/icon-test.svg | Исторический тестовый значок | Не является утверждённой палитрой DEV |
+| section-icons | apps/home/static/pulse/brand/sections.svg | Навигация Django, шесть стабильных symbol ID | Графемы на основе Lucide и POCUS; сверить происхождение отдельных контуров |
+| pocus-icon | src/components/icons/PocusIcon.tsx; sections.svg#pocus | Датчик POCUS | Геометрия совпадает; права на исходные референсы не подтверждены |
+| lucide-ui | src/components/icons/index.ts | Единый экспорт React | lucide-react ^0.468.0; [upstream LICENSE](https://github.com/lucide-icons/lucide/blob/main/LICENSE); точная установленная версия и notices требуют сверки |
+| palette | apps/home/static/pulse/tokens.css | Общие токены React, Django, TWIX | Внутренние значения PULSE |
 
-## Открытые проверки
-Полная инвентаризация файлов и ссылок, лицензии установленной версии Lucide и референсов POCUS, визуальная приёмка, проверка сборок Vite/Django и изолированных калькуляторов. Не считать перенос файлов подтверждением прав или клинической валидацией.
+## Документация и макеты (не ресурсы сайта)
+
+| ID | Путь |
+|---|---|
+| design-palette | docs/assets/pulse-design-palette.svg |
+| design-environments | docs/assets/pulse-interface-environments.svg |
+| mock-stories | docs/mockups/issue-11-stories.svg |
+| mock-cross-links | docs/mockups/issue-220-cross-links.svg |
+| mock-kes | docs/mockups/issue-221-kes.svg |
+| mock-self-check | docs/mockups/issue-234-self-check.svg |
+| mock-aging | docs/mockups/twix-material-control/aging.svg |
+| mock-dashboard | docs/mockups/twix-material-control/dashboard.svg |
+
+Макеты и схемы — проектные материалы репозитория; внешние источники и авторство при наличии проверяются отдельно. Не публиковать как клинические иллюстрации. Для декоративных графем alt не нужен при наличии соседней подписи; для самостоятельного логотипа — название продукта.
+
+## Правила хранения и стабильные идентификаторы
+
+- Django static: системные графемы, логотипы, CSS/JS; не хранить пользовательские загрузки.
+- React: локальные компоненты, автономные сборки; не зависеть от внешней сети.
+- Django media: изображения Wagtail, баннеры, сторис, аватары. Не переносить существующие записи и файлы без миграции и проверки ссылок.
+- Сохранять symbol ID home, clinical_content, calculators, documents, references, pocus; сохранять ID записей CMS.
+- Статические логотипы пока версионируются в Git; управляемый бренд через CMS не реализован.
+- Для новых ресурсов фиксировать ID, назначение, путь, alt, подпись, автора, источник, лицензию, дату, версию, статус проверки. Не публиковать идентифицирующие данные пациентов.
+
+## CMS: подтверждено кодом
+
+| Возможность | Реализация |
+|---|---|
+| Медиатека | Wagtail Images/Documents в меню TWIX |
+| Иллюстрации статей | FigureBlock: ImageChooserBlock, alt, caption, source, license |
+| Баннеры и сторис | Отдельные ImageField, загрузка и валидация через TWIX |
+| Коллекции по назначению | Не подтверждены на сервере |
+| Метаданные на уровне каждого файла медиатеки | Не подтверждены; у FigureBlock метаданные размещения |
+| Управляемые логотипы | Не реализованы |
+
+## Проверки
+
+- Автоматический тест сверяет геометрию POCUS и фирменного знака в React/Django, совпадение копий значка приложения, стабильные ID спрайта.
+- CI проверяет сборку; визуальная проверка после деплоя отдельно.
+- Открыто: лицензии, фактическое содержимое media, коллекции, управляемый бренд, проверка всех ссылок и отображения. Не считать инвентаризацию подтверждением прав.
