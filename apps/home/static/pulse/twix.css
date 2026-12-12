@@ -82,3 +82,5 @@ footer .actions { box-shadow:none; }
 .sidebar .pulse-branded{display:flex!important;align-items:center;justify-content:center}
 .sidebar .pulse-twix-brand{height:36px!important;min-height:0!important;margin:0!important}
 .sidebar .pulse-twix-brand img{width:36px!important;height:36px!important}
+
+@media(min-width:1024px){.pulse-content-filters{display:block!important;visibility:visible!important;position:static!important;transform:none!important;opacity:1!important;max-height:none!important;width:250px!important;flex:0 0 250px}.pulse-content-filters[hidden]{display:block!important}}

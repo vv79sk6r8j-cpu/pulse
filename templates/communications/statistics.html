@@ -1,5 +1,5 @@
 {% extends "wagtailadmin/base.html" %}
 {% block content %}
 {% include "wagtailadmin/shared/header.html" with title=material.title icon="doc-full" %}
-<div class="nice-padding"><nav aria-label="Разделы материала">{% if settings_url %}<a href="{{ settings_url }}">Настройки</a> · {% endif %}<strong aria-current="page">Статистика</strong></nav><p>Показы: {{ views }} · Переходы: {{ clicks }}. Учитывается не более одного события каждого типа за сессию.</p></div>
+<div class="nice-padding"><nav style="display:flex;gap:12px;margin-bottom:24px;align-items:center" aria-label="Разделы материала">{% if settings_url %}<a class="button button-secondary" href="{{ settings_url }}">Настройки</a>{% endif %}<span class="button button-secondary" aria-current="page">Статистика</span>{% if settings_url %}<a class="button button-secondary" href="{{ settings_url }}#pulse-preview">Предпросмотр</a>{% endif %}</nav><p>Показы: {{ views }} · Переходы: {{ clicks }}. Учитывается не более одного события каждого типа за сессию.</p></div>
 {% endblock %}
